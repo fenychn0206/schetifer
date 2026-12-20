@@ -202,6 +202,6 @@ node --check views/servers/app.js   # 前端語法檢查（需要 Node.js）
   非整數連接埠驗證；插件頁面改為 sandbox-safe 確認視窗。
 - 2026-12-20：新增簡體中文（預設）／繁體中文／英文 i18n；頁面加入語言選擇器與完整翻譯。
 - 2026-12-20：後端探測錯誤加入 error_code 並在頁面本地化；UI 改為 Material Design／AstrBot 風格。
-- 2026-12-20：Logo 改為白底、藍色伺服器／時鐘／通知鈴鐺圖示（`logo.png` 與 `views/servers/icon.svg`）。
+- 2026-12-20：Logo 改為白底、藍色鈴鐺＋右下角時鐘徽章（純色前景，`logo.png` 與 `views/servers/icon.svg`）。
 - 2026-12-20：插件頁新增「廣播目標會話」與可編輯的「全局通知模板」；新增目標會話探索與
   `/sessions`、`/sessions/refresh` API，保存時同步寫回 AstrBot 插件配置。
