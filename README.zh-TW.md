@@ -1,5 +1,5 @@
 <p align="right">
-  <a href="./README.en.md">English</a> · <a href="./README.md">简体中文</a> · <b>繁體中文</b>
+  <a href="./README.md">English</a> · <a href="./README.zh-CN.md">简体中文</a> · <b>繁體中文</b>
 </p>
 
 <h1 align="center">shetifer</h1>

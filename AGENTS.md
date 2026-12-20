@@ -31,8 +31,8 @@
 .
 ├─ AGENTS.md
 ├─ LICENSE
-├─ README.md                  # 簡體中文 README（預設）
-├─ README.en.md               # 英文 README
+├─ README.md                  # 英文 README（預設）
+├─ README.zh-CN.md            # 簡體中文 README
 ├─ README.zh-TW.md            # 繁體中文 README
 ├─ metadata.yaml              # AstrBot 插件元資料
 ├─ requirements.txt           # 第三方 Python 依賴
@@ -224,3 +224,5 @@ node --check views/servers/app.js   # 前端語法檢查（需要 Node.js）
 - 2026-12-20：插件頁／側邊欄標題改為「伺服器重啟通知設定」（服务器重启通知配置／
   Server restart notification settings），三語 README 同步。
 - 2026-12-20：三語 README 移除「致謝」／Credits 章節。
+- 2026-12-20：README 預設語言改為英文：`README.md` 改為英文，原簡體中文內容移至
+  `README.zh-CN.md`，移除 `README.en.md`，三語 README 的語言切換連結同步更新。
