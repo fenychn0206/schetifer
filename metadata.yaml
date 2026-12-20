@@ -1,7 +1,7 @@
 name: astrbot_plugin_schetifer
 display_name: 伺服器定時重啟通知
-desc: 在設定的計劃時段內監控伺服器，於宕機時向指定群組發送可自訂內容的通知。支援 Ping 與 GameDig（遊戲伺服器）監控模式。
-short_desc: 計劃時段伺服器宕機通知
+desc: 在設定的計劃時段內監控伺服器，於開始重啟及恢復上線時向指定群組發送可自訂內容的通知。支援 Ping 與 GameDig（遊戲伺服器）監控模式。
+short_desc: 計劃時段伺服器重啟／恢復通知
 version: "0.1.0"
 author: mtrlps-community
 repo: https://github.com/mtrlps-community/schetifer
@@ -13,3 +13,9 @@ tags:
   - 通知
   - gamedig
 astrbot_version: ">=4.30.0"
+views:
+  - name: servers
+    target: plugin_page
+    title: 伺服器與重啟計劃
+    description: 管理要監控的伺服器、Ping／GameDig 模式與多個重啟計劃範圍
+    icon: views/servers/icon.svg

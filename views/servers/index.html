@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>伺服器與重啟計劃</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main class="page">
+      <header class="topbar">
+        <div class="topbar-title">
+          <h1>伺服器與重啟計劃</h1>
+          <p class="subtitle">
+            在設定的計劃時段內監控伺服器。伺服器離線時發送「開始重啟」通知，恢復時發送「恢復」通知。
+          </p>
+        </div>
+        <div class="topbar-actions">
+          <span id="dirty-indicator" class="dirty" hidden>有未儲存的變更</span>
+          <button id="reload-button" class="btn" type="button">重新載入</button>
+          <button id="save-button" class="btn primary" type="button" disabled>儲存變更</button>
+        </div>
+      </header>
+
+      <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>全域設定</h2>
+          <span class="muted">在 AstrBot 的插件配置中修改群組、時區與通知模板</span>
+        </div>
+        <div id="settings-summary" class="summary-grid"></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>伺服器</h2>
+          <button id="add-server-button" class="btn primary" type="button">＋ 新增伺服器</button>
+        </div>
+        <p class="hint">
+          每個伺服器各為一個區塊。可設定 Ping 或 GameDig 監控，並新增多個計劃範圍（每日起止時間 +
+          每天／每週／工作日／週末）。
+        </p>
+        <div id="servers" class="server-list"></div>
+        <div id="empty-state" class="empty">正在載入伺服器設定…</div>
+      </section>
+
+      <section class="panel help-panel">
+        <details id="placeholder-details">
+          <summary>通知模板佔位符</summary>
+          <p class="hint">
+            以下佔位符可用於全域模板或個別伺服器的自訂文案。未知的佔位符會顯示為空白。
+          </p>
+          <div id="placeholder-list" class="placeholder-list"></div>
+        </details>
+      </section>
+    </main>
+
+    <dialog id="confirm-dialog" class="confirm-dialog" aria-labelledby="confirm-message">
+      <p id="confirm-message"></p>
+      <div class="dialog-actions">
+        <button id="confirm-cancel" class="btn" type="button">取消</button>
+        <button id="confirm-ok" class="btn primary" type="button">確定</button>
+      </div>
+    </dialog>
+
+    <datalist id="gamedig-games"></datalist>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
