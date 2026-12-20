@@ -61,7 +61,7 @@
     "type": "text",
     "description": "「開始重啟」通知模板",
     "hint": "可用佔位符：{server} {time} {date} {clock} {range} {mode} {host} {port} {status} {players} {max_players} {map} {latency} {error}",
-    "default": "🔴 伺服器【{server}】開始重啟／維護，暫時無法連線。\n時間：{time}\n計劃：{range}\n狀態：{status}"
+    "default": "🔴 伺服器【{server}】開始重啟，暫時無法連線。\n時間：{time}\n計劃：{range}\n狀態：{status}"
   },
   "recovery_message": {
     "type": "text",
