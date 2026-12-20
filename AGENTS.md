@@ -76,6 +76,7 @@
 ### 設定來源
 
 - **群組／會話**：AstrBot 插件配置表單（`config.schema.json` 的 `target_groups`，UMO 多選）。
+  因為儲存的是完整 UMO，若日後更改 AstrBot 的會話隔離（`unique_session`）設定，需重新選擇群組。
 - **全域設定**（時區、探測逾時、連續失敗門檻、通知文案模板等）：插件配置表單。
 - **伺服器與計劃範圍**：插件頁面「伺服器與重啟計劃」管理，存於
   `data/plugin_data/astrbot_plugin_schetifer/servers.json`。

@@ -2,7 +2,7 @@
   "target_groups": {
     "type": "list",
     "description": "通知群組／會話",
-    "hint": "用下方選擇器挑選要接收通知的群組。儲存的是完整的 UMO；請只選擇群組，不要選私聊。",
+    "hint": "用下方選擇器挑選要接收通知的群組。儲存的是完整的 UMO；請只選擇群組，不要選私聊。若之後更改 AstrBot 的會話隔離（unique_session）設定，請重新選擇群組。",
     "_special": "umo",
     "default": []
   },
