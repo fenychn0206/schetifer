@@ -107,14 +107,14 @@ class SchetiferPlugin(Star):
             )
         if self.settings.target_groups:
             logger.info(
-                "schetifer 已啟動：%s 個伺服器，通知 %s 個群組",
+                "schetifer 已启动：%s 个服务器，通知 %s 个群组",
                 len(self.engine.servers),
                 len(self.settings.target_groups),
             )
         else:
             logger.warning(
-                "schetifer 已啟動，但尚未在插件配置中選擇通知群組；"
-                "伺服器仍會被監控，但通知不會送出。"
+                "schetifer 已启动，但尚未在插件配置中选择通知群组；"
+                "服务器仍会被监控，但通知不会发送。"
             )
 
     async def terminate(self) -> None:
@@ -156,7 +156,7 @@ class SchetiferPlugin(Star):
             except asyncio.CancelledError:
                 raise
             except Exception:
-                logger.exception("schetifer 監控迴圈發生錯誤，5 秒後重試")
+                logger.exception("schetifer 监控循环发生错误，5 秒后重试")
                 await asyncio.sleep(5)
 
     async def _run_probe(self, server: Server) -> None:
@@ -177,17 +177,17 @@ class SchetiferPlugin(Star):
                 try:
                     await self._dispatch(event)
                 except Exception:
-                    logger.exception("schetifer 發送通知時發生錯誤")
+                    logger.exception("schetifer 发送通知时发生错误")
         except asyncio.CancelledError:
             raise
         except Exception:
-            logger.exception("schetifer 探測伺服器 %s 時發生錯誤", server.label)
+            logger.exception("schetifer 探测服务器 %s 时发生错误", server.label)
 
     def _save_state(self) -> None:
         try:
             self.state_store.save(self.engine.states)
         except Exception:
-            logger.exception("schetifer 儲存執行狀態失敗")
+            logger.exception("schetifer 保存运行状态失败")
 
     async def _dispatch(self, event: NotificationEvent) -> None:
         if event.kind == EVENT_DOWN:
@@ -210,7 +210,7 @@ class SchetiferPlugin(Star):
             return
         sent, failed = await self._send_to_groups(text)
         logger.info(
-            "schetifer 已處理伺服器 %s 的 %s 通知：成功 %s，失敗 %s",
+            "schetifer 已处理服务器 %s 的 %s 通知：成功 %s，失败 %s",
             event.server.label,
             event.kind,
             sent,
@@ -220,7 +220,7 @@ class SchetiferPlugin(Star):
     async def _send_to_groups(self, text: str) -> tuple[int, int]:
         groups = self.settings.target_groups
         if not groups:
-            logger.warning("schetifer 尚未設定通知群組，通知內容：%s", text)
+            logger.warning("schetifer 尚未设置通知群组，通知内容：%s", text)
             return 0, 0
         sent = 0
         failed = 0
@@ -232,10 +232,10 @@ class SchetiferPlugin(Star):
                     sent += 1
                 else:
                     failed += 1
-                    logger.warning("schetifer 找不到 UMO %s 對應的平台", umo)
+                    logger.warning("schetifer 找不到 UMO %s 对应的平台", umo)
             except Exception:
                 failed += 1
-                logger.exception("schetifer 發送通知到 %s 失敗", umo)
+                logger.exception("schetifer 发送通知到 %s 失败", umo)
         return sent, failed
 
     # ------------------------------------------------------------------
@@ -246,25 +246,25 @@ class SchetiferPlugin(Star):
             f"/{PLUGIN_NAME}/servers",
             self.api_get_snapshot,
             ["GET"],
-            "取得伺服器、執行狀態與全域設定",
+            "获取服务器、运行状态与全局设置",
         )
         self.context.register_web_api(
             f"/{PLUGIN_NAME}/servers",
             self.api_save_servers,
             ["POST"],
-            "儲存伺服器與計劃範圍",
+            "保存服务器与计划范围",
         )
         self.context.register_web_api(
             f"/{PLUGIN_NAME}/probe",
             self.api_probe_server,
             ["POST"],
-            "立即測試一台伺服器的監控設定",
+            "立即测试一台服务器的监控配置",
         )
         self.context.register_web_api(
             f"/{PLUGIN_NAME}/test-notification",
             self.api_test_notification,
             ["POST"],
-            "發送測試通知到已設定的群組",
+            "发送测试通知到已设置的群组",
         )
 
     def _build_snapshot(self) -> dict[str, Any]:
@@ -306,7 +306,7 @@ class SchetiferPlugin(Star):
                 ],
                 "ping_protocols": [
                     {"value": PING_PROTOCOL_ICMP, "label": "ICMP Ping"},
-                    {"value": PING_PROTOCOL_TCP, "label": "TCP 端口探測"},
+                    {"value": PING_PROTOCOL_TCP, "label": "TCP 端口探测"},
                 ],
                 "placeholders": list(PLACEHOLDERS),
                 "default_down_message": DEFAULT_DOWN_MESSAGE,
@@ -324,15 +324,15 @@ class SchetiferPlugin(Star):
         try:
             payload = await request.json(default={})
             if not isinstance(payload, dict):
-                return error_response("請求內容必須是 JSON 物件", status_code=400)
+                return error_response("请求内容必须是 JSON 对象", status_code=400)
             servers, errors = validate_servers_payload(payload.get("servers"))
             if errors:
                 return error_response("；".join(errors), status_code=400)
             try:
                 self.server_store.save(servers)
             except Exception as exc:
-                logger.exception("schetifer 儲存伺服器設定失敗")
-                return error_response(f"儲存伺服器設定失敗：{exc}", status_code=500)
+                logger.exception("schetifer 保存服务器保存失败")
+                return error_response(f"保存服务器保存失败：{exc}", status_code=500)
             async with self._state_lock:
                 self.engine.set_servers(servers)
                 self._save_state()
@@ -344,14 +344,14 @@ class SchetiferPlugin(Star):
                 }
             )
         except Exception as exc:
-            logger.exception("schetifer 儲存伺服器設定時發生錯誤")
-            return error_response(f"儲存伺服器設定失敗：{exc}", status_code=500)
+            logger.exception("schetifer 保存服务器设置时发生错误")
+            return error_response(f"保存服务器保存失败：{exc}", status_code=500)
 
     async def api_probe_server(self):
         try:
             payload = await request.json(default={})
             if not isinstance(payload, dict):
-                return error_response("請求內容必須是 JSON 物件", status_code=400)
+                return error_response("请求内容必须是 JSON 对象", status_code=400)
             try:
                 server = Server.from_dict(payload.get("server"))
             except ValidationError as exc:
@@ -370,17 +370,17 @@ class SchetiferPlugin(Star):
                 }
             )
         except Exception as exc:
-            logger.exception("schetifer 測試探測時發生錯誤")
-            return error_response(f"測試探測失敗：{exc}", status_code=500)
+            logger.exception("schetifer 测试探测时发生错误")
+            return error_response(f"测试探测失败：{exc}", status_code=500)
 
     async def api_test_notification(self):
         try:
             payload = await request.json(default={})
             if not isinstance(payload, dict):
-                return error_response("請求內容必須是 JSON 物件", status_code=400)
+                return error_response("请求内容必须是 JSON 对象", status_code=400)
             if not self.settings.target_groups:
                 return error_response(
-                    "尚未在插件配置中選擇通知群組，請先設定後再測試。",
+                    "尚未在插件配置中选择通知群组，请先设置后再测试。",
                     status_code=400,
                 )
             server_id = payload.get("server_id")
@@ -389,7 +389,7 @@ class SchetiferPlugin(Star):
                 None,
             )
             if server is None:
-                return error_response("找不到指定的伺服器，請先儲存設定。", status_code=404)
+                return error_response("找不到指定的服务器，请先保存设置。", status_code=404)
             kind = str(payload.get("kind", EVENT_DOWN))
             if kind == EVENT_RECOVERY:
                 result = MonitorResult(
@@ -403,16 +403,16 @@ class SchetiferPlugin(Star):
                     server=server,
                     result=result,
                     now=datetime.now(self.settings.timezone),
-                    active_range="測試通知",
+                    active_range="测试通知",
                     default_template=self.settings.recovery_message,
                 )
             else:
-                result = MonitorResult(state=STATE_OFFLINE, error="測試通知")
+                result = MonitorResult(state=STATE_OFFLINE, error="测试通知")
                 text = render_down_message(
                     server=server,
                     result=result,
                     now=datetime.now(self.settings.timezone),
-                    active_range="測試通知",
+                    active_range="测试通知",
                     default_template=self.settings.down_message,
                 )
             sent, failed = await self._send_to_groups(text)
@@ -425,5 +425,5 @@ class SchetiferPlugin(Star):
                 }
             )
         except Exception as exc:
-            logger.exception("schetifer 發送測試通知時發生錯誤")
-            return error_response(f"發送測試通知失敗：{exc}", status_code=500)
+            logger.exception("schetifer 发送测试通知时发生错误")
+            return error_response(f"发送测试通知失败：{exc}", status_code=500)

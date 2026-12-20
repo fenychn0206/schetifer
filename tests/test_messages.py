@@ -39,12 +39,12 @@ def test_format_status_online() -> None:
         max_players=20,
         map_name="world",
     )
-    assert format_status(result) == "玩家 3/20、地圖 world、延遲 12.3 ms"
+    assert format_status(result) == "玩家 3/20、地图 world、延迟 12.3 ms"
 
 
 def test_format_status_offline_and_error() -> None:
-    assert format_status(MonitorResult(state="offline", error="連線逾時")) == "離線（連線逾時）"
-    assert format_status(MonitorResult(state="error", error="壞了")) == "探測錯誤（壞了）"
+    assert format_status(MonitorResult(state="offline", error="连接超时")) == "离线（连接超时）"
+    assert format_status(MonitorResult(state="error", error="坏了")) == "探测错误（坏了）"
 
 
 def test_describe_mode() -> None:
@@ -71,13 +71,13 @@ def test_build_values() -> None:
 def test_render_down_message_default() -> None:
     message = render_down_message(
         server=make_server(),
-        result=MonitorResult(state="offline", error="TCP 連線失敗"),
+        result=MonitorResult(state="offline", error="TCP 连接失败"),
         now=NOW,
         active_range="每天 04:00–05:00",
     )
     assert "生存服" in message
     assert "每天 04:00–05:00" in message
-    assert "離線（TCP 連線失敗）" in message
+    assert "离线（TCP 连接失败）" in message
     assert DEFAULT_DOWN_MESSAGE.splitlines()[0].replace("{server}", "生存服") in message
 
 

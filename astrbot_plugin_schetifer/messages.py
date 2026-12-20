@@ -57,9 +57,9 @@ def _format_latency(latency_ms: float | None) -> str:
 def format_status(result: MonitorResult) -> str:
     """Build a compact status line used by the ``{status}`` placeholder."""
     if result.state == STATE_OFFLINE:
-        return f"離線（{result.error or '無回應'}）"
+        return f"离线（{result.error or '无响应'}）"
     if result.state != STATE_ONLINE:
-        return f"探測錯誤（{result.error or '未知錯誤'}）"
+        return f"探测错误（{result.error or '未知错误'}）"
     parts: list[str] = []
     if result.players is not None:
         if result.max_players is not None:
@@ -67,11 +67,11 @@ def format_status(result: MonitorResult) -> str:
         else:
             parts.append(f"玩家 {result.players}")
     if result.map_name:
-        parts.append(f"地圖 {result.map_name}")
+        parts.append(f"地图 {result.map_name}")
     latency = _format_latency(result.latency_ms)
     if latency:
-        parts.append(f"延遲 {latency}")
-    return "、".join(parts) or "線上"
+        parts.append(f"延迟 {latency}")
+    return "、".join(parts) or "在线"
 
 
 def build_values(

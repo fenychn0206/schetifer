@@ -16,7 +16,7 @@ pytestmark = pytest.mark.asyncio
 def make_server(**overrides) -> Server:
     data = {
         "id": "srv",
-        "name": "測試服",
+        "name": "测试服",
         "mode": "ping",
         "host": "127.0.0.1",
         "ping_protocol": "tcp",
@@ -83,7 +83,7 @@ async def test_icmp_permission_error_becomes_error(monkeypatch) -> None:
     monkeypatch.setattr(icmplib, "async_ping", fake_ping)
     result = await monitor.probe(make_server(ping_protocol="icmp"), timeout=2)
     assert result.state == monitor.STATE_ERROR
-    assert "權限不足" in (result.error or "")
+    assert "权限不足" in (result.error or "")
 
 
 async def test_gamedig_online(monkeypatch) -> None:
@@ -141,7 +141,7 @@ async def test_gamedig_unknown_game_is_error(monkeypatch) -> None:
     server = make_server(mode="gamedig", game="nope", port=25565)
     result = await monitor.probe(server, timeout=2)
     assert result.state == monitor.STATE_ERROR
-    assert "設定錯誤" in (result.error or "")
+    assert "配置错误" in (result.error or "")
 
 
 async def test_gamedig_bad_game_is_error(monkeypatch) -> None:

@@ -27,7 +27,7 @@ def test_values_are_coerced_and_clamped() -> None:
             "failure_threshold": "3",
             "notify_on_down": "false",
             "notify_on_recovery": "off",
-            "down_message": "  自訂  ",
+            "down_message": "  自订  ",
             "recovery_message": "",
         }
     )
@@ -38,7 +38,7 @@ def test_values_are_coerced_and_clamped() -> None:
     assert settings.failure_threshold == 3
     assert settings.notify_on_down is False
     assert settings.notify_on_recovery is False
-    assert settings.down_message == "自訂"
+    assert settings.down_message == "自订"
     assert settings.recovery_message == DEFAULT_RECOVERY_MESSAGE
 
 
@@ -49,7 +49,7 @@ def test_invalid_timezone_falls_back_to_system() -> None:
 
 def test_empty_timezone_uses_system_timezone() -> None:
     settings = Settings.from_config({"timezone": "   "})
-    assert settings.timezone_name == "系統時區"
+    assert settings.timezone_name == "系统时区"
     assert settings.timezone is not None
 
 
@@ -63,7 +63,7 @@ def test_non_integer_port_is_rejected() -> None:
 
     from astrbot_plugin_schetifer.models import Server, ValidationError
 
-    with pytest.raises(ValidationError, match="連接埠"):
+    with pytest.raises(ValidationError, match="端口"):
         Server.from_dict(
             {
                 "name": "x",

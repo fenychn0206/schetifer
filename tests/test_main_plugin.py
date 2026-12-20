@@ -204,7 +204,7 @@ async def test_save_servers_rejects_invalid_payload(plugin_env) -> None:
     response = await plugin_env.plugin.api_save_servers()
     assert response["__error__"] is True
     assert response["status_code"] == 400
-    assert "名稱" in response["message"]
+    assert "名称" in response["message"]
     assert plugin_env.plugin.engine.servers == []
     assert not plugin_env.plugin.server_store.path.exists()
 
@@ -249,7 +249,7 @@ async def test_monitor_loop_sends_down_and_recovery(plugin_env, monkeypatch) -> 
 
     results = iter(
         [
-            MonitorResult(state="offline", error="連線逾時"),
+            MonitorResult(state="offline", error="连接超时"),
             MonitorResult(state="online", latency_ms=5.0, players=2, max_players=10),
         ]
     )

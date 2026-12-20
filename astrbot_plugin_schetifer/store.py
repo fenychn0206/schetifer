@@ -50,9 +50,9 @@ def _quarantine(path: Path, reason: str) -> None:
     target = path.with_name(f"{path.name}.corrupt-{suffix}")
     try:
         path.replace(target)
-        logger.error("資料檔 %s %s，已備份為 %s", path, reason, target)
+        logger.error("数据文件 %s %s，已备份为 %s", path, reason, target)
     except OSError as exc:  # pragma: no cover - filesystem failure
-        logger.error("資料檔 %s %s，且無法備份：%s", path, reason, exc)
+        logger.error("数据文件 %s %s，且无法备份：%s", path, reason, exc)
 
 
 class ServerStore:
@@ -65,15 +65,15 @@ class ServerStore:
         try:
             raw = _read_json(self.path)
         except (OSError, json.JSONDecodeError) as exc:
-            logger.error("讀取伺服器設定失敗：%s", exc)
+            logger.error("读取服务器保存失败：%s", exc)
             if self.path.exists():
-                _quarantine(self.path, "無法解析")
+                _quarantine(self.path, "无法解析")
             return []
         if raw is None:
             return []
         servers, errors = validate_servers_payload(raw)
         for message in errors:
-            logger.warning("伺服器設定有誤：%s", message)
+            logger.warning("服务器配置有误：%s", message)
         return servers
 
     def save(self, servers: list[Server]) -> None:
@@ -151,14 +151,14 @@ class StateStore:
         try:
             raw = _read_json(self.path)
         except (OSError, json.JSONDecodeError) as exc:
-            logger.error("讀取執行狀態失敗：%s", exc)
+            logger.error("读取运行状态失败：%s", exc)
             if self.path.exists():
-                _quarantine(self.path, "無法解析")
+                _quarantine(self.path, "无法解析")
             return {}
         if raw is None:
             return {}
         if not isinstance(raw, dict):
-            logger.error("執行狀態格式錯誤，已忽略")
+            logger.error("运行状态格式错误，已忽略")
             return {}
         return {
             str(server_id): ServerState.from_dict(value)

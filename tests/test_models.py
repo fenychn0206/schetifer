@@ -71,7 +71,7 @@ def test_weekly_range_uses_selected_days() -> None:
 
 
 def test_weekly_requires_a_day() -> None:
-    with pytest.raises(ValidationError, match="至少需要選擇"):
+    with pytest.raises(ValidationError, match="至少需要选择"):
         Range.from_dict({"frequency": FREQUENCY_WEEKLY})
 
 
@@ -115,7 +115,7 @@ def test_range_describe() -> None:
         }
     )
     assert daily.describe() == "每天 04:00–05:00"
-    assert weekly.describe() == "每週（週一、週三） 23:00–01:00（跨午夜）"
+    assert weekly.describe() == "每周（周一、周三） 23:00–01:00（跨午夜）"
 
 
 def make_server(**overrides) -> dict:
@@ -144,30 +144,30 @@ def test_server_from_dict_and_round_trip() -> None:
 
 
 def test_server_validation_requires_fields() -> None:
-    with pytest.raises(ValidationError, match="名稱"):
+    with pytest.raises(ValidationError, match="名称"):
         Server.from_dict(make_server(name="  "))
-    with pytest.raises(ValidationError, match="主機"):
+    with pytest.raises(ValidationError, match="主机"):
         Server.from_dict(make_server(host=""))
-    with pytest.raises(ValidationError, match="連接埠"):
+    with pytest.raises(ValidationError, match="端口"):
         Server.from_dict(make_server(mode=MODE_GAMEDIG, game="minecraft", port=None))
-    with pytest.raises(ValidationError, match="遊戲類型"):
+    with pytest.raises(ValidationError, match="游戏类型"):
         Server.from_dict(make_server(mode=MODE_GAMEDIG, game="", port=25565))
-    with pytest.raises(ValidationError, match="連接埠"):
+    with pytest.raises(ValidationError, match="端口"):
         Server.from_dict(make_server(ping_protocol=PING_PROTOCOL_TCP, port=None))
 
 
 def test_validate_servers_payload_collects_errors() -> None:
     servers, errors = validate_servers_payload(
-        [make_server(), {"name": "壞掉的"}, make_server(id="srv2")]
+        [make_server(), {"name": "坏掉的"}, make_server(id="srv2")]
     )
     assert len(servers) == 2
-    assert errors and "第 2 個伺服器" in errors[0]
+    assert errors and "第 2 个服务器" in errors[0]
 
 
 def test_validate_servers_payload_rejects_non_list() -> None:
     servers, errors = validate_servers_payload({"name": "x"})
     assert servers == []
-    assert errors == ["伺服器資料必須是陣列"]
+    assert errors == ["服务器数据必须是数组"]
 
 
 def test_validate_servers_payload_generates_unique_range_ids() -> None:

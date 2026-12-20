@@ -82,11 +82,11 @@ async def _probe_tcp(host: str, port: int, timeout: float) -> MonitorResult:
             timeout=timeout,
         )
     except TimeoutError:
-        return _offline("TCP 連線逾時")
+        return _offline("TCP 连接超时")
     except OSError as exc:
-        return _offline(f"TCP 連線失敗：{exc}")
+        return _offline(f"TCP 连接失败：{exc}")
     except Exception as exc:  # pragma: no cover - defensive
-        return _error(f"TCP 探測發生未預期錯誤：{exc}")
+        return _error(f"TCP 探测发生未预期错误：{exc}")
     finally:
         if writer is not None:
             writer.close()
@@ -100,7 +100,7 @@ async def _probe_icmp(host: str, timeout: float) -> MonitorResult:
         import icmplib
         from icmplib.exceptions import NameLookupError, SocketPermissionError
     except ImportError:
-        return _error("缺少 icmplib 依賴，無法使用 ICMP Ping")
+        return _error("缺少 icmplib 依赖，无法使用 ICMP Ping")
 
     started = time.perf_counter()
     last_permission_error: Exception | None = None
@@ -118,19 +118,19 @@ async def _probe_icmp(host: str, timeout: float) -> MonitorResult:
             last_permission_error = exc
             continue
         except NameLookupError as exc:
-            return _offline(f"無法解析主機名稱：{exc}")
+            return _offline(f"无法解析主机名称：{exc}")
         except TimeoutError:
-            return _offline("ICMP Ping 逾時")
+            return _offline("ICMP Ping 超时")
         except Exception as exc:
-            return _error(f"ICMP Ping 失敗：{exc}")
+            return _error(f"ICMP Ping 失败：{exc}")
         if getattr(reply, "is_alive", False):
             rtt = getattr(reply, "avg_rtt", None)
             latency = round(float(rtt), 2) if rtt is not None else _latency_ms(started)
             return MonitorResult(state=STATE_ONLINE, latency_ms=latency)
-        return _offline("ICMP Ping 無回應")
+        return _offline("ICMP Ping 无响应")
 
     return _error(
-        "ICMP Ping 權限不足，請改用 TCP Ping 或 GameDig"
+        "ICMP Ping 权限不足，请改用 TCP Ping 或 GameDig"
         + (f"（{last_permission_error}）" if last_permission_error else "")
     )
 
@@ -183,9 +183,9 @@ async def _resolve_gamedig_address(host: str, timeout: float) -> tuple[str | Non
             timeout=timeout,
         )
     except TimeoutError:
-        return None, "DNS 解析逾時"
+        return None, "DNS 解析超时"
     except OSError as exc:
-        return None, f"DNS 解析失敗：{exc}"
+        return None, f"DNS 解析失败：{exc}"
     # Prefer IPv4: more game servers and Rust GameDig protocols support it.
     preferred = [info for info in infos if info and info[0] == socket.AF_INET] or infos
     for info in preferred:
@@ -195,18 +195,18 @@ async def _resolve_gamedig_address(host: str, timeout: float) -> tuple[str | Non
             continue
         if address:
             return str(address), None
-    return None, "DNS 解析失敗：沒有可用位址"
+    return None, "DNS 解析失败：没有可用地址"
 
 
 async def _probe_gamedig(game: str, host: str, port: int, timeout: float) -> MonitorResult:
     try:
         import gamedig
     except ImportError:
-        return _error("缺少 gamedig 依賴，無法使用 GameDig 模式")
+        return _error("缺少 gamedig 依赖，无法使用 GameDig 模式")
 
     address, lookup_error = await _resolve_gamedig_address(host, timeout)
     if address is None:
-        return _offline(lookup_error or "DNS 解析失敗")
+        return _offline(lookup_error or "DNS 解析失败")
 
     started = time.perf_counter()
     timeout_settings = {
@@ -227,10 +227,10 @@ async def _probe_gamedig(game: str, host: str, port: int, timeout: float) -> Mon
     try:
         payload = await asyncio.wait_for(asyncio.to_thread(_query), timeout + 2)
     except TimeoutError:
-        return _offline("GameDig 查詢逾時")
+        return _offline("GameDig 查询超时")
     except ValueError as exc:
         # python-gamedig raises ValueError for unknown game ids / addresses.
-        return _error(f"GameDig 設定錯誤：{exc}")
+        return _error(f"GameDig 配置错误：{exc}")
     except Exception as exc:
         # Bad game / invalid input mean the query itself is misconfigured.
         # Everything else (socket, timeout, host lookup, protocol) means the
@@ -238,11 +238,11 @@ async def _probe_gamedig(game: str, host: str, port: int, timeout: float) -> Mon
         bad_game = getattr(gamedig, "BadGameError", None)
         invalid_input = getattr(gamedig, "InvalidInputError", None)
         if isinstance(exc, tuple(item for item in (bad_game, invalid_input) if item)):
-            return _error(f"GameDig 設定錯誤：{exc}")
-        return _offline(f"GameDig 查詢失敗：{exc}")
+            return _error(f"GameDig 配置错误：{exc}")
+        return _offline(f"GameDig 查询失败：{exc}")
 
     if not isinstance(payload, dict):
-        return _offline("GameDig 回傳了無法解析的回應")
+        return _offline("GameDig 返回了无法解析的响应")
     return MonitorResult(
         state=STATE_ONLINE,
         latency_ms=_latency_ms(started),
@@ -259,14 +259,14 @@ async def probe(server: Server, timeout: float) -> MonitorResult:
     try:
         if server.mode == MODE_GAMEDIG:
             if not server.game or server.port is None:
-                return _error("GameDig 模式缺少遊戲類型或連接埠")
+                return _error("GameDig 模式缺少游戏类型或端口")
             return await _probe_gamedig(server.game, server.host, server.port, timeout)
         if server.mode == MODE_PING:
             if server.ping_protocol == PING_PROTOCOL_TCP:
                 if server.port is None:
-                    return _error("TCP Ping 模式缺少連接埠")
+                    return _error("TCP Ping 模式缺少端口")
                 return await _probe_tcp(server.host, server.port, timeout)
             return await _probe_icmp(server.host, timeout)
-        return _error(f"不支援的監控模式：{server.mode}")
+        return _error(f"不支持的监控模式：{server.mode}")
     except Exception as exc:  # pragma: no cover - last line of defence
-        return _error(f"探測發生未預期錯誤：{exc}")
+        return _error(f"探测发生未预期错误：{exc}")

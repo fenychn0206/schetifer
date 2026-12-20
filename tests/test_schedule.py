@@ -22,7 +22,7 @@ def server(*ranges) -> Server:
     return Server.from_dict(
         {
             "id": "srv",
-            "name": "測試服",
+            "name": "测试服",
             "host": "example.com",
             "port": 25565,
             "mode": "gamedig",

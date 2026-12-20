@@ -83,7 +83,7 @@ def resolve_timezone(name: str) -> tzinfo:
     try:
         return ZoneInfo(name)
     except (ZoneInfoNotFoundError, ValueError, TypeError):
-        logger.warning("無效的時區設定 %r，改用系統時區", name)
+        logger.warning("无效的时区设置 %r，改用系统时区", name)
         return system_timezone()
 
 
@@ -108,7 +108,7 @@ class Settings:
         timezone_name = raw_timezone.strip() if isinstance(raw_timezone, str) else DEFAULT_TIMEZONE
         if not timezone_name:
             timezone = system_timezone()
-            timezone_name = "系統時區"
+            timezone_name = "系统时区"
         else:
             timezone = resolve_timezone(timezone_name)
         return cls(

@@ -25,7 +25,7 @@ def make_server(**overrides) -> Server:
 def test_server_store_round_trip(tmp_path) -> None:
     store = ServerStore(tmp_path / "servers.json")
     assert store.load() == []
-    servers = [make_server(), make_server(id="srv2", name="創世服", port=25566)]
+    servers = [make_server(), make_server(id="srv2", name="创世服", port=25566)]
     store.save(servers)
     loaded = store.load()
     assert [item.to_dict() for item in loaded] == [item.to_dict() for item in servers]
@@ -44,13 +44,13 @@ def test_server_store_quarantines_corrupt_file(tmp_path) -> None:
 def test_server_store_logs_invalid_entries(tmp_path, caplog) -> None:
     path = tmp_path / "servers.json"
     path.write_text(
-        json.dumps([make_server().to_dict(), {"name": "壞的"}]),
+        json.dumps([make_server().to_dict(), {"name": "坏的"}]),
         encoding="utf-8",
     )
     with caplog.at_level("WARNING"):
         loaded = ServerStore(path).load()
     assert len(loaded) == 1
-    assert any("第 2 個伺服器" in record.message for record in caplog.records)
+    assert any("第 2 个服务器" in record.message for record in caplog.records)
 
 
 def test_server_store_rejects_invalid_save(tmp_path) -> None:

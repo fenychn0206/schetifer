@@ -14,13 +14,13 @@ from datetime import datetime, timedelta
 from typing import Any
 
 WEEKDAY_LABELS: tuple[str, ...] = (
-    "週一",
-    "週二",
-    "週三",
-    "週四",
-    "週五",
-    "週六",
-    "週日",
+    "周一",
+    "周二",
+    "周三",
+    "周四",
+    "周五",
+    "周六",
+    "周日",
 )
 
 FREQUENCY_DAILY = "daily"
@@ -36,8 +36,8 @@ FREQUENCIES: tuple[str, ...] = (
 FREQUENCY_LABELS: dict[str, str] = {
     FREQUENCY_DAILY: "每天",
     FREQUENCY_WEEKDAYS: "工作日",
-    FREQUENCY_WEEKENDS: "週末",
-    FREQUENCY_WEEKLY: "每週",
+    FREQUENCY_WEEKENDS: "周末",
+    FREQUENCY_WEEKLY: "每周",
 }
 
 MODE_PING = "ping"
@@ -70,7 +70,7 @@ def new_id() -> str:
     return secrets.token_hex(6)
 
 
-def normalize_hhmm(value: Any, *, field_name: str = "時間") -> str:
+def normalize_hhmm(value: Any, *, field_name: str = "时间") -> str:
     """Normalise a ``H:MM`` / ``HH:MM`` string to ``HH:MM``.
 
     Args:
@@ -81,14 +81,14 @@ def normalize_hhmm(value: Any, *, field_name: str = "時間") -> str:
         ValidationError: If the value is not a valid 24 hour time.
     """
     if not isinstance(value, str):
-        raise ValidationError(f"{field_name}必須是 HH:MM 格式")
+        raise ValidationError(f"{field_name}必须是 HH:MM 格式")
     match = _TIME_PATTERN.match(value)
     if not match:
-        raise ValidationError(f"{field_name}必須是 HH:MM 格式，收到：{value!r}")
+        raise ValidationError(f"{field_name}必须是 HH:MM 格式，收到：{value!r}")
     hour = int(match.group(1))
     minute = int(match.group(2))
     if not 0 <= hour <= 23 or not 0 <= minute <= 59:
-        raise ValidationError(f"{field_name}超出範圍：{value!r}")
+        raise ValidationError(f"{field_name}超出范围：{value!r}")
     return f"{hour:02d}:{minute:02d}"
 
 
@@ -114,19 +114,19 @@ def _as_bool(value: Any, *, default: bool) -> bool:
     return default
 
 
-def _as_optional_port(value: Any, *, field_name: str = "連接埠") -> int | None:
+def _as_optional_port(value: Any, *, field_name: str = "端口") -> int | None:
     if value is None or value == "":
         return None
     if isinstance(value, bool):
-        raise ValidationError(f"{field_name}必須是 1–65535 的整數")
+        raise ValidationError(f"{field_name}必须是 1–65535 的整数")
     if isinstance(value, float) and not value.is_integer():
-        raise ValidationError(f"{field_name}必須是 1–65535 的整數")
+        raise ValidationError(f"{field_name}必须是 1–65535 的整数")
     try:
         port = int(value)
     except (TypeError, ValueError) as exc:
-        raise ValidationError(f"{field_name}必須是 1–65535 的整數") from exc
+        raise ValidationError(f"{field_name}必须是 1–65535 的整数") from exc
     if not 1 <= port <= 65535:
-        raise ValidationError(f"{field_name}必須是 1–65535 的整數")
+        raise ValidationError(f"{field_name}必须是 1–65535 的整数")
     return port
 
 
@@ -134,17 +134,17 @@ def _normalize_days(value: Any) -> list[int]:
     if value is None:
         return []
     if not isinstance(value, list):
-        raise ValidationError("星期設定必須是陣列")
+        raise ValidationError("星期设置必须是数组")
     days: set[int] = set()
     for item in value:
         if isinstance(item, bool):
-            raise ValidationError("星期設定只能是 0–6 的整數")
+            raise ValidationError("星期设置只能是 0–6 的整数")
         try:
             day = int(item)
         except (TypeError, ValueError) as exc:
-            raise ValidationError("星期設定只能是 0–6 的整數") from exc
+            raise ValidationError("星期设置只能是 0–6 的整数") from exc
         if not 0 <= day <= 6:
-            raise ValidationError("星期設定只能是 0–6 的整數")
+            raise ValidationError("星期设置只能是 0–6 的整数")
         days.add(day)
     return sorted(days)
 
@@ -164,17 +164,17 @@ class Range:
     def from_dict(cls, data: Any) -> Range:
         """Build a validated range from a dictionary."""
         if not isinstance(data, dict):
-            raise ValidationError("計劃範圍必須是物件")
+            raise ValidationError("计划范围必须是对象")
         raw_id = data.get("id")
         range_id = raw_id.strip() if isinstance(raw_id, str) else ""
-        start = normalize_hhmm(data.get("start", "04:00"), field_name="開始時間")
-        end = normalize_hhmm(data.get("end", "05:00"), field_name="結束時間")
+        start = normalize_hhmm(data.get("start", "04:00"), field_name="开始时间")
+        end = normalize_hhmm(data.get("end", "05:00"), field_name="结束时间")
         frequency = str(data.get("frequency", FREQUENCY_DAILY)).strip().lower()
         if frequency not in FREQUENCIES:
-            raise ValidationError(f"不支援的頻率 {frequency!r}，可用值：{', '.join(FREQUENCIES)}")
+            raise ValidationError(f"不支持的频率 {frequency!r}，可用值：{', '.join(FREQUENCIES)}")
         days = _normalize_days(data.get("days"))
         if frequency == FREQUENCY_WEEKLY and not days:
-            raise ValidationError("每週模式至少需要選擇一個星期")
+            raise ValidationError("每周模式至少需要选择一个星期")
         return cls(
             id=range_id or new_id(),
             start=start,
@@ -248,18 +248,18 @@ class Range:
                 return candidate
         # Every frequency includes at least one weekday, so this is unreachable
         # in practice; raise instead of returning a misleading timestamp.
-        raise ValueError("找不到未來的計劃開始時間")
+        raise ValueError("找不到未来的计划开始时间")
 
     def describe(self) -> str:
         """Return a short human readable description used in messages."""
         if self.frequency == FREQUENCY_WEEKLY:
             day_text = "、".join(WEEKDAY_LABELS[day] for day in self.days)
-            frequency_text = f"每週（{day_text}）"
+            frequency_text = f"每周（{day_text}）"
         else:
             frequency_text = FREQUENCY_LABELS[self.frequency]
         window = f"{self.start}–{self.end}"
         if self.end == self.start:
-            window += "（24 小時）"
+            window += "（24 小时）"
         elif hhmm_to_minutes(self.end) <= hhmm_to_minutes(self.start):
             window += "（跨午夜）"
         return f"{frequency_text} {window}"
@@ -285,47 +285,47 @@ class Server:
     def from_dict(cls, data: Any) -> Server:
         """Build a validated server from a dictionary."""
         if not isinstance(data, dict):
-            raise ValidationError("伺服器必須是物件")
+            raise ValidationError("服务器必须是对象")
         raw_id = data.get("id")
         server_id = raw_id.strip() if isinstance(raw_id, str) else ""
         name = str(data.get("name", "") or "").strip()
         if not name:
-            raise ValidationError("伺服器名稱不能為空")
+            raise ValidationError("服务器名称不能为空")
         mode = str(data.get("mode", MODE_PING) or MODE_PING).strip().lower()
         if mode not in MODES:
-            raise ValidationError(f"不支援的監控模式 {mode!r}")
+            raise ValidationError(f"不支持的监控模式 {mode!r}")
         host = str(data.get("host", "") or "").strip()
         if not host:
-            raise ValidationError("主機位址不能為空")
+            raise ValidationError("主机地址不能为空")
         port = _as_optional_port(data.get("port"))
         ping_protocol = (
             str(data.get("ping_protocol", PING_PROTOCOL_ICMP) or PING_PROTOCOL_ICMP).strip().lower()
         )
         if ping_protocol not in PING_PROTOCOLS:
-            raise ValidationError(f"不支援的 Ping 方式 {ping_protocol!r}")
+            raise ValidationError(f"不支持的 Ping 方式 {ping_protocol!r}")
         game = str(data.get("game", "") or "").strip()
         if mode == MODE_GAMEDIG:
             if port is None:
-                raise ValidationError("GameDig 模式需要設定連接埠")
+                raise ValidationError("GameDig 模式需要设置端口")
             if not game:
-                raise ValidationError("GameDig 模式需要設定遊戲類型（GameDig game id）")
+                raise ValidationError("GameDig 模式需要设置游戏类型（GameDig game id）")
         elif mode == MODE_PING and ping_protocol == PING_PROTOCOL_TCP and port is None:
-            raise ValidationError("TCP Ping 模式需要設定連接埠")
+            raise ValidationError("TCP Ping 模式需要设置端口")
 
         raw_ranges = data.get("ranges", [])
         if raw_ranges is None:
             raw_ranges = []
         if not isinstance(raw_ranges, list):
-            raise ValidationError("計劃範圍必須是陣列")
+            raise ValidationError("计划范围必须是数组")
         if len(raw_ranges) > MAX_RANGES_PER_SERVER:
-            raise ValidationError(f"每個伺服器最多只能設定 {MAX_RANGES_PER_SERVER} 個範圍")
+            raise ValidationError(f"每个服务器最多只能设置 {MAX_RANGES_PER_SERVER} 个范围")
         ranges: list[Range] = []
         seen_range_ids: set[str] = set()
         for index, raw_range in enumerate(raw_ranges):
             try:
                 current = Range.from_dict(raw_range)
             except ValidationError as exc:
-                raise ValidationError(f"第 {index + 1} 個計劃範圍：{exc}") from exc
+                raise ValidationError(f"第 {index + 1} 个计划范围：{exc}") from exc
             if current.id in seen_range_ids:
                 current.id = new_id()
             seen_range_ids.add(current.id)
@@ -375,7 +375,7 @@ def validate_servers_payload(raw: Any) -> tuple[list[Server], list[str]]:
     if raw is None:
         return [], []
     if not isinstance(raw, list):
-        return [], ["伺服器資料必須是陣列"]
+        return [], ["服务器数据必须是数组"]
     servers: list[Server] = []
     errors: list[str] = []
     seen_ids: set[str] = set()
@@ -383,14 +383,14 @@ def validate_servers_payload(raw: Any) -> tuple[list[Server], list[str]]:
         try:
             server = Server.from_dict(item)
         except ValidationError as exc:
-            errors.append(f"第 {index + 1} 個伺服器：{exc}")
+            errors.append(f"第 {index + 1} 个服务器：{exc}")
             continue
         if server.id in seen_ids:
-            errors.append(f"第 {index + 1} 個伺服器：伺服器 ID 重複（{server.id}）")
+            errors.append(f"第 {index + 1} 个服务器：服务器 ID 重复（{server.id}）")
             continue
         seen_ids.add(server.id)
         servers.append(server)
         if len(servers) > MAX_SERVERS:
-            errors.append(f"最多只能設定 {MAX_SERVERS} 個伺服器，超出的已忽略")
+            errors.append(f"最多只能设置 {MAX_SERVERS} 个服务器，超出的已忽略")
             break
     return servers, errors
