@@ -3,8 +3,7 @@
 </p>
 
 <h1 align="center">shetifer</h1>
-<p align="center"><sup>scheduled server-restart notifications for AstrBot</sup></p>
-<p align="center">An AstrBot plugin that monitors your servers during planned restart windows,<br />and tells selected groups or chats when one goes down — and when it comes back.</p>
+<p align="center">AstrBot message notification tool for scheduled server restart jobs</p>
 
 - With **scheduled windows**, a server is only probed while at least one enabled window is active, so there is no traffic outside your restart plans.
 - With **multiple windows per server**, each window pairs a daily start and end time with a daily, weekday, weekend, or selected-weekday recurrence; overnight and 24-hour windows are supported.
