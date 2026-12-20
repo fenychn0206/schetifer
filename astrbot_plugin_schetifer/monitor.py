@@ -211,7 +211,7 @@ async def _probe_gamedig(game: str, host: str, port: int, timeout: float) -> Mon
         "connect": max(1, int(timeout)),
         "read": max(1, int(timeout)),
         "write": max(1, int(timeout)),
-        "retries": 1,
+        "retries": 0,
     }
 
     def _query() -> dict[str, Any]:
