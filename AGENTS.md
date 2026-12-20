@@ -95,7 +95,7 @@
 - **全域設定**（時區、探測逾時、連續失敗門檻、通知開關）：插件配置表單。
 - **全局通知模板**（`down_message`、`recovery_message`）：可在插件頁的「全局通知模板」卡片編輯，
   也可在插件配置表單編輯；留空會回退到預設模板。
-- **伺服器與計劃範圍**：插件頁面「伺服器與重啟計劃」管理，存於
+- **伺服器與計劃範圍**：插件頁面「伺服器重啟通知設定」管理，存於
   `data/plugin_data/astrbot_plugin_schetifer/servers.json`。
 
 ### 廣播目標會話
@@ -220,3 +220,6 @@ node --check views/servers/app.js   # 前端語法檢查（需要 Node.js）
 - 2026-12-20：新增簡體中文（預設）、英文與繁體中文 README（參考 hikyaku README 格式）。
 - 2026-12-20：倉庫轉移至 <https://github.com/fenychn0206/schetifer>，同步更新 git remote、
   `metadata.yaml` 的 `author`／`repo` 與三語 README 的安裝、clone 連結及頁尾致謝。
+- 2026-12-20：下拉選單改用統一自訂箭頭，並移除語言選擇器旁的可見「語言」文字。
+- 2026-12-20：插件頁／側邊欄標題改為「伺服器重啟通知設定」（服务器重启通知配置／
+  Server restart notification settings），三語 README 同步。

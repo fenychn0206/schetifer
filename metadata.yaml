@@ -16,6 +16,6 @@ astrbot_version: ">=4.30.0"
 views:
   - name: servers
     target: plugin_page
-    title: 服务器与重启计划
+    title: 服务器重启通知配置
     description: 管理要监控的服务器、重启计划、广播目标会话与全局通知模板
     icon: views/servers/icon.svg

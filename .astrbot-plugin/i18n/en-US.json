@@ -44,7 +44,7 @@
   },
   "views": {
     "servers": {
-      "title": "Servers & restart schedules",
+      "title": "Server restart notification settings",
       "description": "Manage monitored servers, restart schedules, broadcast target sessions, and global notification templates",
       "page": {
         "subtitle": "Monitors servers during the configured schedule windows. Sends a “restart started” notice when a server goes offline and a “server recovered” notice when it comes back."
