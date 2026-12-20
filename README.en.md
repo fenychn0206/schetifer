@@ -51,7 +51,7 @@ Both are declared in `requirements.txt` and installed by AstrBot.
 
 ## Usage
 
-There are two configuration surfaces: the **AstrBot plugin config** for global switches, and the **plugin page** (titled **Servers & restart schedules**) for servers, schedule windows, target sessions, and templates.
+There are two configuration surfaces: the **AstrBot plugin config** for global switches, and the **plugin page** (titled **Server restart notification settings**) for servers, schedule windows, target sessions, and templates.
 
 ### Notification targets
 
@@ -140,7 +140,7 @@ Unknown placeholders render as empty text. If a template cannot be formatted, th
 
 ## Plugin page
 
-The plugin page (shown as **Servers & restart schedules** in the English UI) is used for day-to-day management:
+The plugin page (shown as **Server restart notification settings** in the English UI) is used for day-to-day management:
 
 - **Broadcast target sessions** — search, filter, select, and refresh target sessions.
 - **Global notification templates** — edit the global restart and recovery templates.
