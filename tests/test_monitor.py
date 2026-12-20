@@ -1,0 +1,153 @@
+from __future__ import annotations
+
+import asyncio
+from types import SimpleNamespace
+
+import gamedig
+import icmplib
+import pytest
+
+from astrbot_plugin_schetifer import monitor
+from astrbot_plugin_schetifer.models import Server
+
+pytestmark = pytest.mark.asyncio
+
+
+def make_server(**overrides) -> Server:
+    data = {
+        "id": "srv",
+        "name": "測試服",
+        "mode": "ping",
+        "host": "127.0.0.1",
+        "ping_protocol": "tcp",
+        "port": 25565,
+        "ranges": [],
+    }
+    data.update(overrides)
+    return Server.from_dict(data)
+
+
+async def start_tcp_server() -> tuple[asyncio.Server, int]:
+    async def handle(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+        writer.close()
+        await writer.wait_closed()
+
+    server = await asyncio.start_server(handle, "127.0.0.1", 0)
+    return server, server.sockets[0].getsockname()[1]
+
+
+async def test_tcp_ping_online() -> None:
+    tcp_server, port = await start_tcp_server()
+    try:
+        result = await monitor.probe(make_server(port=port), timeout=2)
+        assert result.state == monitor.STATE_ONLINE
+        assert result.latency_ms is not None
+    finally:
+        tcp_server.close()
+        await tcp_server.wait_closed()
+
+
+async def test_tcp_ping_offline_on_closed_port() -> None:
+    tcp_server, port = await start_tcp_server()
+    tcp_server.close()
+    await tcp_server.wait_closed()
+    result = await monitor.probe(make_server(port=port), timeout=1)
+    assert result.state == monitor.STATE_OFFLINE
+    assert result.online is False
+
+
+async def test_icmp_online(monkeypatch) -> None:
+    async def fake_ping(*args, **kwargs):
+        assert kwargs["privileged"] is False
+        return SimpleNamespace(is_alive=True, avg_rtt=12.345)
+
+    monkeypatch.setattr(icmplib, "async_ping", fake_ping)
+    result = await monitor.probe(make_server(ping_protocol="icmp"), timeout=2)
+    assert result.state == monitor.STATE_ONLINE
+    assert result.latency_ms == 12.35
+
+
+async def test_icmp_offline(monkeypatch) -> None:
+    async def fake_ping(*args, **kwargs):
+        return SimpleNamespace(is_alive=False, avg_rtt=None)
+
+    monkeypatch.setattr(icmplib, "async_ping", fake_ping)
+    result = await monitor.probe(make_server(ping_protocol="icmp"), timeout=2)
+    assert result.state == monitor.STATE_OFFLINE
+
+
+async def test_icmp_permission_error_becomes_error(monkeypatch) -> None:
+    async def fake_ping(*args, **kwargs):
+        raise icmplib.SocketPermissionError("denied")
+
+    monkeypatch.setattr(icmplib, "async_ping", fake_ping)
+    result = await monitor.probe(make_server(ping_protocol="icmp"), timeout=2)
+    assert result.state == monitor.STATE_ERROR
+    assert "權限不足" in (result.error or "")
+
+
+async def test_gamedig_online(monkeypatch) -> None:
+    captured = {}
+
+    def fake_query(game, address, port, timeout_settings=None):
+        captured.update(
+            game=game,
+            address=address,
+            port=port,
+            timeout_settings=timeout_settings,
+        )
+        return {
+            "name": "Minecraft Server",
+            "map": "world",
+            "players_online": 3,
+            "players_maximum": 20,
+        }
+
+    monkeypatch.setattr(gamedig, "query", fake_query)
+    server = make_server(
+        mode="gamedig",
+        game="minecraft",
+        port=25565,
+        ping_protocol="icmp",
+    )
+    result = await monitor.probe(server, timeout=3)
+    assert result.state == monitor.STATE_ONLINE
+    assert result.players == 3
+    assert result.max_players == 20
+    assert result.server_name == "Minecraft Server"
+    assert result.map_name == "world"
+    assert captured["game"] == "minecraft"
+    assert captured["address"] == "127.0.0.1"
+    assert captured["port"] == 25565
+    assert captured["timeout_settings"]["connect"] == 3
+
+
+async def test_gamedig_timeout_becomes_offline(monkeypatch) -> None:
+    def fake_query(*args, **kwargs):
+        raise gamedig.PacketReceiveError("timeout")
+
+    monkeypatch.setattr(gamedig, "query", fake_query)
+    server = make_server(mode="gamedig", game="minecraft", port=25565)
+    result = await monitor.probe(server, timeout=2)
+    assert result.state == monitor.STATE_OFFLINE
+
+
+async def test_gamedig_unknown_game_is_error(monkeypatch) -> None:
+    def fake_query(*args, **kwargs):
+        raise ValueError("Unknown game id: nope")
+
+    monkeypatch.setattr(gamedig, "query", fake_query)
+    server = make_server(mode="gamedig", game="nope", port=25565)
+    result = await monitor.probe(server, timeout=2)
+    assert result.state == monitor.STATE_ERROR
+    assert "設定錯誤" in (result.error or "")
+
+
+async def test_gamedig_bad_game_is_error(monkeypatch) -> None:
+    def fake_query(*args, **kwargs):
+        raise gamedig.BadGameError("wrong game")
+
+    monkeypatch.setattr(gamedig, "query", fake_query)
+    server = make_server(mode="gamedig", game="tf2", port=25565)
+    result = await monitor.probe(server, timeout=2)
+    assert result.state == monitor.STATE_ERROR
