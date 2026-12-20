@@ -97,6 +97,7 @@ class ServerState:
     last_probe_at: str | None = None
     last_result: str | None = None
     last_error: str | None = None
+    last_error_code: str | None = None
     recovery_notified_at: str | None = None
 
     @classmethod
@@ -114,6 +115,7 @@ class ServerState:
             last_probe_at=_optional_str(raw.get("last_probe_at")),
             last_result=_optional_str(raw.get("last_result")),
             last_error=_optional_str(raw.get("last_error")),
+            last_error_code=_optional_str(raw.get("last_error_code")),
             recovery_notified_at=_optional_str(raw.get("recovery_notified_at")),
         )
 
@@ -125,6 +127,7 @@ class ServerState:
             "last_probe_at": self.last_probe_at,
             "last_result": self.last_result,
             "last_error": self.last_error,
+            "last_error_code": self.last_error_code,
             "recovery_notified_at": self.recovery_notified_at,
         }
 

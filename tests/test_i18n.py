@@ -164,3 +164,14 @@ def test_html_fallback_copy_is_simplified_chinese() -> None:
     assert "通知模板占位符" in html
     for traditional in ("伺服器", "重新載入", "儲存變更", "通知模板佔位符", "開始重啟"):
         assert traditional not in html
+
+
+def test_probe_error_codes_have_translations() -> None:
+    source = (ROOT / "astrbot_plugin_schetifer" / "monitor.py").read_text(encoding="utf-8")
+    codes = set(re.findall(r'"((?:tcp|icmp|gamedig|unknown|unexpected)_[a-z0-9_]+)"', source))
+    assert codes
+    flat = {locale: flatten(load_locale(locale)) for locale in LOCALES}
+    for code in codes:
+        key = f"views.servers.probe.errors.{code}"
+        for locale in LOCALES:
+            assert key in flat[locale], f"missing probe error translation {key} in {locale}"

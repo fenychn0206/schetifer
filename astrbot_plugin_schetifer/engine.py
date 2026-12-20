@@ -92,6 +92,7 @@ class MonitorEngine:
         state.last_probe_at = now.isoformat(timespec="seconds")
         state.last_result = result.state
         state.last_error = result.error
+        state.last_error_code = result.error_code
         events: list[NotificationEvent] = []
 
         if result.state == STATE_ERROR:

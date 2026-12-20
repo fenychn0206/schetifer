@@ -72,6 +72,7 @@ def test_state_store_round_trip(tmp_path) -> None:
             last_probe_at="2026-12-21T04:00:10+08:00",
             last_result="offline",
             last_error="timeout",
+            last_error_code="tcp_timeout",
         )
     }
     store.save(states)

@@ -54,6 +54,7 @@ async def test_tcp_ping_offline_on_closed_port() -> None:
     result = await monitor.probe(make_server(port=port), timeout=1)
     assert result.state == monitor.STATE_OFFLINE
     assert result.online is False
+    assert result.error_code == "tcp_failed"
 
 
 async def test_icmp_online(monkeypatch) -> None:
@@ -84,6 +85,7 @@ async def test_icmp_permission_error_becomes_error(monkeypatch) -> None:
     result = await monitor.probe(make_server(ping_protocol="icmp"), timeout=2)
     assert result.state == monitor.STATE_ERROR
     assert "权限不足" in (result.error or "")
+    assert result.error_code == "icmp_permission"
 
 
 async def test_gamedig_online(monkeypatch) -> None:
@@ -131,6 +133,7 @@ async def test_gamedig_timeout_becomes_offline(monkeypatch) -> None:
     server = make_server(mode="gamedig", game="minecraft", port=25565)
     result = await monitor.probe(server, timeout=2)
     assert result.state == monitor.STATE_OFFLINE
+    assert result.error_code == "gamedig_failed"
 
 
 async def test_gamedig_unknown_game_is_error(monkeypatch) -> None:
@@ -141,7 +144,9 @@ async def test_gamedig_unknown_game_is_error(monkeypatch) -> None:
     server = make_server(mode="gamedig", game="nope", port=25565)
     result = await monitor.probe(server, timeout=2)
     assert result.state == monitor.STATE_ERROR
+    assert result.error_code == "gamedig_config"
     assert "配置错误" in (result.error or "")
+    assert result.error_code == "gamedig_config"
 
 
 async def test_gamedig_bad_game_is_error(monkeypatch) -> None:
@@ -152,6 +157,7 @@ async def test_gamedig_bad_game_is_error(monkeypatch) -> None:
     server = make_server(mode="gamedig", game="tf2", port=25565)
     result = await monitor.probe(server, timeout=2)
     assert result.state == monitor.STATE_ERROR
+    assert result.error_code == "gamedig_config"
 
 
 async def test_gamedig_resolves_hostname(monkeypatch) -> None:
@@ -219,6 +225,7 @@ async def test_gamedig_dns_failure_is_offline(monkeypatch) -> None:
     result = await monitor.probe(server, timeout=2)
     assert result.state == monitor.STATE_OFFLINE
     assert "DNS" in (result.error or "")
+    assert result.error_code == "gamedig_dns_failed"
 
 
 async def test_gamedig_accepts_ip_literal_without_dns(monkeypatch) -> None:

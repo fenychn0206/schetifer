@@ -640,9 +640,14 @@ function renderServerStatus(container, server) {
       t("views.servers.status.nextStart", { time: formatTime(status.next_start) }),
     );
   }
-  if (status.last_error) {
+  if (status.last_error || status.last_error_code) {
     details.push(
-      t("views.servers.status.message", { message: status.last_error }),
+      t("views.servers.status.message", {
+        message: localizedProbeError(
+          status.last_error_code,
+          status.last_error || t("views.servers.probe.unknownError"),
+        ),
+      }),
     );
   }
   if (details.length) {
@@ -656,6 +661,16 @@ function renderServerStatus(container, server) {
   }
 }
 
+function localizedProbeError(code, fallback) {
+  if (code) {
+    for (const locale of [state.language, "zh-CN", "en-US"]) {
+      const value = resolveFromResources(locale, `views.servers.probe.errors.${code}`);
+      if (typeof value === "string") return value;
+    }
+  }
+  return fallback || t("views.servers.probe.unknownError");
+}
+
 function formatLatencyValue(latencyMs) {
   if (latencyMs === null || latencyMs === undefined) return "";
   return latencyMs >= 100
@@ -666,15 +681,15 @@ function formatLatencyValue(latencyMs) {
 function probeStatusText(result) {
   const current = result && typeof result === "object" ? result : {};
   const unknownError = t("views.servers.probe.unknownError", {}, "未知错误");
+  const errorText = localizedProbeError(
+    current.error_code,
+    current.error || unknownError,
+  );
   if (current.state === "offline") {
-    return t("views.servers.probe.offline", {
-      error: current.error || unknownError,
-    });
+    return t("views.servers.probe.offline", { error: errorText });
   }
   if (current.state !== "online") {
-    return t("views.servers.probe.error", {
-      error: current.error || unknownError,
-    });
+    return t("views.servers.probe.error", { error: errorText });
   }
   const parts = [];
   if (current.players !== null && current.players !== undefined) {
@@ -923,7 +938,12 @@ function createRangeRow(range, index, server, listContainer) {
           class: "field-label",
           text: t("views.servers.ranges.enabled"),
         }),
-        el("label", { class: "switch-label" }, enabledInput),
+        el(
+          "label",
+          { class: "switch-label" },
+          enabledInput,
+          el("span", { class: "switch-track", "aria-hidden": "true" }),
+        ),
       ),
     ),
     dayGroup,
@@ -1119,6 +1139,7 @@ function createServerCard(server, index) {
         "label",
         { class: "switch-label" },
         enabledInput,
+        el("span", { class: "switch-track", "aria-hidden": "true" }),
         el("span", { class: "switch-text", text: t("views.servers.server.enabled") }),
       ),
       probeButton,

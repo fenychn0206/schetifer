@@ -214,7 +214,29 @@
         "online": "線上",
         "offline": "離線（{error}）",
         "error": "探測錯誤（{error}）",
-        "unknownError": "未知錯誤"
+        "unknownError": "未知錯誤",
+        "errors": {
+          "tcp_timeout": "TCP 連線逾時",
+          "tcp_failed": "TCP 連線失敗",
+          "tcp_unexpected": "TCP 探測發生未預期錯誤",
+          "tcp_missing_config": "TCP Ping 模式缺少連接埠",
+          "icmp_missing": "無法使用 ICMP Ping（缺少 icmplib 依賴）",
+          "icmp_dns_failed": "無法解析主機名稱",
+          "icmp_timeout": "ICMP Ping 逾時",
+          "icmp_failed": "ICMP Ping 失敗",
+          "icmp_no_response": "ICMP Ping 無回應",
+          "icmp_permission": "ICMP Ping 權限不足，請改用 TCP Ping 或 GameDig",
+          "gamedig_missing": "無法使用 GameDig（缺少 gamedig 依賴）",
+          "gamedig_dns_timeout": "DNS 解析逾時",
+          "gamedig_dns_failed": "DNS 解析失敗",
+          "gamedig_timeout": "GameDig 查詢逾時",
+          "gamedig_config": "GameDig 設定錯誤（請檢查 game id）",
+          "gamedig_failed": "GameDig 查詢失敗",
+          "gamedig_bad_response": "GameDig 回傳了無法解析的回應",
+          "gamedig_missing_config": "GameDig 模式缺少遊戲類型或連接埠",
+          "unknown_mode": "不支援的監控模式",
+          "unexpected": "探測發生未預期錯誤"
+        }
       }
     }
   }

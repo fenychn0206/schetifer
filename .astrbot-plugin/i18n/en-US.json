@@ -214,7 +214,29 @@
         "online": "Online",
         "offline": "Offline ({error})",
         "error": "Probe error ({error})",
-        "unknownError": "Unknown error"
+        "unknownError": "Unknown error",
+        "errors": {
+          "tcp_timeout": "TCP connection timed out",
+          "tcp_failed": "TCP connection failed",
+          "tcp_unexpected": "Unexpected TCP probe error",
+          "tcp_missing_config": "TCP Ping mode needs a port",
+          "icmp_missing": "ICMP ping is unavailable (icmplib is not installed)",
+          "icmp_dns_failed": "Could not resolve the host",
+          "icmp_timeout": "ICMP ping timed out",
+          "icmp_failed": "ICMP ping failed",
+          "icmp_no_response": "No ICMP response",
+          "icmp_permission": "Insufficient permissions for ICMP ping; use TCP Ping or GameDig",
+          "gamedig_missing": "GameDig is unavailable (gamedig is not installed)",
+          "gamedig_dns_timeout": "DNS resolution timed out",
+          "gamedig_dns_failed": "DNS resolution failed",
+          "gamedig_timeout": "GameDig query timed out",
+          "gamedig_config": "GameDig is misconfigured (check the game id)",
+          "gamedig_failed": "GameDig query failed",
+          "gamedig_bad_response": "GameDig returned an unreadable response",
+          "gamedig_missing_config": "GameDig mode needs a game type and port",
+          "unknown_mode": "Unsupported monitor mode",
+          "unexpected": "Unexpected probe error"
+        }
       }
     }
   }

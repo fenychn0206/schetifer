@@ -214,7 +214,29 @@
         "online": "在线",
         "offline": "离线（{error}）",
         "error": "探测错误（{error}）",
-        "unknownError": "未知错误"
+        "unknownError": "未知错误",
+        "errors": {
+          "tcp_timeout": "TCP 连接超时",
+          "tcp_failed": "TCP 连接失败",
+          "tcp_unexpected": "TCP 探测发生未预期错误",
+          "tcp_missing_config": "TCP Ping 模式缺少端口",
+          "icmp_missing": "无法使用 ICMP Ping（缺少 icmplib 依赖）",
+          "icmp_dns_failed": "无法解析主机名称",
+          "icmp_timeout": "ICMP Ping 超时",
+          "icmp_failed": "ICMP Ping 失败",
+          "icmp_no_response": "ICMP Ping 无响应",
+          "icmp_permission": "ICMP Ping 权限不足，请改用 TCP Ping 或 GameDig",
+          "gamedig_missing": "无法使用 GameDig（缺少 gamedig 依赖）",
+          "gamedig_dns_timeout": "DNS 解析超时",
+          "gamedig_dns_failed": "DNS 解析失败",
+          "gamedig_timeout": "GameDig 查询超时",
+          "gamedig_config": "GameDig 配置错误（请检查 game id）",
+          "gamedig_failed": "GameDig 查询失败",
+          "gamedig_bad_response": "GameDig 返回了无法解析的响应",
+          "gamedig_missing_config": "GameDig 模式缺少游戏类型或端口",
+          "unknown_mode": "不支持的监控模式",
+          "unexpected": "探测发生未预期错误"
+        }
       }
     }
   }

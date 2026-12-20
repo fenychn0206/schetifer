@@ -149,3 +149,16 @@ def test_restored_outage_continues_probing_outside_schedule() -> None:
     assert engine.is_probe_due(server, OUTSIDE, 0, force=True) is True
     events = engine.process_result(server, ONLINE, OUTSIDE)
     assert [event.kind for event in events] == [EVENT_RECOVERY]
+
+
+def test_error_code_is_persisted_in_state() -> None:
+    engine, server = make_engine()
+    result = MonitorResult(state="error", error="bad config", error_code="gamedig_config")
+    engine.process_result(server, result, INSIDE)
+    state = engine.states[server.id]
+    assert state.last_error_code == "gamedig_config"
+    assert state.last_result == "error"
+    # A later offline result replaces the error code with its own.
+    offline = MonitorResult(state="offline", error="timeout", error_code="tcp_timeout")
+    engine.process_result(server, offline, INSIDE)
+    assert engine.states[server.id].last_error_code == "tcp_timeout"
