@@ -2,7 +2,7 @@
   <defs>
     <path id="bell" d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5S10.5 3.17 10.5 4v.68C7.64 5.36 6 7.93 6 11v5l-2 2v1h16v-1l-2-2z"/>
   </defs>
-  <rect x="12" y="12" width="232" height="232" rx="56" fill="#ffffff" stroke="#3c96ca" stroke-width="6"/>
+  <rect x="12" y="12" width="232" height="232" rx="56" fill="#ffffff"/>
   <use href="#bell" transform="translate(32 24) scale(7)" fill="#3c96ca"/>
   <circle cx="182" cy="176" r="42" fill="#3c96ca" stroke="#ffffff" stroke-width="10"/>
   <line x1="182" y1="176" x2="182" y2="152" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/>
