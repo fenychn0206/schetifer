@@ -150,7 +150,7 @@ function cacheElements() {
     addServerButton: document.getElementById("add-server-button"),
     placeholderList: document.getElementById("placeholder-list"),
     gamedigGames: document.getElementById("gamedig-games"),
-    confirmDialog: document.getElementById("confirm-dialog"),
+    confirmOverlay: document.getElementById("confirm-overlay"),
     confirmMessage: document.getElementById("confirm-message"),
     confirmOk: document.getElementById("confirm-ok"),
     confirmCancel: document.getElementById("confirm-cancel"),
@@ -158,33 +158,39 @@ function cacheElements() {
 }
 
 function confirmAction(message) {
-  const dialog = els.confirmDialog;
-  if (!dialog || typeof dialog.showModal !== "function" || dialog.open) {
+  const overlay = els.confirmOverlay;
+  if (!overlay || !overlay.hidden) {
     return Promise.resolve(false);
   }
   return new Promise((resolve) => {
     els.confirmMessage.textContent = message;
+    overlay.hidden = false;
     const cleanup = (result) => {
-      dialog.removeEventListener("cancel", onDialogCancel);
+      document.removeEventListener("keydown", onKeyDown);
+      overlay.removeEventListener("click", onOverlayClick);
       els.confirmOk.removeEventListener("click", onOk);
       els.confirmCancel.removeEventListener("click", onCancel);
-      if (dialog.open) dialog.close();
+      overlay.hidden = true;
       resolve(result);
     };
     const onOk = () => cleanup(true);
     const onCancel = () => cleanup(false);
-    const onDialogCancel = (event) => {
-      event.preventDefault();
-      cleanup(false);
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        cleanup(false);
+      }
+    };
+    const onOverlayClick = (event) => {
+      if (event.target === overlay) cleanup(false);
     };
     els.confirmOk.addEventListener("click", onOk);
     els.confirmCancel.addEventListener("click", onCancel);
-    dialog.addEventListener("cancel", onDialogCancel);
-    try {
-      dialog.showModal();
-    } catch (error) {
-      cleanup(false);
-    }
+    overlay.addEventListener("click", onOverlayClick);
+    document.addEventListener("keydown", onKeyDown);
+    requestAnimationFrame(() => {
+      if (els.confirmCancel) els.confirmCancel.focus();
+    });
   });
 }
 

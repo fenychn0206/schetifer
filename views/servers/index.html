@@ -56,13 +56,21 @@
       </section>
     </main>
 
-    <dialog id="confirm-dialog" class="confirm-dialog" aria-labelledby="confirm-message">
-      <p id="confirm-message"></p>
-      <div class="dialog-actions">
-        <button id="confirm-cancel" class="btn" type="button">取消</button>
-        <button id="confirm-ok" class="btn primary" type="button">確定</button>
+    <div id="confirm-overlay" class="confirm-overlay" hidden>
+      <div
+        id="confirm-dialog"
+        class="confirm-dialog"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="confirm-message"
+      >
+        <p id="confirm-message"></p>
+        <div class="dialog-actions">
+          <button id="confirm-cancel" class="btn" type="button">取消</button>
+          <button id="confirm-ok" class="btn primary" type="button">確定</button>
+        </div>
       </div>
-    </dialog>
+    </div>
 
     <datalist id="gamedig-games"></datalist>
     <script type="module" src="./app.js"></script>

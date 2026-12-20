@@ -56,6 +56,7 @@ def test_view_files_exist() -> None:
     assert 'id="servers"' in index
     assert 'id="save-button"' in index
     assert 'id="confirm-dialog"' in index
+    assert 'id="confirm-overlay"' in index
     assert (view_dir / "app.js").is_file()
     assert (view_dir / "style.css").is_file()
     assert (view_dir / "icon.svg").is_file()
