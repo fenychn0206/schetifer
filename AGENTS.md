@@ -218,3 +218,5 @@ node --check views/servers/app.js   # 前端語法檢查（需要 Node.js）
 - 2026-12-20：統一頁面主題色（全部藍色強調改用 `--primary`，與 AstrBot 主題色及 Logo 一致）；
   整理圖示（統一尺寸與顏色、語言圖示整合進選擇器、改用 wifi／bell／done_all 等語意圖示）。
 - 2026-12-20：新增簡體中文（預設）、英文與繁體中文 README（參考 hikyaku README 格式）。
+- 2026-12-20：倉庫轉移至 <https://github.com/fenychn0206/schetifer>，同步更新 git remote、
+  `metadata.yaml` 的 `author`／`repo` 與三語 README 的安裝、clone 連結及頁尾致謝。

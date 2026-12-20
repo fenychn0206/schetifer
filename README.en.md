@@ -26,7 +26,7 @@
 Open **Plugins → Installed**, click **Install plugin (+)**, choose **Install from link**, and paste:
 
 ```text
-https://github.com/mtrlps-community/schetifer
+https://github.com/fenychn0206/schetifer
 ```
 
 AstrBot reads `metadata.yaml` and installs the Python dependencies declared in `requirements.txt`.
@@ -37,7 +37,7 @@ Requires AstrBot 4.30.0 or later and Python 3.12 or later.
 
 ```sh
 cd AstrBot/data/plugins
-git clone https://github.com/mtrlps-community/schetifer astrbot_plugin_schetifer
+git clone https://github.com/fenychn0206/schetifer astrbot_plugin_schetifer
 ```
 
 Then reload the plugin in the AstrBot WebUI.
@@ -180,5 +180,5 @@ See [AGENTS.md](AGENTS.md) for development conventions.
 - GameDig mode uses the `gamedig` Python package; ICMP Ping uses `icmplib`.
 - Built as a plugin for [AstrBot](https://github.com/AstrBotDevs/AstrBot).
 
-> Made with ❤️ by [**Let's Play Community Team**](https://github.com/mtrlps-community) | [Website](https://www.lpsguide.cn/) · [Status](https://status.lpsguide.cn/)
+> Made with ❤️ by [**fenychn0206**](https://github.com/fenychn0206).
 > <br>Licensed under [MIT LICENSE](LICENSE).

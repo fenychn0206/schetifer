@@ -26,7 +26,7 @@
 打開 **插件 → 已安裝**，點擊 **安裝插件（+）**，選擇 **從連結安裝**，填入：
 
 ```text
-https://github.com/mtrlps-community/schetifer
+https://github.com/fenychn0206/schetifer
 ```
 
 AstrBot 會讀取 `metadata.yaml`，並依 `requirements.txt` 安裝所需的 Python 套件。
@@ -37,7 +37,7 @@ AstrBot 會讀取 `metadata.yaml`，並依 `requirements.txt` 安裝所需的 Py
 
 ```sh
 cd AstrBot/data/plugins
-git clone https://github.com/mtrlps-community/schetifer astrbot_plugin_schetifer
+git clone https://github.com/fenychn0206/schetifer astrbot_plugin_schetifer
 ```
 
 然後在 AstrBot WebUI 中重新載入插件。
@@ -180,5 +180,5 @@ node --check views/servers/app.js
 - GameDig 模式使用 `gamedig` Python 套件；ICMP Ping 使用 `icmplib`。
 - 本專案是為 [AstrBot](https://github.com/AstrBotDevs/AstrBot) 開發的插件。
 
-> Made with ❤️ by [**Let's Play Community Team**](https://github.com/mtrlps-community) | [Website](https://www.lpsguide.cn/) · [Status](https://status.lpsguide.cn/)
+> Made with ❤️ by [**fenychn0206**](https://github.com/fenychn0206).
 > <br>Licensed under [MIT LICENSE](LICENSE).
