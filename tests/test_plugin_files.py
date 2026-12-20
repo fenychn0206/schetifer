@@ -131,3 +131,17 @@ def test_view_uses_unified_theme_color_and_consistent_icons() -> None:
 
     icon = (ROOT / "views" / "servers" / "icon.svg").read_text(encoding="utf-8")
     assert "#3c96ca" in icon
+
+
+def test_language_selector_has_no_visible_label_and_selects_share_arrow() -> None:
+    html = (ROOT / "views" / "servers" / "index.html").read_text(encoding="utf-8")
+    assert 'id="language-select"' in html
+    assert 'class="language-label"' not in html
+    assert 'data-i18n-aria-label="views.servers.language.label"' in html
+
+    css = (ROOT / "views" / "servers" / "style.css").read_text(encoding="utf-8")
+    assert "--select-arrow:" in css
+    assert "select.input {" in css
+    assert "appearance: none;" in css
+    assert "background-position: right 8px center;" in css
+    assert "background-size: 16px 16px;" in css

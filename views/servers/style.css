@@ -7,6 +7,7 @@
   --primary-soft: color-mix(in srgb, var(--primary) 12%, transparent);
   --primary-soft-strong: color-mix(in srgb, var(--primary) 20%, transparent);
   --on-primary: var(--astrbot-color-on-primary, #ffffff);
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%236b7280' d='M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z'/%3E%3C/svg%3E");
   --ok: #15803d;
   --ok-soft: rgba(21, 128, 61, 0.12);
   --warn: #b45309;
@@ -626,6 +627,7 @@ details[open] summary {
  * -------------------------------------------------------------------------- */
 
 html[data-theme="dark"] {
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23b8bdc4' d='M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z'/%3E%3C/svg%3E");
   --ok: #4ade80;
   --ok-soft: rgba(74, 222, 128, 0.14);
   --warn: #fbbf24;
@@ -680,13 +682,6 @@ html[data-theme="dark"] {
 .language-field {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-}
-
-.language-label {
-  color: var(--astrbot-color-text-secondary, #6b7280);
-  font-size: 12px;
-  white-space: nowrap;
 }
 
 .select-shell {
@@ -706,7 +701,20 @@ html[data-theme="dark"] {
 .input.language-select {
   width: auto;
   min-width: 132px;
-  padding: 7px 9px 7px 28px;
+  padding: 7px 30px 7px 28px;
+}
+
+/* Use one custom chevron so every select (language, target filters, server
+ * form controls) shows its dropdown arrow in the same place. */
+select.input {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 30px;
+  background-image: var(--select-arrow);
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+  background-size: 16px 16px;
+  cursor: pointer;
 }
 
 /* Native checkbox toggles and weekday checkboxes, as in the previous style. */
@@ -808,9 +816,9 @@ html[data-theme="dark"] {
 }
 
 .target-filter {
-  flex: 0 1 150px;
+  flex: 0 1 168px;
   width: auto;
-  min-width: 120px;
+  min-width: 136px;
 }
 
 .target-tabs {
