@@ -140,7 +140,7 @@ Unknown placeholders render as empty text. If a template cannot be formatted, th
 
 ## Plugin page
 
-The plugin page (shown as **Servers & restart schedules** in the English UI) is used for day-to-day management:
+The plugin page is used for day-to-day management:
 
 - **Broadcast target sessions** — search, filter, select, and refresh target sessions.
 - **Global notification templates** — edit the global restart and recovery templates.

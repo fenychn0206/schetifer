@@ -140,7 +140,7 @@ git clone https://github.com/fenychn0206/schetifer astrbot_plugin_schetifer
 
 ## 插件页
 
-插件页（英文界面中显示为 **Servers & restart schedules**）用于日常管理：
+插件页用于日常管理：
 
 - **广播目标会话**——搜索、筛选、勾选并刷新目标会话。
 - **全局通知模板**——编辑全局的「开始重启」与「恢复上线」模板。
