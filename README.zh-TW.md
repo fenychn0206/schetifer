@@ -175,10 +175,5 @@ node --check views/servers/app.js
 
 更多開發約定見 [AGENTS.md](AGENTS.md)。
 
-## 致謝
-
-- GameDig 模式使用 `gamedig` Python 套件；ICMP Ping 使用 `icmplib`。
-- 本專案是為 [AstrBot](https://github.com/AstrBotDevs/AstrBot) 開發的插件。
-
 > Made with ❤️ by [**fenychn0206**](https://github.com/fenychn0206).
 > <br>Licensed under [MIT LICENSE](LICENSE).

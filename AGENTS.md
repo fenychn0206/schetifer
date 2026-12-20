@@ -223,3 +223,4 @@ node --check views/servers/app.js   # 前端語法檢查（需要 Node.js）
 - 2026-12-20：下拉選單改用統一自訂箭頭，並移除語言選擇器旁的可見「語言」文字。
 - 2026-12-20：插件頁／側邊欄標題改為「伺服器重啟通知設定」（服务器重启通知配置／
   Server restart notification settings），三語 README 同步。
+- 2026-12-20：三語 README 移除「致謝」／Credits 章節。

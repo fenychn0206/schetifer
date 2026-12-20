@@ -175,10 +175,5 @@ node --check views/servers/app.js
 
 See [AGENTS.md](AGENTS.md) for development conventions.
 
-## Credits
-
-- GameDig mode uses the `gamedig` Python package; ICMP Ping uses `icmplib`.
-- Built as a plugin for [AstrBot](https://github.com/AstrBotDevs/AstrBot).
-
 > Made with ❤️ by [**fenychn0206**](https://github.com/fenychn0206).
 > <br>Licensed under [MIT LICENSE](LICENSE).
