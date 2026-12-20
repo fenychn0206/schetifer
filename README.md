@@ -51,7 +51,7 @@ git clone https://github.com/mtrlps-community/schetifer astrbot_plugin_schetifer
 
 ## 使用
 
-插件有两处配置入口：**AstrBot 插件配置**（全局开关）和标题为 **服务器与重启计划** 的**插件页**（服务器、计划时段、目标会话与模板）。
+插件有两处配置入口：**AstrBot 插件配置**（全局开关）和标题为 **服务器重启通知配置** 的**插件页**（服务器、计划时段、目标会话与模板）。
 
 ### 通知目标会话
 
@@ -140,7 +140,7 @@ git clone https://github.com/mtrlps-community/schetifer astrbot_plugin_schetifer
 
 ## 插件页
 
-插件页（英文界面中显示为 **Servers & restart schedules**）用于日常管理：
+插件页（英文界面中显示为 **Server restart notification settings**）用于日常管理：
 
 - **广播目标会话**——搜索、筛选、勾选并刷新目标会话。
 - **全局通知模板**——编辑全局的「开始重启」与「恢复上线」模板。
