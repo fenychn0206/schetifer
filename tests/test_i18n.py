@@ -64,6 +64,11 @@ def test_metadata_and_view_translations_present() -> None:
     assert load_locale("zh-CN")["metadata"]["display_name"] == "服务器定时重启通知"
     assert load_locale("zh-TW")["metadata"]["display_name"] == "伺服器定時重啟通知"
     assert load_locale("en-US")["metadata"]["display_name"] == "Scheduled Server Restart Notifier"
+    assert load_locale("zh-CN")["views"]["servers"]["title"] == "服务器重启通知配置"
+    assert load_locale("zh-TW")["views"]["servers"]["title"] == "伺服器重啟通知設定"
+    assert (
+        load_locale("en-US")["views"]["servers"]["title"] == "Server restart notification settings"
+    )
 
 
 def test_config_translation_keys_cover_schema_fields() -> None:
@@ -82,7 +87,7 @@ def test_metadata_yaml_defaults_are_simplified_chinese() -> None:
     metadata = (ROOT / "metadata.yaml").read_text(encoding="utf-8")
     assert "display_name: 服务器定时重启通知\n" in metadata
     assert "short_desc: 计划时段服务器重启／恢复通知\n" in metadata
-    assert "title: 服务器与重启计划\n" in metadata
+    assert "title: 服务器重启通知配置\n" in metadata
     assert "description: 管理要监控的服务器、重启计划、广播目标会话与全局通知模板\n" in metadata
     # The public default should not fall back to the Traditional Chinese copy.
     assert "伺服器" not in metadata
@@ -158,7 +163,7 @@ def test_page_uses_bridge_context_and_local_language_selector() -> None:
 
 def test_html_fallback_copy_is_simplified_chinese() -> None:
     html = (ROOT / "views" / "servers" / "index.html").read_text(encoding="utf-8")
-    assert "服务器与重启计划" in html
+    assert "服务器重启通知配置" in html
     assert "重新载入" in html
     assert "保存更改" in html
     assert "通知模板占位符" in html
