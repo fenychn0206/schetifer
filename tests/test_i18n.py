@@ -1,0 +1,99 @@
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parents[1]
+I18N_DIR = ROOT / ".astrbot-plugin" / "i18n"
+LOCALES = ("zh-CN", "zh-TW", "en-US")
+PLACEHOLDER_PATTERN = re.compile(r"\{([A-Za-z_][A-Za-z0-9_]*)\}")
+
+
+def load_locale(locale: str) -> dict[str, Any]:
+    return json.loads((I18N_DIR / f"{locale}.json").read_text(encoding="utf-8"))
+
+
+def flatten(value: Any, prefix: str = "") -> dict[str, Any]:
+    if not isinstance(value, dict):
+        return {prefix: value}
+    result: dict[str, Any] = {}
+    for key, item in value.items():
+        path = f"{prefix}.{key}" if prefix else key
+        result.update(flatten(item, path))
+    return result
+
+
+def test_locale_files_exist_and_are_objects() -> None:
+    names = sorted(path.name for path in I18N_DIR.glob("*.json"))
+    assert names == ["en-US.json", "zh-CN.json", "zh-TW.json"]
+    for locale in LOCALES:
+        assert isinstance(load_locale(locale), dict)
+
+
+def test_locale_key_sets_match() -> None:
+    flat = {locale: flatten(load_locale(locale)) for locale in LOCALES}
+    base_keys = set(flat["zh-CN"])
+    for locale in ("zh-TW", "en-US"):
+        assert set(flat[locale]) == base_keys, f"{locale} keys differ from zh-CN"
+    for key in base_keys:
+        for locale in LOCALES:
+            value = flat[locale][key]
+            assert isinstance(value, str), f"{locale}:{key} must be a string"
+            assert value.strip(), f"{locale}:{key} must not be blank"
+
+
+def test_placeholders_match_between_locales() -> None:
+    flat = {locale: flatten(load_locale(locale)) for locale in LOCALES}
+    for key in flat["zh-CN"]:
+        expected = set(PLACEHOLDER_PATTERN.findall(flat["zh-CN"][key]))
+        for locale in ("zh-TW", "en-US"):
+            actual = set(PLACEHOLDER_PATTERN.findall(flat[locale][key]))
+            assert actual == expected, f"placeholder mismatch for {key} in {locale}"
+
+
+def test_metadata_and_view_translations_present() -> None:
+    for locale in LOCALES:
+        data = load_locale(locale)
+        assert data["metadata"]["display_name"]
+        assert data["metadata"]["short_desc"]
+        assert data["metadata"]["desc"]
+        assert data["views"]["servers"]["title"]
+        assert data["views"]["servers"]["description"]
+    assert load_locale("zh-CN")["metadata"]["display_name"] == "服务器定时重启通知"
+    assert load_locale("zh-TW")["metadata"]["display_name"] == "伺服器定時重啟通知"
+    assert load_locale("en-US")["metadata"]["display_name"] == "Scheduled Server Restart Notifier"
+
+
+def test_config_translation_keys_cover_schema_fields() -> None:
+    schema = json.loads((ROOT / "config.schema.json").read_text(encoding="utf-8"))
+    for locale in LOCALES:
+        config = load_locale(locale)["config"]
+        for field, meta in schema.items():
+            assert field in config, f"{locale} missing config.{field}"
+            if "description" in meta:
+                assert config[field].get("description"), f"{locale} missing {field}.description"
+            if "hint" in meta:
+                assert config[field].get("hint"), f"{locale} missing {field}.hint"
+
+
+def test_metadata_yaml_defaults_are_simplified_chinese() -> None:
+    metadata = (ROOT / "metadata.yaml").read_text(encoding="utf-8")
+    assert "display_name: 服务器定时重启通知\n" in metadata
+    assert "short_desc: 计划时段服务器重启／恢复通知\n" in metadata
+    assert "title: 服务器与重启计划\n" in metadata
+    assert "description: 管理要监控的服务器、Ping／GameDig 模式与多个重启计划范围\n" in metadata
+    # The public default should not fall back to the Traditional Chinese copy.
+    assert "伺服器" not in metadata
+    assert "重啟" not in metadata
+
+
+def test_config_schema_defaults_are_simplified_chinese() -> None:
+    schema = json.loads((ROOT / "config.schema.json").read_text(encoding="utf-8"))
+    assert schema["target_groups"]["description"] == "通知群组／会话"
+    assert schema["timezone"]["description"] == "时区"
+    assert schema["down_message"]["default"].startswith("🔴 服务器")
+    assert schema["recovery_message"]["default"].startswith("🟢 服务器")
+    assert schema["notify_on_down"]["description"] == "发送「开始重启」通知"
+    assert "伺服器" not in json.dumps(schema, ensure_ascii=False)

@@ -52,9 +52,9 @@ MAX_SERVERS = 100
 MAX_RANGES_PER_SERVER = 50
 
 DEFAULT_DOWN_MESSAGE = (
-    "🔴 伺服器【{server}】開始重啟，暫時無法連線。\n時間：{time}\n計劃：{range}\n狀態：{status}"
+    "🔴 服务器【{server}】开始重启，暂时无法连接。\n时间：{time}\n计划：{range}\n状态：{status}"
 )
-DEFAULT_RECOVERY_MESSAGE = "🟢 伺服器【{server}】已恢復上線。\n時間：{time}\n狀態：{status}"
+DEFAULT_RECOVERY_MESSAGE = "🟢 服务器【{server}】已恢复上线。\n时间：{time}\n状态：{status}"
 # Kept for backwards compatibility with early drafts of the project.
 DEFAULT_REBOOT_MESSAGE = DEFAULT_DOWN_MESSAGE
 

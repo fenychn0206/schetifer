@@ -88,7 +88,7 @@ def test_render_recovery_message_default() -> None:
         now=NOW,
     )
     assert "生存服" in message
-    assert "已恢復上線" in message
+    assert "已恢复上线" in message
     assert "玩家 1/10" in message
     assert DEFAULT_RECOVERY_MESSAGE.splitlines()[0].replace("{server}", "生存服") in message
 
@@ -113,7 +113,7 @@ def test_malformed_template_falls_back_to_default() -> None:
         active_range="",
     )
     assert "生存服" in message
-    assert "開始重啟" in message
+    assert "开始重启" in message
 
 
 def test_per_server_override() -> None:

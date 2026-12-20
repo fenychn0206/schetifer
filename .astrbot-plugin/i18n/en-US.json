@@ -1,0 +1,221 @@
+{
+  "metadata": {
+    "display_name": "Scheduled Server Restart Notifier",
+    "short_desc": "Scheduled restart & recovery alerts",
+    "desc": "Monitors servers during configured schedule windows and sends customizable notifications to selected groups when a restart begins or the server recovers. Supports Ping and GameDig (game server) monitoring."
+  },
+  "config": {
+    "target_groups": {
+      "description": "Notification groups / sessions",
+      "hint": "Select the groups that should receive notifications. The full UMO is stored; select groups only, not private chats. If you later change AstrBot's session isolation (unique_session) setting, select the groups again."
+    },
+    "timezone": {
+      "description": "Timezone",
+      "hint": "IANA timezone used for schedules, e.g. Asia/Shanghai, Asia/Hong_Kong, or Asia/Taipei. Leave empty to use the system timezone."
+    },
+    "probe_interval": {
+      "description": "Probe interval (seconds)",
+      "hint": "How often to probe a server while a schedule range is active."
+    },
+    "probe_timeout": {
+      "description": "Probe timeout (seconds)",
+      "hint": "Maximum time to wait for a single Ping/GameDig query."
+    },
+    "failure_threshold": {
+      "description": "Consecutive failures before marking offline",
+      "hint": "Default: 1. Values of 2 or more reduce false alarms from brief network hiccups, but delay notifications."
+    },
+    "notify_on_down": {
+      "description": "Send \"restart started\" notifications",
+      "hint": "Send a notification when a server is detected offline inside an active schedule range."
+    },
+    "notify_on_recovery": {
+      "description": "Send \"server recovered\" notifications",
+      "hint": "Send a notification when a server that previously triggered a restart notice comes back online."
+    },
+    "down_message": {
+      "description": "\"Restart started\" message template",
+      "hint": "Available placeholders: {server} {time} {date} {clock} {range} {mode} {host} {port} {status} {players} {max_players} {map} {latency} {error}"
+    },
+    "recovery_message": {
+      "description": "\"Server recovered\" message template",
+      "hint": "Same placeholders as above; {status} shows player count, map, and latency when available."
+    }
+  },
+  "views": {
+    "servers": {
+      "title": "Servers & restart schedules",
+      "description": "Manage monitored servers, Ping/GameDig modes, and multiple restart schedule ranges",
+      "page": {
+        "subtitle": "Monitors servers during the configured schedule windows. Sends a “restart started” notice when a server goes offline and a “server recovered” notice when it comes back."
+      },
+      "actions": {
+        "reload": "Reload",
+        "save": "Save changes",
+        "saving": "Saving…",
+        "dirty": "Unsaved changes",
+        "addServer": "Add server",
+        "addRange": "Add range",
+        "delete": "Delete",
+        "deleteRange": "Delete range",
+        "testProbe": "Test probe",
+        "testDown": "Test restart notice",
+        "testRecovery": "Test recovery notice",
+        "cancel": "Cancel",
+        "confirm": "Confirm",
+        "busy": "Working…",
+        "saveFirstTooltip": "Save the server first"
+      },
+      "language": {
+        "label": "Language"
+      },
+      "sections": {
+        "global": "Global settings",
+        "globalHint": "Configure groups, timezone, and notification templates in the AstrBot plugin config",
+        "servers": "Servers",
+        "serversHint": "Each server is its own section. Configure Ping or GameDig monitoring and add multiple schedule ranges (daily start/end time + daily, weekly, weekdays, or weekends).",
+        "placeholders": "Template placeholders",
+        "placeholdersHint": "These placeholders can be used in the global template or a server-specific message. Unknown placeholders render as empty text."
+      },
+      "settings": {
+        "loading": "Loading global settings…",
+        "groupsTitle": "Notification groups",
+        "groupsNotSet": "Not configured",
+        "groupsHint": "Select the notification groups in the AstrBot plugin config.",
+        "timezoneTitle": "Timezone & probing",
+        "timezoneDetail": "Probe interval {interval}s · timeout {timeout}s · failure threshold {threshold}",
+        "notifyTitle": "Notifications",
+        "notifyDown": "Restart started: {state}",
+        "notifyRecovery": "Recovery: {state}",
+        "stateOn": "On",
+        "stateOff": "Off",
+        "templatesTitle": "Message templates",
+        "templatesValue": "Global templates (overridable per server)",
+        "templatesDetails": "View current templates",
+        "templateDown": "Restart started",
+        "templateRecovery": "Recovery"
+      },
+      "server": {
+        "indexLabel": "Server {index}",
+        "unnamed": "Unnamed server",
+        "enabled": "Enabled",
+        "name": "Server name",
+        "namePlaceholder": "e.g. Survival",
+        "host": "Host",
+        "hostPlaceholder": "e.g. mc.example.com or 192.168.1.10",
+        "mode": "Monitor mode",
+        "port": "Port",
+        "portPlaceholder": "25565",
+        "portHint": "Required for GameDig and TCP Ping; not used by ICMP Ping.",
+        "game": "Game type (GameDig game id)",
+        "gameHint": "e.g. minecraft, teamfortress2, csgo, rust. Pick from the list or type it directly.",
+        "pingProtocol": "Ping method"
+      },
+      "modes": {
+        "ping": "Ping",
+        "gamedig": "GameDig"
+      },
+      "pingProtocols": {
+        "icmp": "ICMP Ping",
+        "tcp": "TCP port probe"
+      },
+      "weekdays": {
+        "mon": "Mon",
+        "tue": "Tue",
+        "wed": "Wed",
+        "thu": "Thu",
+        "fri": "Fri",
+        "sat": "Sat",
+        "sun": "Sun"
+      },
+      "frequencies": {
+        "daily": "Daily",
+        "weekdays": "Weekdays",
+        "weekends": "Weekends",
+        "weekly": "Weekly"
+      },
+      "common": {
+        "listSeparator": ", "
+      },
+      "status": {
+        "never": "Never probed",
+        "outage": "Restarting / offline",
+        "online": "Online",
+        "offline": "Offline",
+        "error": "Probe error",
+        "inSchedule": "In schedule",
+        "notInSchedule": "Outside schedule",
+        "noRecord": "No probe records yet.",
+        "outageDetail": "Restart notice sent; waiting for recovery (since {time})",
+        "failures": "Consecutive failures: {count}",
+        "lastProbe": "Last probe: {time}",
+        "nextStart": "Next schedule start: {time}",
+        "message": "Message: {message}"
+      },
+      "ranges": {
+        "heading": "Restart schedule ranges",
+        "hint": "Frequency can be daily, weekdays, weekends, or weekly with selected weekdays. An end time before or equal to the start time means an overnight / 24-hour window.",
+        "empty": "No schedule ranges yet; this server will not trigger notifications.",
+        "start": "Start time",
+        "end": "End time",
+        "frequency": "Frequency",
+        "enabled": "Enabled",
+        "weekday": "Weekdays",
+        "pickOneDay": "Select at least one day",
+        "summary": "Range {index}: {summary}",
+        "weeklyWithDays": "Weekly ({days})",
+        "overnightSuffix": " (overnight)",
+        "fullDaySuffix": " (24 hours)",
+        "timeRange": "{start}–{end}"
+      },
+      "custom": {
+        "details": "Custom message templates (optional; leave empty to use global templates)",
+        "down": "Restart started message (override)",
+        "recovery": "Recovery message (override)",
+        "placeholders": "Available placeholders: {placeholders}"
+      },
+      "tests": {
+        "probing": "Probing server…",
+        "probeResult": "Probe result: {status}",
+        "probeFailed": "Probe failed: {error}",
+        "saveFirst": "Save the server settings before testing notifications.",
+        "sending": "Sending test notification…",
+        "sent": "Test notification sent. Success: {sent} · Failed: {failed} · Groups: {groups}",
+        "sendFailed": "Failed to send test notification: {error}"
+      },
+      "errors": {
+        "nameRequired": "Server {index}: name is required",
+        "hostRequired": "Server {index}: host is required",
+        "portRequired": "Server {index}: a port between 1 and 65535 is required",
+        "gameRequired": "Server {index}: GameDig mode requires a game type",
+        "rangeTimeRequired": "Server {index} range {range}: start and end times are required",
+        "weeklyDayRequired": "Server {index} range {range}: weekly mode requires at least one day"
+      },
+      "notices": {
+        "saved": "Server settings saved.",
+        "saveFailed": "Save failed: {error}",
+        "loadFailed": "Failed to load server settings: {error}",
+        "noBridge": "Cannot connect to the AstrBot plugin page bridge. Open this page from the AstrBot WebUI plugin page.",
+        "initFailed": "Failed to initialize the plugin page: {error}",
+        "loading": "Loading server settings…",
+        "loadError": "Load failed: {error}",
+        "noServers": "No servers yet. Click “Add server” to get started."
+      },
+      "confirm": {
+        "reload": "There are unsaved changes. Reloading will discard them. Continue?",
+        "deleteServer": "Delete server “{server}” and all of its schedule ranges?",
+        "deleteRange": "Delete range {range} of “{server}”?"
+      },
+      "probe": {
+        "players": "Players {players}/{max}",
+        "playersNoMax": "Players {players}",
+        "map": "Map {map}",
+        "latency": "Latency {latency} ms",
+        "online": "Online",
+        "offline": "Offline ({error})",
+        "error": "Probe error ({error})",
+        "unknownError": "Unknown error"
+      }
+    }
+  }
+}

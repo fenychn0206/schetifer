@@ -1,0 +1,221 @@
+{
+  "metadata": {
+    "display_name": "服务器定时重启通知",
+    "short_desc": "计划时段服务器重启／恢复通知",
+    "desc": "在设定的计划时段内监控服务器，在开始重启及恢复上线时向指定群组发送可自定义内容的通知。支持 Ping 与 GameDig（游戏服务器）监控模式。"
+  },
+  "config": {
+    "target_groups": {
+      "description": "通知群组／会话",
+      "hint": "用下方选择器挑选要接收通知的群组。保存的是完整的 UMO；请只选择群组，不要选私聊。若之后更改 AstrBot 的会话隔离（unique_session）设置，请重新选择群组。"
+    },
+    "timezone": {
+      "description": "时区",
+      "hint": "计划时间使用的 IANA 时区，例如 Asia/Shanghai、Asia/Hong_Kong、Asia/Taipei。留空会使用系统时区。"
+    },
+    "probe_interval": {
+      "description": "探测间隔（秒）",
+      "hint": "计划范围生效时，每隔多少秒探测一次服务器。"
+    },
+    "probe_timeout": {
+      "description": "单次探测超时（秒）",
+      "hint": "Ping／GameDig 单次查询最多等待多久。"
+    },
+    "failure_threshold": {
+      "description": "连续失败几次才判定离线",
+      "hint": "默认 1 次；设为 2 以上可降低网络瞬断造成的误报，但通知会延后。"
+    },
+    "notify_on_down": {
+      "description": "发送「开始重启」通知",
+      "hint": "计划范围内探测到服务器离线时发送通知。"
+    },
+    "notify_on_recovery": {
+      "description": "发送「恢复上线」通知",
+      "hint": "已发送过重启通知的服务器恢复上线时发送通知。"
+    },
+    "down_message": {
+      "description": "「开始重启」通知模板",
+      "hint": "可用占位符：{server} {time} {date} {clock} {range} {mode} {host} {port} {status} {players} {max_players} {map} {latency} {error}"
+    },
+    "recovery_message": {
+      "description": "「恢复上线」通知模板",
+      "hint": "可用占位符与上方相同；{status} 会显示玩家数、地图与延迟（若有）。"
+    }
+  },
+  "views": {
+    "servers": {
+      "title": "服务器与重启计划",
+      "description": "管理要监控的服务器、Ping／GameDig 模式与多个重启计划范围",
+      "page": {
+        "subtitle": "在设定的计划时段内监控服务器。服务器离线时发送「开始重启」通知，恢复时发送「恢复」通知。"
+      },
+      "actions": {
+        "reload": "重新载入",
+        "save": "保存更改",
+        "saving": "正在保存…",
+        "dirty": "有未保存的更改",
+        "addServer": "新增服务器",
+        "addRange": "新增范围",
+        "delete": "删除",
+        "deleteRange": "删除范围",
+        "testProbe": "测试探测",
+        "testDown": "测试重启通知",
+        "testRecovery": "测试恢复通知",
+        "cancel": "取消",
+        "confirm": "确定",
+        "busy": "处理中…",
+        "saveFirstTooltip": "请先保存服务器设置"
+      },
+      "language": {
+        "label": "语言"
+      },
+      "sections": {
+        "global": "全局设置",
+        "globalHint": "在 AstrBot 的插件配置中修改群组、时区与通知模板",
+        "servers": "服务器",
+        "serversHint": "每个服务器各为一个区块。可设置 Ping 或 GameDig 监控，并新增多个计划范围（每日起止时间 + 每天／每周／工作日／周末）。",
+        "placeholders": "通知模板占位符",
+        "placeholdersHint": "以下占位符可用于全局模板或个别服务器的自定义文案。未知的占位符会显示为空白。"
+      },
+      "settings": {
+        "loading": "正在加载全局设置…",
+        "groupsTitle": "通知群组",
+        "groupsNotSet": "尚未设置",
+        "groupsHint": "请到 AstrBot 的插件配置中选择要接收通知的群组。",
+        "timezoneTitle": "时区与探测",
+        "timezoneDetail": "探测间隔 {interval} 秒；单次超时 {timeout} 秒；失败门槛 {threshold} 次",
+        "notifyTitle": "通知开关",
+        "notifyDown": "开始重启：{state}",
+        "notifyRecovery": "恢复上线：{state}",
+        "stateOn": "开",
+        "stateOff": "关",
+        "templatesTitle": "通知模板",
+        "templatesValue": "全局模板（可被个别服务器覆盖）",
+        "templatesDetails": "查看当前模板",
+        "templateDown": "开始重启",
+        "templateRecovery": "恢复上线"
+      },
+      "server": {
+        "indexLabel": "服务器 {index}",
+        "unnamed": "未命名服务器",
+        "enabled": "启用",
+        "name": "服务器名称",
+        "namePlaceholder": "例如：生存服",
+        "host": "主机地址",
+        "hostPlaceholder": "例如：mc.example.com 或 192.168.1.10",
+        "mode": "监控模式",
+        "port": "端口",
+        "portPlaceholder": "25565",
+        "portHint": "GameDig 与 TCP Ping 需要；ICMP Ping 不需要。",
+        "game": "游戏类型（GameDig game id）",
+        "gameHint": "例如 minecraft、teamfortress2、csgo、rust；可从列表选择或直接输入。",
+        "pingProtocol": "Ping 方式"
+      },
+      "modes": {
+        "ping": "Ping",
+        "gamedig": "GameDig"
+      },
+      "pingProtocols": {
+        "icmp": "ICMP Ping",
+        "tcp": "TCP 端口探测"
+      },
+      "weekdays": {
+        "mon": "周一",
+        "tue": "周二",
+        "wed": "周三",
+        "thu": "周四",
+        "fri": "周五",
+        "sat": "周六",
+        "sun": "周日"
+      },
+      "frequencies": {
+        "daily": "每天",
+        "weekdays": "工作日",
+        "weekends": "周末",
+        "weekly": "每周"
+      },
+      "common": {
+        "listSeparator": "、"
+      },
+      "status": {
+        "never": "尚未探测",
+        "outage": "重启／离线中",
+        "online": "在线",
+        "offline": "离线",
+        "error": "探测错误",
+        "inSchedule": "计划时段中",
+        "notInSchedule": "不在计划时段",
+        "noRecord": "尚未有探测记录。",
+        "outageDetail": "已发送重启通知，等待恢复（自 {time}）",
+        "failures": "连续失败：{count} 次",
+        "lastProbe": "最后探测：{time}",
+        "nextStart": "下次计划开始：{time}",
+        "message": "信息：{message}"
+      },
+      "ranges": {
+        "heading": "重启计划范围",
+        "hint": "频率可用每天／工作日／周末，或每周并勾选星期。结束时间早于或等于开始时间会视为跨午夜／24 小时。",
+        "empty": "尚未新增计划范围；这个服务器不会触发通知。",
+        "start": "开始时间",
+        "end": "结束时间",
+        "frequency": "频率",
+        "enabled": "启用",
+        "weekday": "星期",
+        "pickOneDay": "至少选择一天",
+        "summary": "范围 {index}：{summary}",
+        "weeklyWithDays": "每周（{days}）",
+        "overnightSuffix": "（跨午夜）",
+        "fullDaySuffix": "（24 小时）",
+        "timeRange": "{start}–{end}"
+      },
+      "custom": {
+        "details": "自定义通知文案（可选，留空使用全局模板）",
+        "down": "开始重启通知（覆盖）",
+        "recovery": "恢复上线通知（覆盖）",
+        "placeholders": "可用占位符：{placeholders}"
+      },
+      "tests": {
+        "probing": "正在探测服务器…",
+        "probeResult": "探测结果：{status}",
+        "probeFailed": "探测失败：{error}",
+        "saveFirst": "请先保存服务器设置，再测试通知。",
+        "sending": "正在发送测试通知…",
+        "sent": "测试通知已发送：成功 {sent} 个，失败 {failed} 个（共 {groups} 个群组）。",
+        "sendFailed": "发送测试通知失败：{error}"
+      },
+      "errors": {
+        "nameRequired": "第 {index} 个服务器：名称不能为空",
+        "hostRequired": "第 {index} 个服务器：主机地址不能为空",
+        "portRequired": "第 {index} 个服务器：需要 1–65535 的端口",
+        "gameRequired": "第 {index} 个服务器：GameDig 模式需要游戏类型",
+        "rangeTimeRequired": "第 {index} 个服务器的范围 {range}：需要开始与结束时间",
+        "weeklyDayRequired": "第 {index} 个服务器的范围 {range}：每周模式至少需要选择一天"
+      },
+      "notices": {
+        "saved": "已保存服务器设置。",
+        "saveFailed": "保存失败：{error}",
+        "loadFailed": "加载服务器设置失败：{error}",
+        "noBridge": "无法连接到 AstrBot 插件页面 Bridge。请从 AstrBot WebUI 的插件页面打开此页。",
+        "initFailed": "无法初始化插件页面：{error}",
+        "loading": "正在加载服务器设置…",
+        "loadError": "加载失败：{error}",
+        "noServers": "尚未新增服务器。点击「新增服务器」开始设置。"
+      },
+      "confirm": {
+        "reload": "目前有未保存的更改，重新加载会丢弃这些更改。确定要继续吗？",
+        "deleteServer": "确定要删除服务器「{server}」及其所有计划范围吗？",
+        "deleteRange": "确定要删除「{server}」的范围 {range} 吗？"
+      },
+      "probe": {
+        "players": "玩家 {players}/{max}",
+        "playersNoMax": "玩家 {players}",
+        "map": "地图 {map}",
+        "latency": "延迟 {latency} ms",
+        "online": "在线",
+        "offline": "离线（{error}）",
+        "error": "探测错误（{error}）",
+        "unknownError": "未知错误"
+      }
+    }
+  }
+}

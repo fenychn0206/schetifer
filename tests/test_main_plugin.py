@@ -236,7 +236,7 @@ async def test_test_notification_endpoint(plugin_env) -> None:
     umo, parts = plugin_env.context.sent[0]
     assert umo == "test:GroupMessage:123"
     assert "生存服" in parts[0]
-    assert "開始重啟" in parts[0]
+    assert "开始重启" in parts[0]
 
 
 @pytest.mark.asyncio
@@ -266,8 +266,8 @@ async def test_monitor_loop_sends_down_and_recovery(plugin_env, monkeypatch) -> 
         await plugin.terminate()
 
     messages = [parts[0] for _, parts in plugin_env.context.sent]
-    assert any("開始重啟" in message for message in messages)
-    assert any("已恢復上線" in message for message in messages)
+    assert any("开始重启" in message for message in messages)
+    assert any("已恢复上线" in message for message in messages)
     state = plugin.engine.states["srv1"]
     assert state.outage is False
     assert state.last_result == "online"
