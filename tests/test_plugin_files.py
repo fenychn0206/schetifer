@@ -60,6 +60,7 @@ def test_view_files_exist() -> None:
     assert (view_dir / "app.js").is_file()
     assert (view_dir / "style.css").is_file()
     assert (view_dir / "icon.svg").is_file()
+    assert (ROOT / "logo.png").is_file()
 
 
 def test_requirements_declare_monitor_dependencies() -> None:

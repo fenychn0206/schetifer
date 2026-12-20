@@ -35,6 +35,7 @@
 ├─ requirements.txt           # 第三方 Python 依賴
 ├─ pyproject.toml             # ruff / pytest 開發設定（不影響 AstrBot 加载）
 ├─ config.schema.json         # AstrBot WebUI 插件配置表單
+├─ logo.png                   # 插件市場／插件頁 Logo（256×256）
 ├─ main.py                    # AstrBot 插件入口（Star 子類別）
 ├─ astrbot_plugin_schetifer/  # 可測試的核心邏輯（不依賴 AstrBot）
 │  ├─ __init__.py
@@ -149,6 +150,6 @@ node --check views/servers/app.js   # 前端語法檢查（需要 Node.js）
 - 2026-12-20：完成核心監控／通知邏輯、AstrBot 入口與插件配置表單。
 - 2026-12-20：完成插件頁面「伺服器與重啟計劃」（每個伺服器一區、可新增多個範圍、
   Ping/GameDig 模式切換、測試探測與測試通知）。
-- 2026-12-20：補齊 pytest 測試（目前 81 個）；README.md 仍未修改。
+- 2026-12-20：補齊 pytest 測試（目前 82 個）；README.md 仍未修改。
 - 2026-12-20：修正 GameDig 主機名稱解析、GameDig 重試次數、系統時區空值與
   非整數連接埠驗證；插件頁面改為 sandbox-safe 確認視窗。
