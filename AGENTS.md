@@ -108,6 +108,8 @@
 - `gamedig`：使用 `gamedig`（Rust GameDig 的 Python 綁定）查詢遊戲伺服器，
   需要 `host`、`port` 與 `game`（GameDig game id，例如 `minecraft`、`teamfortress2`、
   `csgo`、`rust`）。查詢失敗視為離線；未知 game id 等設定錯誤視為 `error`，不會發送通知。
+  注意：Python 綁定的 `address` 必須是 IP 位址，`monitor.py` 會先用非同步 DNS
+  （透過執行緒呼叫 `socket.getaddrinfo`）解析主機名稱再查詢。
 
 ### 通知內容
 
@@ -134,6 +136,10 @@ node --check views/servers/app.js   # 前端語法檢查（需要 Node.js）
   的 `main.py` 整合測試（含背景監控迴圈與 Web API）。
 - 前端不依賴建置工具；修改 `views/servers/app.js` 後請至少執行 `node --check`。
 - 提交前請確認 `git status` 沒有意外修改 `README.md`。
+- 已用 AstrBot 4.30.5 的 `PluginManager` 實際載入與重載插件（設定表單預設值、Views 解析、
+  Web API 註冊、舊實例 terminate）；核心與頁面邏輯另有自動化測試。
+- 插件頁面的確認視窗使用自製 overlay，不依賴 `window.confirm`／`<dialog>.showModal`，
+  因為插件 iframe 的 sandbox 沒有 `allow-modals`。
 
 ## 變更紀錄（給接手的 Agent）
 
@@ -143,4 +149,6 @@ node --check views/servers/app.js   # 前端語法檢查（需要 Node.js）
 - 2026-12-20：完成核心監控／通知邏輯、AstrBot 入口與插件配置表單。
 - 2026-12-20：完成插件頁面「伺服器與重啟計劃」（每個伺服器一區、可新增多個範圍、
   Ping/GameDig 模式切換、測試探測與測試通知）。
-- 2026-12-20：補齊 67+ 個 pytest 測試；README.md 仍未修改。
+- 2026-12-20：補齊 pytest 測試（目前 81 個）；README.md 仍未修改。
+- 2026-12-20：修正 GameDig 主機名稱解析、GameDig 重試次數、系統時區空值與
+  非整數連接埠驗證；插件頁面改為 sandbox-safe 確認視窗。
