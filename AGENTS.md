@@ -120,9 +120,10 @@
 - 頁面所有固定文案、按鈕、錯誤提示與狀態標籤都走 i18n；後端 Probe 錯誤以穩定 `error_code`
   回傳，頁面再依目前語言顯示，避免英文介面出現中文錯誤訊息。後端仍保留簡體 `error` 文字供
   通知模板與日誌使用。
-- 視覺風格參考 Material Design 與 AstrBot 官方 Vuetify UI：使用 AstrBot bridge 注入的顏色
-  token、20px 面板圓角、12px 控制項圓角、28px 對話框圓角、Material 風格的按鈕／輸入框／
-  switch／filter chip／inline SVG 圖示。
+- 視覺風格採用 Material 改版前的自訂樣式（已依需求還原）：使用 AstrBot bridge 注入的顏色
+  token、細邊框、8–10px 控制項／卡片圓角、14px 面板圓角、舊版按鈕與輸入框、原生 checkbox
+  切換與星期勾選，以及 inline SVG 圖示。新增的「廣播目標會話」與「全局通知模板」沿用同一
+  套視覺語言；深色模式以 `html[data-theme="dark"]` 調整狀態色。
 
 ### 計劃範圍與頻率
 
@@ -205,3 +206,5 @@ node --check views/servers/app.js   # 前端語法檢查（需要 Node.js）
 - 2026-12-20：Logo 改為白底、藍色鈴鐺＋右下角時鐘徽章（純色前景，`logo.png` 與 `views/servers/icon.svg`）。
 - 2026-12-20：插件頁新增「廣播目標會話」與可編輯的「全局通知模板」；新增目標會話探索與
   `/sessions`、`/sessions/refresh` API，保存時同步寫回 AstrBot 插件配置。
+- 2026-12-20：插件頁 UI 還原為 Material 改版前的自訂樣式（細邊框、舊版按鈕與原生 checkbox），
+  新功能區塊沿用同一視覺語言；深色模式仍以 AstrBot tokens 搭配狀態色覆寫。
