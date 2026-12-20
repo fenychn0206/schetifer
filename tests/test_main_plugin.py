@@ -10,6 +10,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from astrbot_plugin_schetifer.models import DEFAULT_DOWN_MESSAGE, DEFAULT_RECOVERY_MESSAGE
 from astrbot_plugin_schetifer.monitor import MonitorResult
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -32,11 +33,44 @@ class FakeRequest:
         return default if self.payload is None else self.payload
 
 
+class FakeConfig(dict):
+    def __init__(self, *args, **kwargs) -> None:
+        super().__init__(*args, **kwargs)
+        self.save_calls = 0
+
+    def save_config(self) -> None:
+        self.save_calls += 1
+
+
+class FakeMeta:
+    def __init__(self, platform_id: str, name: str) -> None:
+        self.id = platform_id
+        self.name = name
+
+
+class FakePlatform:
+    def __init__(self, platform_id: str, name: str, scenes: dict | None = None) -> None:
+        self._meta = FakeMeta(platform_id, name)
+        self._session_scene = scenes or {}
+
+    def meta(self):
+        return self._meta
+
+
+class FakePlatformManager:
+    def __init__(self) -> None:
+        self.instances: list[FakePlatform] = []
+
+    def get_insts(self):
+        return self.instances
+
+
 class FakeContext:
     def __init__(self) -> None:
         self.routes: dict[tuple[str, tuple[str, ...]], object] = {}
         self.sent: list[tuple[str, list[str]]] = []
         self.send_ok = True
+        self.platform_manager = FakePlatformManager()
 
     def register_web_api(self, route, handler, methods, desc) -> None:
         self.routes[(route, tuple(methods))] = handler
@@ -44,6 +78,9 @@ class FakeContext:
     async def send_message(self, umo, chain) -> bool:
         self.sent.append((umo, list(chain.parts)))
         return self.send_ok
+
+    def get_db(self):
+        return None
 
 
 def _install_astrbot_stubs(monkeypatch, tmp_path):
@@ -114,23 +151,26 @@ def plugin_env(tmp_path, monkeypatch):
     request_obj = _install_astrbot_stubs(monkeypatch, tmp_path)
     module = _load_main(monkeypatch)
     context = FakeContext()
-    config = {
-        "target_groups": ["test:GroupMessage:123"],
-        "timezone": "Asia/Shanghai",
-        "probe_interval": 1,
-        "probe_timeout": 1,
-        "failure_threshold": 1,
-        "notify_on_down": True,
-        "notify_on_recovery": True,
-        "down_message": "",
-        "recovery_message": "",
-    }
+    config = FakeConfig(
+        {
+            "target_groups": ["test:GroupMessage:123"],
+            "timezone": "Asia/Shanghai",
+            "probe_interval": 1,
+            "probe_timeout": 1,
+            "failure_threshold": 1,
+            "notify_on_down": True,
+            "notify_on_recovery": True,
+            "down_message": "",
+            "recovery_message": "",
+        }
+    )
     plugin = module.SchetiferPlugin(context, config)
     return SimpleNamespace(
         module=module,
         plugin=plugin,
         context=context,
         request=request_obj,
+        config=config,
         data_dir=tmp_path / "plugin_data" / "astrbot_plugin_schetifer",
     )
 
@@ -175,6 +215,8 @@ def test_routes_registered(plugin_env) -> None:
     assert ("/astrbot_plugin_schetifer/servers", ("POST",)) in routes
     assert ("/astrbot_plugin_schetifer/probe", ("POST",)) in routes
     assert ("/astrbot_plugin_schetifer/test-notification", ("POST",)) in routes
+    assert ("/astrbot_plugin_schetifer/sessions", ("GET",)) in routes
+    assert ("/astrbot_plugin_schetifer/sessions/refresh", ("POST",)) in routes
 
 
 def test_server_store_uses_plugin_data_dir(plugin_env) -> None:
@@ -281,3 +323,80 @@ async def test_outage_state_is_persisted(plugin_env) -> None:
     plugin._save_state()
     loaded = plugin.state_store.load()
     assert loaded["srv1"].outage is True
+
+
+@pytest.mark.asyncio
+async def test_save_global_templates_and_targets(plugin_env) -> None:
+    payload = {
+        "servers": [server_payload()],
+        "target_umos": ["aiocqhttp:GroupMessage:999"],
+        "templates": {
+            "down_message": "自定义重启 {server}",
+            "recovery_message": "自定义恢复 {server}",
+        },
+    }
+    plugin_env.request.payload = payload
+    response = await plugin_env.plugin.api_save_servers()
+    assert response["__json__"] is True
+    plugin = plugin_env.plugin
+    assert plugin.settings.target_groups == ["aiocqhttp:GroupMessage:999"]
+    assert plugin.settings.down_message == "自定义重启 {server}"
+    assert plugin.settings.recovery_message == "自定义恢复 {server}"
+    assert plugin_env.config["target_groups"] == ["aiocqhttp:GroupMessage:999"]
+    assert plugin_env.config["down_message"] == "自定义重启 {server}"
+    assert plugin_env.config["recovery_message"] == "自定义恢复 {server}"
+    assert plugin_env.config.save_calls == 1
+    snapshot = response["data"]["snapshot"]
+    assert snapshot["settings"]["target_groups"] == ["aiocqhttp:GroupMessage:999"]
+    assert snapshot["settings"]["down_message"] == "自定义重启 {server}"
+
+
+@pytest.mark.asyncio
+async def test_save_global_settings_rejects_invalid_target(plugin_env) -> None:
+    plugin_env.request.payload = {
+        "servers": [server_payload()],
+        "target_umos": ["not-a-valid-umo"],
+    }
+    response = await plugin_env.plugin.api_save_servers()
+    assert response["__error__"] is True
+    assert response["status_code"] == 400
+    assert "UMO" in response["message"]
+    assert plugin_env.plugin.settings.target_groups == ["test:GroupMessage:123"]
+    assert plugin_env.config.save_calls == 0
+    assert not plugin_env.plugin.server_store.path.exists()
+
+
+@pytest.mark.asyncio
+async def test_blank_global_templates_fall_back_to_defaults(plugin_env) -> None:
+    plugin = plugin_env.plugin
+    plugin.settings.down_message = "旧模板"
+    plugin.settings.recovery_message = "旧恢复"
+    plugin_env.config["down_message"] = "旧模板"
+    plugin_env.config["recovery_message"] = "旧恢复"
+    plugin_env.request.payload = {
+        "servers": [server_payload()],
+        "templates": {"down_message": "  ", "recovery_message": ""},
+    }
+    response = await plugin.api_save_servers()
+    assert response["__json__"] is True
+    assert plugin.settings.down_message == DEFAULT_DOWN_MESSAGE
+    assert plugin.settings.recovery_message == DEFAULT_RECOVERY_MESSAGE
+    assert plugin_env.config["down_message"] == DEFAULT_DOWN_MESSAGE
+    assert plugin_env.config["recovery_message"] == DEFAULT_RECOVERY_MESSAGE
+    assert plugin_env.config.save_calls == 1
+
+
+@pytest.mark.asyncio
+async def test_sessions_endpoint_returns_adapter_sessions(plugin_env) -> None:
+    plugin_env.context.platform_manager.instances.append(
+        FakePlatform("qq_main", "aiocqhttp", {"123456": "group", "654321": "friend"})
+    )
+    response = await plugin_env.plugin.api_get_sessions()
+    assert response["__json__"] is True
+    data = response["data"]
+    assert [item["umo"] for item in data["sessions"]] == [
+        "qq_main:FriendMessage:654321",
+        "qq_main:GroupMessage:123456",
+    ]
+    assert data["platforms"] == ["qq_main"]
+    assert data["target_umos"] == ["test:GroupMessage:123"]

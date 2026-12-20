@@ -1,6 +1,6 @@
 name: astrbot_plugin_schetifer
 display_name: 服务器定时重启通知
-desc: 在设定的计划时段内监控服务器，在开始重启及恢复上线时向指定群组发送可自定义内容的通知。支持 Ping 与 GameDig（游戏服务器）监控模式。
+desc: 在设定的计划时段内监控服务器，在开始重启及恢复上线时向指定会话发送可自定义内容的通知。支持 Ping 与 GameDig（游戏服务器）监控模式。
 short_desc: 计划时段服务器重启／恢复通知
 version: "0.1.0"
 author: mtrlps-community
@@ -17,5 +17,5 @@ views:
   - name: servers
     target: plugin_page
     title: 服务器与重启计划
-    description: 管理要监控的服务器、Ping／GameDig 模式与多个重启计划范围
+    description: 管理要监控的服务器、重启计划、广播目标会话与全局通知模板
     icon: views/servers/icon.svg

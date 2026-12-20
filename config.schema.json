@@ -1,8 +1,8 @@
 {
   "target_groups": {
     "type": "list",
-    "description": "通知群组／会话",
-    "hint": "用下方选择器挑选要接收通知的群组。保存的是完整的 UMO；请只选择群组，不要选私聊。若之后更改 AstrBot 的会话隔离（unique_session）设置，请重新选择群组。",
+    "description": "通知目标会话",
+    "hint": "用下方选择器挑选要接收通知的群组或私聊会话。保存的是完整的 UMO；也可以在插件页的「广播目标会话」中勾选已知会话。若之后更改 AstrBot 的会话隔离（unique_session）设置，请重新选择。",
     "_special": "umo",
     "default": []
   },
@@ -60,13 +60,13 @@
   "down_message": {
     "type": "text",
     "description": "「开始重启」通知模板",
-    "hint": "可用占位符：{server} {time} {date} {clock} {range} {mode} {host} {port} {status} {players} {max_players} {map} {latency} {error}",
+    "hint": "可用占位符：{server} {time} {date} {clock} {range} {mode} {host} {port} {status} {players} {max_players} {map} {latency} {error}。也可以在插件页的「全局通知模板」中编辑。",
     "default": "🔴 服务器【{server}】开始重启，暂时无法连接。\n时间：{time}\n计划：{range}\n状态：{status}"
   },
   "recovery_message": {
     "type": "text",
     "description": "「恢复上线」通知模板",
-    "hint": "可用占位符与上方相同；{status} 会显示玩家数、地图与延迟（若有）。",
+    "hint": "可用占位符与上方相同；{status} 会显示玩家数、地图与延迟（若有）。也可以在插件页的「全局通知模板」中编辑。",
     "default": "🟢 服务器【{server}】已恢复上线。\n时间：{time}\n状态：{status}"
   }
 }

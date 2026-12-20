@@ -52,6 +52,7 @@ from .astrbot_plugin_schetifer.schedule import (
     is_in_schedule,
     next_window_start,
 )
+from .astrbot_plugin_schetifer.session_directory import SessionDirectory, parse_umo_list
 from .astrbot_plugin_schetifer.settings import Settings
 from .astrbot_plugin_schetifer.store import ServerState, ServerStore, StateStore
 
@@ -74,7 +75,7 @@ GAMEDIG_SUGGESTIONS: tuple[dict[str, str], ...] = (
 
 
 class SchetiferPlugin(Star):
-    """Notify configured groups when a server goes down inside a schedule."""
+    """Notify configured target sessions when a server goes down inside a schedule."""
 
     def __init__(self, context: Context, config: AstrBotConfig | None = None) -> None:
         super().__init__(context)
@@ -89,6 +90,7 @@ class SchetiferPlugin(Star):
         servers = self.server_store.load()
         states = self.state_store.load()
         self.engine = MonitorEngine(self.settings, servers, states)
+        self.session_directory = SessionDirectory(self.context)
 
         self._state_lock = asyncio.Lock()
         self._loop_task: asyncio.Task[None] | None = None
@@ -107,14 +109,13 @@ class SchetiferPlugin(Star):
             )
         if self.settings.target_groups:
             logger.info(
-                "schetifer 已启动：%s 个服务器，通知 %s 个群组",
+                "schetifer 已启动：%s 个服务器，通知 %s 个会话",
                 len(self.engine.servers),
                 len(self.settings.target_groups),
             )
         else:
             logger.warning(
-                "schetifer 已启动，但尚未在插件配置中选择通知群组；"
-                "服务器仍会被监控，但通知不会发送。"
+                "schetifer 已启动，但尚未选择通知目标会话；服务器仍会被监控，但通知不会发送。"
             )
 
     async def terminate(self) -> None:
@@ -220,7 +221,7 @@ class SchetiferPlugin(Star):
     async def _send_to_groups(self, text: str) -> tuple[int, int]:
         groups = self.settings.target_groups
         if not groups:
-            logger.warning("schetifer 尚未设置通知群组，通知内容：%s", text)
+            logger.warning("schetifer 尚未设置通知目标会话，通知内容：%s", text)
             return 0, 0
         sent = 0
         failed = 0
@@ -252,7 +253,19 @@ class SchetiferPlugin(Star):
             f"/{PLUGIN_NAME}/servers",
             self.api_save_servers,
             ["POST"],
-            "保存服务器与计划范围",
+            "保存服务器、计划范围、目标会话与全局模板",
+        )
+        self.context.register_web_api(
+            f"/{PLUGIN_NAME}/sessions",
+            self.api_get_sessions,
+            ["GET"],
+            "获取可选的广播目标会话",
+        )
+        self.context.register_web_api(
+            f"/{PLUGIN_NAME}/sessions/refresh",
+            self.api_refresh_sessions,
+            ["POST"],
+            "刷新广播目标会话列表",
         )
         self.context.register_web_api(
             f"/{PLUGIN_NAME}/probe",
@@ -264,8 +277,34 @@ class SchetiferPlugin(Star):
             f"/{PLUGIN_NAME}/test-notification",
             self.api_test_notification,
             ["POST"],
-            "发送测试通知到已设置的群组",
+            "发送测试通知到已设置的目标会话",
         )
+
+    def _refresh_runtime_settings(self) -> None:
+        """Apply config edits made from the plugin page to the live settings."""
+        refreshed = Settings.from_config(self.config)
+        for field_name in (
+            "target_groups",
+            "timezone_name",
+            "timezone",
+            "probe_interval",
+            "probe_timeout",
+            "failure_threshold",
+            "notify_on_down",
+            "notify_on_recovery",
+            "down_message",
+            "recovery_message",
+        ):
+            setattr(self.settings, field_name, getattr(refreshed, field_name))
+        self.engine.settings = self.settings
+
+    def _session_payload(self, sessions) -> dict[str, Any]:
+        return {
+            "sessions": [session.to_dict() for session in sessions],
+            "platforms": sorted({session.platform for session in sessions}),
+            "message_types": sorted({session.message_type for session in sessions}),
+            "target_umos": list(self.settings.target_groups),
+        }
 
     def _build_snapshot(self) -> dict[str, Any]:
         now = datetime.now(self.settings.timezone)
@@ -321,6 +360,7 @@ class SchetiferPlugin(Star):
         return json_response(self._build_snapshot())
 
     async def api_save_servers(self):
+        """Save servers together with page-managed targets and global templates."""
         try:
             payload = await request.json(default={})
             if not isinstance(payload, dict):
@@ -328,11 +368,66 @@ class SchetiferPlugin(Star):
             servers, errors = validate_servers_payload(payload.get("servers"))
             if errors:
                 return error_response("；".join(errors), status_code=400)
+
+            target_values: list[str] | None = None
+            if "target_umos" in payload:
+                raw_targets = payload.get("target_umos")
+                if not isinstance(raw_targets, list):
+                    return error_response("target_umos 必须是数组", status_code=400)
+                try:
+                    target_values = parse_umo_list(raw_targets, "target_groups")
+                except ValueError as exc:
+                    return error_response(str(exc), status_code=400)
+
+            down_value: str | None = None
+            recovery_value: str | None = None
+            templates = payload.get("templates")
+            if templates is not None:
+                if not isinstance(templates, dict):
+                    return error_response("templates 必须是对象", status_code=400)
+                if "down_message" in templates:
+                    raw_down = templates.get("down_message")
+                    if not isinstance(raw_down, str):
+                        return error_response("down_message 必须是字符串", status_code=400)
+                    down_value = raw_down.strip() or DEFAULT_DOWN_MESSAGE
+                if "recovery_message" in templates:
+                    raw_recovery = templates.get("recovery_message")
+                    if not isinstance(raw_recovery, str):
+                        return error_response("recovery_message 必须是字符串", status_code=400)
+                    recovery_value = raw_recovery.strip() or DEFAULT_RECOVERY_MESSAGE
+
+            config_changes: dict[str, Any] = {}
+            if target_values is not None and target_values != self.settings.target_groups:
+                config_changes["target_groups"] = target_values
+            if down_value is not None and down_value != self.settings.down_message:
+                config_changes["down_message"] = down_value
+            if recovery_value is not None and recovery_value != self.settings.recovery_message:
+                config_changes["recovery_message"] = recovery_value
+
             try:
                 self.server_store.save(servers)
             except Exception as exc:
-                logger.exception("schetifer 保存服务器保存失败")
-                return error_response(f"保存服务器保存失败：{exc}", status_code=500)
+                logger.exception("schetifer 保存服务器设置失败")
+                return error_response(f"保存服务器设置失败：{exc}", status_code=500)
+
+            if config_changes:
+                previous = {key: self.config.get(key) for key in config_changes}
+                try:
+                    for key, value in config_changes.items():
+                        self.config[key] = value
+                    save_config = getattr(self.config, "save_config", None)
+                    if callable(save_config):
+                        save_config()
+                except Exception as exc:
+                    for key, value in previous.items():
+                        if value is None:
+                            self.config.pop(key, None)
+                        else:
+                            self.config[key] = value
+                    logger.exception("schetifer 保存全局设置失败")
+                    return error_response(f"保存全局设置失败：{exc}", status_code=500)
+                self._refresh_runtime_settings()
+
             async with self._state_lock:
                 self.engine.set_servers(servers)
                 self._save_state()
@@ -344,8 +439,30 @@ class SchetiferPlugin(Star):
                 }
             )
         except Exception as exc:
-            logger.exception("schetifer 保存服务器设置时发生错误")
-            return error_response(f"保存服务器保存失败：{exc}", status_code=500)
+            logger.exception("schetifer 保存设置时发生错误")
+            return error_response(f"保存设置失败：{exc}", status_code=500)
+
+    async def api_get_sessions(self):
+        """Return sessions discovered from adapters, the database and caches."""
+        try:
+            sessions = await self.session_directory.collect(refresh=False)
+            return json_response(self._session_payload(sessions))
+        except Exception as exc:
+            logger.exception("schetifer 获取会话列表失败")
+            return error_response(f"获取会话列表失败：{exc}", status_code=500)
+
+    async def api_refresh_sessions(self):
+        """Re-discover sessions; optionally ask aiocqhttp for remote lists."""
+        try:
+            payload = await request.json(default={})
+            refresh = True
+            if isinstance(payload, dict) and "refresh" in payload:
+                refresh = bool(payload.get("refresh"))
+            sessions = await self.session_directory.collect(refresh=refresh)
+            return json_response(self._session_payload(sessions))
+        except Exception as exc:
+            logger.exception("schetifer 刷新会话列表失败")
+            return error_response(f"刷新会话列表失败：{exc}", status_code=500)
 
     async def api_probe_server(self):
         try:
@@ -380,7 +497,7 @@ class SchetiferPlugin(Star):
                 return error_response("请求内容必须是 JSON 对象", status_code=400)
             if not self.settings.target_groups:
                 return error_response(
-                    "尚未在插件配置中选择通知群组，请先设置后再测试。",
+                    "尚未选择通知目标会话，请先在插件页的「广播目标会话」中勾选，或在插件配置中设置。",
                     status_code=400,
                 )
             server_id = payload.get("server_id")

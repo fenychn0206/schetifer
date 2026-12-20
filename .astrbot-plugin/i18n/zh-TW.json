@@ -2,12 +2,12 @@
   "metadata": {
     "display_name": "伺服器定時重啟通知",
     "short_desc": "計劃時段伺服器重啟／恢復通知",
-    "desc": "在設定的計劃時段內監控伺服器，於開始重啟及恢復上線時向指定群組發送可自訂內容的通知。支援 Ping 與 GameDig（遊戲伺服器）監控模式。"
+    "desc": "在設定的計劃時段內監控伺服器，於開始重啟及恢復上線時向指定會話發送可自訂內容的通知。支援 Ping 與 GameDig（遊戲伺服器）監控模式。"
   },
   "config": {
     "target_groups": {
-      "description": "通知群組／會話",
-      "hint": "用下方選擇器挑選要接收通知的群組。儲存的是完整的 UMO；請只選擇群組，不要選私聊。若之後更改 AstrBot 的會話隔離（unique_session）設定，請重新選擇群組。"
+      "description": "通知目標會話",
+      "hint": "用下方選擇器挑選要接收通知的群組或私聊會話。儲存的是完整的 UMO；也可以在插件頁的「廣播目標會話」中勾選已知會話。若之後更改 AstrBot 的會話隔離（unique_session）設定，請重新選擇。"
     },
     "timezone": {
       "description": "時區",
@@ -35,17 +35,17 @@
     },
     "down_message": {
       "description": "「開始重啟」通知模板",
-      "hint": "可用佔位符：{server} {time} {date} {clock} {range} {mode} {host} {port} {status} {players} {max_players} {map} {latency} {error}"
+      "hint": "可用佔位符：{server} {time} {date} {clock} {range} {mode} {host} {port} {status} {players} {max_players} {map} {latency} {error}。也可以在插件頁的「全域通知模板」中編輯。"
     },
     "recovery_message": {
       "description": "「恢復上線」通知模板",
-      "hint": "可用佔位符與上方相同；{status} 會顯示玩家數、地圖與延遲（若有）。"
+      "hint": "可用佔位符與上方相同；{status} 會顯示玩家數、地圖與延遲（若有）。也可以在插件頁的「全域通知模板」中編輯。"
     }
   },
   "views": {
     "servers": {
       "title": "伺服器與重啟計劃",
-      "description": "管理要監控的伺服器、Ping／GameDig 模式與多個重啟計劃範圍",
+      "description": "管理要監控的伺服器、重啟計劃、廣播目標會話與全域通知模板",
       "page": {
         "subtitle": "在設定的計劃時段內監控伺服器。伺服器離線時發送「開始重啟」通知，恢復時發送「恢復」通知。"
       },
@@ -71,7 +71,7 @@
       },
       "sections": {
         "global": "全域設定",
-        "globalHint": "在 AstrBot 的插件配置中修改群組、時區與通知模板",
+        "globalHint": "目標會話與通知模板可在本頁編輯；時區、探測間隔、失敗門檻與通知開關仍在 AstrBot 插件配置中。",
         "servers": "伺服器",
         "serversHint": "每個伺服器各為一個區塊。可設定 Ping 或 GameDig 監控，並新增多個計劃範圍（每日起止時間 + 每天／每週／工作日／週末）。",
         "placeholders": "通知模板佔位符",
@@ -79,9 +79,9 @@
       },
       "settings": {
         "loading": "正在載入全域設定…",
-        "groupsTitle": "通知群組",
+        "groupsTitle": "通知目標會話",
         "groupsNotSet": "尚未設定",
-        "groupsHint": "請到 AstrBot 的插件配置中選擇要接收通知的群組。",
+        "groupsHint": "請在插件頁的「廣播目標會話」中選擇要接收通知的會話。",
         "timezoneTitle": "時區與探測",
         "timezoneDetail": "探測間隔 {interval} 秒；單次逾時 {timeout} 秒；失敗門檻 {threshold} 次",
         "notifyTitle": "通知開關",
@@ -180,9 +180,9 @@
         "probeFailed": "探測失敗：{error}",
         "saveFirst": "請先儲存伺服器設定，再測試通知。",
         "sending": "正在發送測試通知…",
-        "sent": "測試通知已送出：成功 {sent} 個，失敗 {failed} 個（共 {groups} 個群組）。",
+        "sent": "測試通知已送出：成功 {sent} 個，失敗 {failed} 個（共 {groups} 個目標會話）。",
         "sendFailed": "發送測試通知失敗：{error}",
-        "noGroups": "請先在 AstrBot 的插件配置中選擇通知群組。"
+        "noGroups": "請先在「廣播目標會話」中勾選至少一個會話。"
       },
       "errors": {
         "nameRequired": "第 {index} 個伺服器：名稱不能為空",
@@ -193,7 +193,7 @@
         "weeklyDayRequired": "第 {index} 個伺服器的範圍 {range}：每週模式至少需要選擇一天"
       },
       "notices": {
-        "saved": "已儲存伺服器設定。",
+        "saved": "設定已儲存。",
         "saveFailed": "儲存失敗：{error}",
         "loadFailed": "載入伺服器設定失敗：{error}",
         "noBridge": "無法連線到 AstrBot 插件頁面 Bridge。請從 AstrBot WebUI 的插件頁面開啟此頁。",
@@ -238,6 +238,39 @@
           "unknown_mode": "不支援的監控模式",
           "unexpected": "探測發生未預期錯誤"
         }
+      },
+      "targets": {
+        "title": "廣播目標會話",
+        "hint": "勾選要接收重啟／恢復通知的群聊或私聊會話。新發現的會話不會自動勾選。",
+        "count": "已選 {selected} / {total}",
+        "searchPlaceholder": "搜尋群名、會話 ID 或 UMO",
+        "allPlatforms": "全部平台",
+        "allTypes": "全部場景",
+        "allStatus": "全部",
+        "selectedStatus": "已選",
+        "unselectedStatus": "未選",
+        "typeGroup": "群聊",
+        "typePrivate": "私聊",
+        "typeOther": "其他",
+        "selectAll": "全選目前篩選",
+        "clear": "清空選擇",
+        "refresh": "重新整理會話列表",
+        "refreshDone": "已重新整理：{count} 個會話",
+        "loading": "正在載入會話列表…",
+        "empty": "尚未發現任何會話。請先讓機器人在目標群或私聊中收到一則訊息，或接入 aiocqhttp 後點擊「重新整理會話列表」。",
+        "emptyFiltered": "沒有符合篩選條件的會話。",
+        "error": "載入會話列表失敗：{error}",
+        "missing": "已儲存但未發現",
+        "limit": "僅顯示前 {limit} 個會話；請使用搜尋或篩選縮小範圍。",
+        "foot": "勾選後會向這些會話發送通知；修改後請點擊頁面頂部的「儲存變更」。",
+        "listCount": "顯示 {shown} / 篩選 {filtered} / 全部 {total}"
+      },
+      "templates": {
+        "title": "全域通知模板",
+        "hint": "留空會使用預設模板；修改後請點擊頁面頂部的「儲存變更」。",
+        "down": "「開始重啟」通知模板",
+        "recovery": "「恢復上線」通知模板",
+        "placeholders": "可用佔位符：{placeholders}"
       }
     }
   }

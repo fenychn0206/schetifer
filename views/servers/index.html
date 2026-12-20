@@ -56,10 +56,150 @@
         <div class="panel-head">
           <h2 data-i18n="views.servers.sections.global">全局设置</h2>
           <span class="muted" data-i18n="views.servers.sections.globalHint"
-            >在 AstrBot 的插件配置中修改群组、时区与通知模板</span
+            >目标会话与通知模板可在本页编辑；时区、探测间隔、失败门槛与通知开关仍在
+            AstrBot 插件配置中。</span
           >
         </div>
-        <div id="settings-summary" class="summary-grid"></div>
+        <div class="settings-stack">
+          <div id="settings-summary" class="summary-grid"></div>
+
+          <div class="settings-card target-card">
+            <div class="settings-card-head">
+              <div>
+                <h3 data-i18n="views.servers.targets.title">广播目标会话</h3>
+                <p class="field-hint" data-i18n="views.servers.targets.hint">
+                  勾选要接收重启／恢复通知的群聊或私聊会话。新发现的会话不会自动勾选。
+                </p>
+              </div>
+              <span id="target-count" class="badge muted">已选 0 / 0</span>
+            </div>
+
+            <div class="target-toolbar">
+              <input
+                id="session-search"
+                class="input target-search"
+                type="search"
+                placeholder="搜索群名、会话 ID 或 UMO"
+                data-i18n-placeholder="views.servers.targets.searchPlaceholder"
+                aria-label="搜索群名、会话 ID 或 UMO"
+                data-i18n-aria-label="views.servers.targets.searchPlaceholder"
+                autocomplete="off"
+              />
+              <select
+                id="session-platform"
+                class="input target-filter"
+                aria-label="全部平台"
+                data-i18n-aria-label="views.servers.targets.allPlatforms"
+              ></select>
+              <select
+                id="session-type"
+                class="input target-filter"
+                aria-label="全部场景"
+                data-i18n-aria-label="views.servers.targets.allTypes"
+              ></select>
+            </div>
+
+            <div class="target-toolbar target-toolbar-split">
+              <div class="target-tabs" id="session-status-tabs" role="tablist">
+                <button
+                  type="button"
+                  class="target-tab active"
+                  data-status="all"
+                  role="tab"
+                  aria-selected="true"
+                >
+                  <span data-i18n="views.servers.targets.allStatus">全部</span>
+                </button>
+                <button
+                  type="button"
+                  class="target-tab"
+                  data-status="selected"
+                  role="tab"
+                  aria-selected="false"
+                >
+                  <span data-i18n="views.servers.targets.selectedStatus">已选</span>
+                </button>
+                <button
+                  type="button"
+                  class="target-tab"
+                  data-status="unselected"
+                  role="tab"
+                  aria-selected="false"
+                >
+                  <span data-i18n="views.servers.targets.unselectedStatus">未选</span>
+                </button>
+              </div>
+              <div class="target-actions">
+                <button id="session-select-all" class="btn small" type="button">
+                  <span class="btn-icon" data-icon="check" aria-hidden="true"></span>
+                  <span class="btn-label" data-i18n="views.servers.targets.selectAll"
+                    >全选当前筛选</span
+                  >
+                </button>
+                <button id="session-clear" class="btn small" type="button">
+                  <span class="btn-icon" data-icon="close" aria-hidden="true"></span>
+                  <span class="btn-label" data-i18n="views.servers.targets.clear"
+                    >清空选择</span
+                  >
+                </button>
+                <button id="session-refresh" class="btn small" type="button">
+                  <span class="btn-icon" data-icon="refresh" aria-hidden="true"></span>
+                  <span class="btn-label" data-i18n="views.servers.targets.refresh"
+                    >刷新会话列表</span
+                  >
+                </button>
+              </div>
+            </div>
+
+            <span class="field-hint" id="session-refresh-hint"></span>
+            <div id="session-list" class="session-list"></div>
+            <div class="target-footer">
+              <span id="session-list-foot" class="field-hint"></span>
+              <span class="field-hint" data-i18n="views.servers.targets.foot">
+                勾选后会向这些会话发送通知；修改后请点击页面顶部的「保存更改」。
+              </span>
+            </div>
+          </div>
+
+          <div class="settings-card templates-card">
+            <div class="settings-card-head">
+              <div>
+                <h3 data-i18n="views.servers.templates.title">全局通知模板</h3>
+                <p class="field-hint" data-i18n="views.servers.templates.hint">
+                  留空将使用默认模板；修改后请点击页面顶部的「保存更改」。
+                </p>
+              </div>
+            </div>
+            <div class="form-grid">
+              <div class="field wide">
+                <label class="field-label" for="template-down" data-i18n="views.servers.templates.down"
+                  >「开始重启」通知模板</label
+                >
+                <textarea
+                  id="template-down"
+                  class="input template-textarea"
+                  rows="4"
+                  spellcheck="false"
+                ></textarea>
+              </div>
+              <div class="field wide">
+                <label
+                  class="field-label"
+                  for="template-recovery"
+                  data-i18n="views.servers.templates.recovery"
+                  >「恢复上线」通知模板</label
+                >
+                <textarea
+                  id="template-recovery"
+                  class="input template-textarea"
+                  rows="4"
+                  spellcheck="false"
+                ></textarea>
+              </div>
+            </div>
+            <div class="field-hint" id="template-placeholder-hint"></div>
+          </div>
+        </div>
       </section>
 
       <section class="panel">

@@ -83,7 +83,7 @@ def test_metadata_yaml_defaults_are_simplified_chinese() -> None:
     assert "display_name: 服务器定时重启通知\n" in metadata
     assert "short_desc: 计划时段服务器重启／恢复通知\n" in metadata
     assert "title: 服务器与重启计划\n" in metadata
-    assert "description: 管理要监控的服务器、Ping／GameDig 模式与多个重启计划范围\n" in metadata
+    assert "description: 管理要监控的服务器、重启计划、广播目标会话与全局通知模板\n" in metadata
     # The public default should not fall back to the Traditional Chinese copy.
     assert "伺服器" not in metadata
     assert "重啟" not in metadata
@@ -91,7 +91,7 @@ def test_metadata_yaml_defaults_are_simplified_chinese() -> None:
 
 def test_config_schema_defaults_are_simplified_chinese() -> None:
     schema = json.loads((ROOT / "config.schema.json").read_text(encoding="utf-8"))
-    assert schema["target_groups"]["description"] == "通知群组／会话"
+    assert schema["target_groups"]["description"] == "通知目标会话"
     assert schema["timezone"]["description"] == "时区"
     assert schema["down_message"]["default"].startswith("🔴 服务器")
     assert schema["recovery_message"]["default"].startswith("🟢 服务器")
@@ -105,7 +105,7 @@ def _flat_zh_cn() -> dict[str, Any]:
 
 def test_view_html_i18n_keys_exist_in_all_locales() -> None:
     html = (ROOT / "views" / "servers" / "index.html").read_text(encoding="utf-8")
-    keys = set(re.findall(r'data-i18n(?:-aria-label)?="([^"]+)"', html))
+    keys = set(re.findall(r'data-i18n(?:-aria-label|-placeholder)?="([^"]+)"', html))
     assert keys
     flat = {locale: flatten(load_locale(locale)) for locale in LOCALES}
     for key in keys:

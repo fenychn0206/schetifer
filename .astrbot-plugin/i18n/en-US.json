@@ -2,12 +2,12 @@
   "metadata": {
     "display_name": "Scheduled Server Restart Notifier",
     "short_desc": "Scheduled restart & recovery alerts",
-    "desc": "Monitors servers during configured schedule windows and sends customizable notifications to selected groups when a restart begins or the server recovers. Supports Ping and GameDig (game server) monitoring."
+    "desc": "Monitors servers during configured schedule windows and sends customizable notifications to selected sessions when a restart begins or the server recovers. Supports Ping and GameDig (game server) monitoring."
   },
   "config": {
     "target_groups": {
-      "description": "Notification groups / sessions",
-      "hint": "Select the groups that should receive notifications. The full UMO is stored; select groups only, not private chats. If you later change AstrBot's session isolation (unique_session) setting, select the groups again."
+      "description": "Notification target sessions",
+      "hint": "Select the groups or private sessions that should receive notifications. The full UMO is stored; you can also select known sessions on the plugin page’s “Broadcast target sessions” card. If you later change AstrBot's session isolation (unique_session) setting, select the sessions again."
     },
     "timezone": {
       "description": "Timezone",
@@ -35,17 +35,17 @@
     },
     "down_message": {
       "description": "\"Restart started\" message template",
-      "hint": "Available placeholders: {server} {time} {date} {clock} {range} {mode} {host} {port} {status} {players} {max_players} {map} {latency} {error}"
+      "hint": "Available placeholders: {server} {time} {date} {clock} {range} {mode} {host} {port} {status} {players} {max_players} {map} {latency} {error}. You can also edit this on the plugin page’s “Global notification templates” card."
     },
     "recovery_message": {
       "description": "\"Server recovered\" message template",
-      "hint": "Same placeholders as above; {status} shows player count, map, and latency when available."
+      "hint": "Same placeholders as above; {status} shows player count, map, and latency when available. You can also edit this on the plugin page’s “Global notification templates” card."
     }
   },
   "views": {
     "servers": {
       "title": "Servers & restart schedules",
-      "description": "Manage monitored servers, Ping/GameDig modes, and multiple restart schedule ranges",
+      "description": "Manage monitored servers, restart schedules, broadcast target sessions, and global notification templates",
       "page": {
         "subtitle": "Monitors servers during the configured schedule windows. Sends a “restart started” notice when a server goes offline and a “server recovered” notice when it comes back."
       },
@@ -71,7 +71,7 @@
       },
       "sections": {
         "global": "Global settings",
-        "globalHint": "Configure groups, timezone, and notification templates in the AstrBot plugin config",
+        "globalHint": "Edit target sessions and notification templates here; timezone, probe interval, failure threshold, and notification switches remain in the AstrBot plugin config.",
         "servers": "Servers",
         "serversHint": "Each server is its own section. Configure Ping or GameDig monitoring and add multiple schedule ranges (daily start/end time + daily, weekly, weekdays, or weekends).",
         "placeholders": "Template placeholders",
@@ -79,9 +79,9 @@
       },
       "settings": {
         "loading": "Loading global settings…",
-        "groupsTitle": "Notification groups",
+        "groupsTitle": "Notification targets",
         "groupsNotSet": "Not configured",
-        "groupsHint": "Select the notification groups in the AstrBot plugin config.",
+        "groupsHint": "Select the sessions that should receive notifications in “Broadcast target sessions” on the plugin page.",
         "timezoneTitle": "Timezone & probing",
         "timezoneDetail": "Probe interval {interval}s · timeout {timeout}s · failure threshold {threshold}",
         "notifyTitle": "Notifications",
@@ -180,9 +180,9 @@
         "probeFailed": "Probe failed: {error}",
         "saveFirst": "Save the server settings before testing notifications.",
         "sending": "Sending test notification…",
-        "sent": "Test notification sent. Success: {sent} · Failed: {failed} · Groups: {groups}",
+        "sent": "Test notification sent. Success: {sent} · Failed: {failed} · Targets: {groups}",
         "sendFailed": "Failed to send test notification: {error}",
-        "noGroups": "Select notification groups in the AstrBot plugin config first."
+        "noGroups": "Select at least one session in “Broadcast target sessions” first."
       },
       "errors": {
         "nameRequired": "Server {index}: name is required",
@@ -193,7 +193,7 @@
         "weeklyDayRequired": "Server {index} range {range}: weekly mode requires at least one day"
       },
       "notices": {
-        "saved": "Server settings saved.",
+        "saved": "Settings saved.",
         "saveFailed": "Save failed: {error}",
         "loadFailed": "Failed to load server settings: {error}",
         "noBridge": "Cannot connect to the AstrBot plugin page bridge. Open this page from the AstrBot WebUI plugin page.",
@@ -238,6 +238,39 @@
           "unknown_mode": "Unsupported monitor mode",
           "unexpected": "Unexpected probe error"
         }
+      },
+      "targets": {
+        "title": "Broadcast target sessions",
+        "hint": "Select the group or private sessions that should receive restart and recovery notices. Newly discovered sessions are not selected automatically.",
+        "count": "Selected {selected} / {total}",
+        "searchPlaceholder": "Search by group name, session ID, or UMO",
+        "allPlatforms": "All platforms",
+        "allTypes": "All session types",
+        "allStatus": "All",
+        "selectedStatus": "Selected",
+        "unselectedStatus": "Unselected",
+        "typeGroup": "Group",
+        "typePrivate": "Private",
+        "typeOther": "Other",
+        "selectAll": "Select all filtered",
+        "clear": "Clear selection",
+        "refresh": "Refresh sessions",
+        "refreshDone": "Refreshed: {count} sessions",
+        "loading": "Loading sessions…",
+        "empty": "No sessions discovered yet. Let the bot receive a message in the target group or private chat, or connect aiocqhttp and click “Refresh sessions”.",
+        "emptyFiltered": "No sessions match the current filters.",
+        "error": "Failed to load sessions: {error}",
+        "missing": "Saved, not discovered",
+        "limit": "Showing the first {limit} sessions; narrow the list with search or filters.",
+        "foot": "Notifications are sent to selected sessions; click “Save changes” at the top after editing.",
+        "listCount": "Showing {shown} / filtered {filtered} / total {total}"
+      },
+      "templates": {
+        "title": "Global notification templates",
+        "hint": "Leave empty to use the defaults; click “Save changes” at the top after editing.",
+        "down": "\"Restart started\" message template",
+        "recovery": "\"Server recovered\" message template",
+        "placeholders": "Available placeholders: {placeholders}"
       }
     }
   }

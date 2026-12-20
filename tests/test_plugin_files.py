@@ -57,6 +57,20 @@ def test_view_files_exist() -> None:
     assert 'id="save-button"' in index
     assert 'id="confirm-dialog"' in index
     assert 'id="confirm-overlay"' in index
+    for element_id in (
+        "target-count",
+        "session-search",
+        "session-platform",
+        "session-type",
+        "session-status-tabs",
+        "session-select-all",
+        "session-clear",
+        "session-refresh",
+        "session-list",
+        "template-down",
+        "template-recovery",
+    ):
+        assert f'id="{element_id}"' in index
     assert (view_dir / "app.js").is_file()
     assert (view_dir / "style.css").is_file()
     assert (view_dir / "icon.svg").is_file()
@@ -67,3 +81,33 @@ def test_requirements_declare_monitor_dependencies() -> None:
     requirements = (ROOT / "requirements.txt").read_text(encoding="utf-8")
     assert "gamedig" in requirements
     assert "icmplib" in requirements
+
+
+def test_view_exposes_target_session_and_template_editing() -> None:
+    js = (ROOT / "views" / "servers" / "app.js").read_text(encoding="utf-8")
+    for needle in (
+        "sessions/refresh",
+        "target_umos",
+        "allTargetSessions",
+        "filteredTargetSessions",
+        "renderTargetSessions",
+        "renderTemplates",
+    ):
+        assert needle in js
+    html = (ROOT / "views" / "servers" / "index.html").read_text(encoding="utf-8")
+    assert "views.servers.targets.title" in html
+    assert "views.servers.templates.title" in html
+
+
+def test_logo_png_is_256_square_rgba() -> None:
+    import struct
+
+    data = (ROOT / "logo.png").read_bytes()
+    assert data[:8] == b"\x89PNG\r\n\x1a\n"
+    width, height, bit_depth, color_type = struct.unpack(">IIBB", data[16:26])
+    assert (width, height) == (256, 256)
+    assert bit_depth == 8
+    assert color_type == 6  # RGBA, transparent rounded corners
+    icon = (ROOT / "views" / "servers" / "icon.svg").read_text(encoding="utf-8")
+    assert 'fill="#ffffff"' in icon
+    assert 'aria-label="Scheduled server restart notification"' in icon

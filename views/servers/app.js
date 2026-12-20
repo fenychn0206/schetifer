@@ -6,6 +6,7 @@ const WEEKDAY_KEYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
 const FREQUENCY_VALUES = ["daily", "weekdays", "weekends", "weekly"];
 const MODE_VALUES = ["ping", "gamedig"];
 const PING_PROTOCOL_VALUES = ["icmp", "tcp"];
+const MAX_SESSION_ROWS = 200;
 const SVG_NS = "http://www.w3.org/2000/svg";
 
 const FALLBACK_PLACEHOLDERS = [
@@ -45,6 +46,8 @@ const ICON_PATHS = {
     "M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z",
   play: "M8 5v14l11-7z",
   check: "M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z",
+  close:
+    "M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z",
   translate:
     "M12.87 15.07l-2.54-2.51.03-.03A17.52 17.52 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11.76-2.04zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2l-4.5-12zm-2.62 7l1.62-4.33L19.12 17h-3.24z",
 };
@@ -54,6 +57,13 @@ const state = {
   statuses: {},
   settings: {},
   meta: {},
+  targets: new Set(),
+  templates: { down_message: "", recovery_message: "" },
+  sessions: [],
+  sessionFilters: { query: "", platform: "", type: "", status: "all" },
+  sessionsLoaded: false,
+  sessionsError: "",
+  sessionsRefreshCount: null,
   savedIds: new Set(),
   dirty: false,
   loading: true,
@@ -220,6 +230,10 @@ function renderStaticI18n() {
     const key = node.getAttribute("data-i18n-aria-label");
     if (key) node.setAttribute("aria-label", t(key));
   });
+  document.querySelectorAll("[data-i18n-placeholder]").forEach((node) => {
+    const key = node.getAttribute("data-i18n-placeholder");
+    if (key) node.setAttribute("placeholder", t(key));
+  });
 }
 
 function renderLanguageSelector() {
@@ -326,6 +340,20 @@ function cacheElements() {
     saveButton: document.getElementById("save-button"),
     notice: document.getElementById("notice"),
     settingsSummary: document.getElementById("settings-summary"),
+    targetCount: document.getElementById("target-count"),
+    sessionSearch: document.getElementById("session-search"),
+    sessionPlatform: document.getElementById("session-platform"),
+    sessionType: document.getElementById("session-type"),
+    sessionStatusTabs: document.getElementById("session-status-tabs"),
+    sessionSelectAll: document.getElementById("session-select-all"),
+    sessionClear: document.getElementById("session-clear"),
+    sessionRefresh: document.getElementById("session-refresh"),
+    sessionRefreshHint: document.getElementById("session-refresh-hint"),
+    sessionList: document.getElementById("session-list"),
+    sessionListFoot: document.getElementById("session-list-foot"),
+    templateDown: document.getElementById("template-down"),
+    templateRecovery: document.getElementById("template-recovery"),
+    templatePlaceholderHint: document.getElementById("template-placeholder-hint"),
     servers: document.getElementById("servers"),
     empty: document.getElementById("empty-state"),
     addServerButton: document.getElementById("add-server-button"),
@@ -514,6 +542,19 @@ function applySnapshot(snapshot) {
   state.statuses = data.states && typeof data.states === "object" ? data.states : {};
   state.settings = data.settings && typeof data.settings === "object" ? data.settings : {};
   state.meta = data.meta && typeof data.meta === "object" ? data.meta : {};
+  state.targets = new Set(
+    Array.isArray(state.settings.target_groups)
+      ? state.settings.target_groups.map((umo) => String(umo || "")).filter(Boolean)
+      : [],
+  );
+  state.templates = {
+    down_message:
+      typeof state.settings.down_message === "string" ? state.settings.down_message : "",
+    recovery_message:
+      typeof state.settings.recovery_message === "string"
+        ? state.settings.recovery_message
+        : "",
+  };
   state.savedIds = new Set(state.servers.map((server) => server.id));
   state.loading = false;
   state.loadError = "";
@@ -735,6 +776,7 @@ function summaryCard(title, value, detail) {
 
 function renderSettingsSummary() {
   const container = els.settingsSummary;
+  if (!container) return;
   container.replaceChildren();
   if (state.loading) {
     container.appendChild(
@@ -743,19 +785,9 @@ function renderSettingsSummary() {
     return;
   }
   const settings = state.settings || {};
-  const groups = Array.isArray(settings.target_groups) ? settings.target_groups : [];
   const stateOn = t("views.servers.settings.stateOn");
   const stateOff = t("views.servers.settings.stateOff");
-  const cards = [
-    summaryCard(
-      t("views.servers.settings.groupsTitle"),
-      groups.length
-        ? String(groups.length)
-        : t("views.servers.settings.groupsNotSet"),
-      groups.length
-        ? groups.join("\n")
-        : t("views.servers.settings.groupsHint"),
-    ),
+  container.append(
     summaryCard(
       t("views.servers.settings.timezoneTitle"),
       settings.timezone || "—",
@@ -774,32 +806,7 @@ function renderSettingsSummary() {
         state: settings.notify_on_recovery ? stateOn : stateOff,
       }),
     ),
-  ];
-  cards.push(
-    el(
-      "div",
-      { class: "summary-card" },
-      el("div", { class: "summary-title", text: t("views.servers.settings.templatesTitle") }),
-      el("div", {
-        class: "summary-value",
-        text: t("views.servers.settings.templatesValue"),
-      }),
-      el(
-        "details",
-        {},
-        el("summary", { text: t("views.servers.settings.templatesDetails") }),
-        el("pre", {
-          class: "template-preview",
-          text: `${t("views.servers.settings.templateDown")}\n${
-            settings.down_message || "—"
-          }\n\n${t("views.servers.settings.templateRecovery")}\n${
-            settings.recovery_message || "—"
-          }`,
-        }),
-      ),
-    ),
   );
-  for (const card of cards) container.appendChild(card);
 }
 
 function renderPlaceholders() {
@@ -818,6 +825,326 @@ function renderGamedigDatalist() {
   els.gamedigGames.replaceChildren(
     ...suggestions.map((item) => el("option", { value: item.value, label: item.label })),
   );
+}
+
+function splitUmo(umo) {
+  const text = String(umo || "");
+  const first = text.indexOf(":");
+  const second = first >= 0 ? text.indexOf(":", first + 1) : -1;
+  if (first < 0 || second < 0) {
+    return { platform: text, messageType: "", sessionId: text };
+  }
+  return {
+    platform: text.slice(0, first),
+    messageType: text.slice(first + 1, second),
+    sessionId: text.slice(second + 1),
+  };
+}
+
+function normalizeSession(raw) {
+  const source = raw && typeof raw === "object" ? raw : {};
+  const umo = typeof source.umo === "string" ? source.umo : "";
+  const parts = splitUmo(umo);
+  const sessionId =
+    typeof source.session_id === "string" && source.session_id
+      ? source.session_id
+      : parts.sessionId;
+  return {
+    umo,
+    platform: typeof source.platform === "string" ? source.platform : parts.platform,
+    adapter: typeof source.adapter === "string" ? source.adapter : "",
+    message_type:
+      typeof source.message_type === "string" ? source.message_type : parts.messageType,
+    session_id: sessionId,
+    display_name:
+      typeof source.display_name === "string" && source.display_name
+        ? source.display_name
+        : sessionId,
+    sources: Array.isArray(source.sources) ? source.sources.map(String) : [],
+    missing: Boolean(source.missing),
+  };
+}
+
+function applySessionsPayload(payload) {
+  const data = payload && typeof payload === "object" ? payload : {};
+  if (Array.isArray(data.sessions)) {
+    state.sessions = data.sessions.map(normalizeSession).filter((session) => session.umo);
+  }
+  state.sessionsLoaded = true;
+  state.sessionsError = "";
+}
+
+function allTargetSessions() {
+  const sessions = (state.sessions || []).map((session) => normalizeSession(session));
+  const known = new Set(sessions.map((session) => session.umo));
+  const missing = [];
+  for (const umo of state.targets) {
+    if (known.has(umo)) continue;
+    const parts = splitUmo(umo);
+    missing.push(
+      normalizeSession({
+        umo,
+        platform: parts.platform,
+        message_type: parts.messageType,
+        session_id: parts.sessionId,
+        display_name: parts.sessionId || umo,
+        missing: true,
+      }),
+    );
+  }
+  missing.sort((left, right) => left.umo.localeCompare(right.umo));
+  return [...missing, ...sessions];
+}
+
+function messageTypeLabel(messageType) {
+  if (messageType === "GroupMessage") return t("views.servers.targets.typeGroup");
+  if (messageType === "FriendMessage") return t("views.servers.targets.typePrivate");
+  return t("views.servers.targets.typeOther");
+}
+
+function platformLabel(session) {
+  const adapter = session.adapter || "";
+  const platform = session.platform || "";
+  if (adapter && adapter !== platform) return `${adapter} · ${platform}`;
+  return adapter || platform || "—";
+}
+
+function filteredTargetSessions(allSessions) {
+  const { query, platform, type, status } = state.sessionFilters;
+  const keyword = String(query || "")
+    .trim()
+    .toLowerCase();
+  return allSessions.filter((session) => {
+    if (platform && session.platform !== platform) return false;
+    if (type && session.message_type !== type) return false;
+    const selected = state.targets.has(session.umo);
+    if (status === "selected" && !selected) return false;
+    if (status === "unselected" && selected) return false;
+    if (!keyword) return true;
+    return [
+      session.umo,
+      session.display_name,
+      session.session_id,
+      session.adapter,
+      session.platform,
+    ].some((value) => String(value || "").toLowerCase().includes(keyword));
+  });
+}
+
+function renderTargetFilters(allSessions) {
+  if (!els.sessionPlatform || !els.sessionType) return;
+  const platforms = [
+    ...new Set(allSessions.map((session) => session.platform).filter(Boolean)),
+  ].sort();
+  const platformAdapters = new Map();
+  for (const session of allSessions) {
+    if (!platformAdapters.has(session.platform) && session.adapter) {
+      platformAdapters.set(session.platform, session.adapter);
+    }
+  }
+  els.sessionPlatform.replaceChildren(
+    el("option", { value: "", text: t("views.servers.targets.allPlatforms") }),
+    ...platforms.map((platform) => {
+      const adapter = platformAdapters.get(platform);
+      const label = adapter && adapter !== platform ? `${adapter} (${platform})` : platform;
+      return el("option", { value: platform, text: label });
+    }),
+  );
+  if (!platforms.includes(state.sessionFilters.platform)) {
+    state.sessionFilters.platform = "";
+  }
+  els.sessionPlatform.value = state.sessionFilters.platform;
+
+  const typeOrder = { GroupMessage: 0, FriendMessage: 1 };
+  const types = new Set(["GroupMessage", "FriendMessage"]);
+  for (const session of allSessions) {
+    if (session.message_type) types.add(session.message_type);
+  }
+  const orderedTypes = [...types].sort(
+    (left, right) =>
+      (typeOrder[left] ?? 2) - (typeOrder[right] ?? 2) || left.localeCompare(right),
+  );
+  els.sessionType.replaceChildren(
+    el("option", { value: "", text: t("views.servers.targets.allTypes") }),
+    ...orderedTypes.map((value) =>
+      el("option", { value, text: messageTypeLabel(value) }),
+    ),
+  );
+  if (!orderedTypes.includes(state.sessionFilters.type)) {
+    state.sessionFilters.type = "";
+  }
+  els.sessionType.value = state.sessionFilters.type;
+}
+
+function createSessionRow(session) {
+  const selected = state.targets.has(session.umo);
+  const checkbox = el("input", {
+    type: "checkbox",
+    checked: selected,
+    "aria-label": session.display_name || session.session_id || session.umo,
+  });
+  checkbox.addEventListener("change", () => {
+    if (checkbox.checked) state.targets.add(session.umo);
+    else state.targets.delete(session.umo);
+    markDirty();
+    renderTargetSessions();
+  });
+  const badges = [
+    el("span", { class: "badge muted", text: platformLabel(session) }),
+    el("span", {
+      class: `badge ${session.message_type === "GroupMessage" ? "info" : "muted"}`,
+      text: messageTypeLabel(session.message_type),
+    }),
+  ];
+  if (session.missing) {
+    badges.push(
+      el("span", { class: "badge warn", text: t("views.servers.targets.missing") }),
+    );
+  }
+  return el(
+    "label",
+    {
+      class: `session-row${selected ? " selected" : ""}${session.missing ? " missing" : ""}`,
+    },
+    checkbox,
+    el(
+      "span",
+      { class: "session-main" },
+      el("span", {
+        class: "session-name",
+        text: session.display_name || session.session_id || session.umo,
+      }),
+      el("span", { class: "session-umo", text: session.umo }),
+    ),
+    el("span", { class: "session-badges" }, ...badges),
+  );
+}
+
+function renderTargetSessions() {
+  if (!els.sessionList) return;
+  const allSessions = allTargetSessions();
+  renderTargetFilters(allSessions);
+
+  if (els.targetCount) {
+    els.targetCount.className = `badge ${state.targets.size ? "info" : "muted"}`;
+    els.targetCount.textContent = state.sessionsLoaded
+      ? t("views.servers.targets.count", {
+          selected: state.targets.size,
+          total: allSessions.length,
+        })
+      : t("views.servers.targets.loading");
+  }
+  if (els.sessionStatusTabs) {
+    for (const button of els.sessionStatusTabs.querySelectorAll(".target-tab")) {
+      const active = button.dataset.status === state.sessionFilters.status;
+      button.classList.toggle("active", active);
+      button.setAttribute("aria-selected", active ? "true" : "false");
+    }
+  }
+  if (els.sessionRefreshHint) {
+    els.sessionRefreshHint.textContent =
+      state.sessionsRefreshCount === null
+        ? ""
+        : t("views.servers.targets.refreshDone", { count: state.sessionsRefreshCount });
+  }
+
+  els.sessionList.replaceChildren();
+  if (!state.sessionsLoaded) {
+    els.sessionList.appendChild(
+      el("div", { class: "session-empty", text: t("views.servers.targets.loading") }),
+    );
+    if (els.sessionListFoot) els.sessionListFoot.textContent = "";
+    return;
+  }
+  if (state.sessionsError) {
+    els.sessionList.appendChild(
+      el("div", {
+        class: "session-error",
+        text: t("views.servers.targets.error", { error: state.sessionsError }),
+      }),
+    );
+  }
+
+  const filtered = filteredTargetSessions(allSessions);
+  const shown = filtered.slice(0, MAX_SESSION_ROWS);
+  if (allSessions.length === 0) {
+    if (!state.sessionsError) {
+      els.sessionList.appendChild(
+        el("div", { class: "session-empty", text: t("views.servers.targets.empty") }),
+      );
+    }
+  } else if (filtered.length === 0) {
+    els.sessionList.appendChild(
+      el("div", {
+        class: "session-empty",
+        text: t("views.servers.targets.emptyFiltered"),
+      }),
+    );
+  } else {
+    for (const session of shown) {
+      els.sessionList.appendChild(createSessionRow(session));
+    }
+    if (filtered.length > MAX_SESSION_ROWS) {
+      els.sessionList.appendChild(
+        el("div", {
+          class: "session-limit",
+          text: t("views.servers.targets.limit", { limit: MAX_SESSION_ROWS }),
+        }),
+      );
+    }
+  }
+  if (els.sessionListFoot) {
+    els.sessionListFoot.textContent = t("views.servers.targets.listCount", {
+      shown: Math.min(shown.length, MAX_SESSION_ROWS),
+      filtered: filtered.length,
+      total: allSessions.length,
+    });
+  }
+}
+
+function renderTemplates() {
+  const templates = state.templates || {};
+  if (els.templateDown) {
+    els.templateDown.value = templates.down_message || "";
+    els.templateDown.placeholder =
+      typeof state.meta.default_down_message === "string"
+        ? state.meta.default_down_message
+        : "";
+  }
+  if (els.templateRecovery) {
+    els.templateRecovery.value = templates.recovery_message || "";
+    els.templateRecovery.placeholder =
+      typeof state.meta.default_recovery_message === "string"
+        ? state.meta.default_recovery_message
+        : "";
+  }
+  if (els.templatePlaceholderHint) {
+    const placeholders = Array.isArray(state.meta.placeholders)
+      ? state.meta.placeholders
+      : FALLBACK_PLACEHOLDERS;
+    els.templatePlaceholderHint.textContent = t(
+      "views.servers.templates.placeholders",
+      { placeholders: placeholders.map((name) => `{${name}}`).join(" ") },
+    );
+  }
+}
+
+async function loadSessions(refresh = false) {
+  try {
+    const payload = refresh
+      ? await bridge.apiPost("sessions/refresh", { refresh: true })
+      : await bridge.apiGet("sessions");
+    applySessionsPayload(payload);
+    state.sessionsRefreshCount = refresh ? state.sessions.length : null;
+    renderTargetSessions();
+    return true;
+  } catch (error) {
+    state.sessionsLoaded = true;
+    state.sessionsError = errorMessage(error);
+    state.sessionsRefreshCount = null;
+    renderTargetSessions();
+    return false;
+  }
 }
 
 function field(name, labelText, control, hint) {
@@ -1403,6 +1730,8 @@ function renderAll() {
   renderStaticI18n();
   renderLanguageSelector();
   renderSettingsSummary();
+  renderTargetSessions();
+  renderTemplates();
   renderPlaceholders();
   renderGamedigDatalist();
   renderServers();
@@ -1469,6 +1798,11 @@ async function saveServers() {
   try {
     const result = await bridge.apiPost("servers", {
       servers: state.servers.map(serializeServer),
+      target_umos: [...state.targets],
+      templates: {
+        down_message: state.templates.down_message || "",
+        recovery_message: state.templates.recovery_message || "",
+      },
     });
     if (result && result.snapshot) {
       applySnapshot(result.snapshot);
@@ -1486,6 +1820,12 @@ async function saveServers() {
     state.saving = false;
     updateSaveButton();
   }
+}
+
+async function loadPageData() {
+  const snapshotOk = await loadSnapshot();
+  await loadSessions(false);
+  return snapshotOk;
 }
 
 async function loadSnapshot() {
@@ -1533,8 +1873,81 @@ function bindStaticHandlers() {
       const confirmed = await confirmAction(t("views.servers.confirm.reload"));
       if (!confirmed) return;
     }
-    await loadSnapshot();
+    await loadPageData();
   });
+
+  if (els.sessionSearch) {
+    els.sessionSearch.addEventListener("input", () => {
+      state.sessionFilters.query = els.sessionSearch.value;
+      renderTargetSessions();
+    });
+  }
+  if (els.sessionPlatform) {
+    els.sessionPlatform.addEventListener("change", () => {
+      state.sessionFilters.platform = els.sessionPlatform.value;
+      renderTargetSessions();
+    });
+  }
+  if (els.sessionType) {
+    els.sessionType.addEventListener("change", () => {
+      state.sessionFilters.type = els.sessionType.value;
+      renderTargetSessions();
+    });
+  }
+  if (els.sessionStatusTabs) {
+    els.sessionStatusTabs.addEventListener("click", (event) => {
+      const button =
+        event.target && typeof event.target.closest === "function"
+          ? event.target.closest(".target-tab")
+          : null;
+      if (!button) return;
+      state.sessionFilters.status = button.dataset.status || "all";
+      renderTargetSessions();
+    });
+  }
+  if (els.sessionSelectAll) {
+    els.sessionSelectAll.addEventListener("click", () => {
+      let changed = false;
+      for (const session of filteredTargetSessions(allTargetSessions())) {
+        if (!state.targets.has(session.umo)) {
+          state.targets.add(session.umo);
+          changed = true;
+        }
+      }
+      if (changed) {
+        markDirty();
+        renderTargetSessions();
+      }
+    });
+  }
+  if (els.sessionClear) {
+    els.sessionClear.addEventListener("click", () => {
+      if (state.targets.size === 0) return;
+      state.targets.clear();
+      markDirty();
+      renderTargetSessions();
+    });
+  }
+  if (els.sessionRefresh) {
+    els.sessionRefresh.addEventListener("click", async () => {
+      await withBusy(els.sessionRefresh, async () => {
+        await loadSessions(true);
+      });
+    });
+  }
+  if (els.templateDown) {
+    els.templateDown.addEventListener("input", () => {
+      state.templates.down_message = els.templateDown.value;
+      markDirty();
+    });
+  }
+  if (els.templateRecovery) {
+    els.templateRecovery.addEventListener("input", () => {
+      state.templates.recovery_message = els.templateRecovery.value;
+      markDirty();
+    });
+  }
+
   window.addEventListener("beforeunload", (event) => {
     if (!state.dirty) return;
     event.preventDefault();
@@ -1563,7 +1976,7 @@ async function init() {
     applyBridgeContext(context, { force: true });
     bindStaticHandlers();
     bridge.onContext((nextContext) => applyBridgeContext(nextContext));
-    await loadSnapshot();
+    await loadPageData();
   } catch (error) {
     state.loading = false;
     state.loadError = errorMessage(error);

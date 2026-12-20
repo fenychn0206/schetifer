@@ -17,7 +17,7 @@ EVENT_RECOVERY = "recovery"
 
 @dataclass(slots=True)
 class NotificationEvent:
-    """A notification that should be sent to the configured groups."""
+    """A notification that should be sent to the configured target sessions."""
 
     kind: str
     server: Server
