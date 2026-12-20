@@ -124,6 +124,11 @@
   token、細邊框、8–10px 控制項／卡片圓角、14px 面板圓角、舊版按鈕與輸入框、原生 checkbox
   切換與星期勾選，以及 inline SVG 圖示。新增的「廣播目標會話」與「全局通知模板」沿用同一
   套視覺語言；深色模式以 `html[data-theme="dark"]` 調整狀態色。
+- 主題色統一由 `--primary: var(--astrbot-color-primary, #3c96ca)` 提供（fallback 與預設
+  AstrBot PurpleTheme、插件 Logo 一致）；`--info` 也由 `--primary` 派生，不再使用額外的藍色。
+  成功／警告／危險等語意狀態色保持獨立。
+- 圖示統一 16px、與按鈕文字間距一致；中性按鈕圖示使用主題色，主要按鈕用 `on-primary`，
+  危險按鈕用危險色。測試探測／測試重啟通知／全選改用 wifi／bell／done_all 圖示。
 
 ### 計劃範圍與頻率
 
@@ -208,3 +213,5 @@ node --check views/servers/app.js   # 前端語法檢查（需要 Node.js）
   `/sessions`、`/sessions/refresh` API，保存時同步寫回 AstrBot 插件配置。
 - 2026-12-20：插件頁 UI 還原為 Material 改版前的自訂樣式（細邊框、舊版按鈕與原生 checkbox），
   新功能區塊沿用同一視覺語言；深色模式仍以 AstrBot tokens 搭配狀態色覆寫。
+- 2026-12-20：統一頁面主題色（全部藍色強調改用 `--primary`，與 AstrBot 主題色及 Logo 一致）；
+  整理圖示（統一尺寸與顏色、語言圖示整合進選擇器、改用 wifi／bell／done_all 等語意圖示）。
