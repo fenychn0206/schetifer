@@ -181,7 +181,8 @@
         "saveFirst": "请先保存服务器设置，再测试通知。",
         "sending": "正在发送测试通知…",
         "sent": "测试通知已发送：成功 {sent} 个，失败 {failed} 个（共 {groups} 个群组）。",
-        "sendFailed": "发送测试通知失败：{error}"
+        "sendFailed": "发送测试通知失败：{error}",
+        "noGroups": "请先在 AstrBot 的插件配置中选择通知群组。"
       },
       "errors": {
         "nameRequired": "第 {index} 个服务器：名称不能为空",

@@ -181,7 +181,8 @@
         "saveFirst": "Save the server settings before testing notifications.",
         "sending": "Sending test notification…",
         "sent": "Test notification sent. Success: {sent} · Failed: {failed} · Groups: {groups}",
-        "sendFailed": "Failed to send test notification: {error}"
+        "sendFailed": "Failed to send test notification: {error}",
+        "noGroups": "Select notification groups in the AstrBot plugin config first."
       },
       "errors": {
         "nameRequired": "Server {index}: name is required",

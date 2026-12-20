@@ -1051,6 +1051,10 @@ async function testNotification(server, card, kind) {
     setCardTestResult(card, t("views.servers.tests.saveFirst"), "warning");
     return;
   }
+  if (!Array.isArray(state.settings.target_groups) || state.settings.target_groups.length === 0) {
+    setCardTestResult(card, t("views.servers.tests.noGroups"), "warning");
+    return;
+  }
   setCardTestResult(card, t("views.servers.tests.sending"), "info");
   try {
     const response = await bridge.apiPost("test-notification", {

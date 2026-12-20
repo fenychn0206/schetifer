@@ -181,7 +181,8 @@
         "saveFirst": "請先儲存伺服器設定，再測試通知。",
         "sending": "正在發送測試通知…",
         "sent": "測試通知已送出：成功 {sent} 個，失敗 {failed} 個（共 {groups} 個群組）。",
-        "sendFailed": "發送測試通知失敗：{error}"
+        "sendFailed": "發送測試通知失敗：{error}",
+        "noGroups": "請先在 AstrBot 的插件配置中選擇通知群組。"
       },
       "errors": {
         "nameRequired": "第 {index} 個伺服器：名稱不能為空",
