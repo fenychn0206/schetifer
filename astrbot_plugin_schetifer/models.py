@@ -52,10 +52,7 @@ MAX_SERVERS = 100
 MAX_RANGES_PER_SERVER = 50
 
 DEFAULT_DOWN_MESSAGE = (
-    "🔴 伺服器【{server}】開始重啟，暫時無法連線。\n"
-    "時間：{time}\n"
-    "計劃：{range}\n"
-    "狀態：{status}"
+    "🔴 伺服器【{server}】開始重啟，暫時無法連線。\n時間：{time}\n計劃：{range}\n狀態：{status}"
 )
 DEFAULT_RECOVERY_MESSAGE = "🟢 伺服器【{server}】已恢復上線。\n時間：{time}\n狀態：{status}"
 # Kept for backwards compatibility with early drafts of the project.
