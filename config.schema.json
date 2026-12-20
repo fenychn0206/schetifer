@@ -1,0 +1,72 @@
+{
+  "target_groups": {
+    "type": "list",
+    "description": "通知群組／會話",
+    "hint": "用下方選擇器挑選要接收通知的群組。儲存的是完整的 UMO；請只選擇群組，不要選私聊。",
+    "_special": "umo",
+    "default": []
+  },
+  "timezone": {
+    "type": "string",
+    "description": "時區",
+    "hint": "計劃時間使用的 IANA 時區，例如 Asia/Shanghai、Asia/Hong_Kong、Asia/Taipei。留空會使用系統時區。",
+    "default": "Asia/Shanghai"
+  },
+  "probe_interval": {
+    "type": "int",
+    "description": "探測間隔（秒）",
+    "hint": "計劃範圍生效時，每隔多少秒探測一次伺服器。",
+    "default": 10,
+    "slider": {
+      "min": 1,
+      "max": 300,
+      "step": 1
+    }
+  },
+  "probe_timeout": {
+    "type": "int",
+    "description": "單次探測逾時（秒）",
+    "hint": "Ping／GameDig 單次查詢最多等待多久。",
+    "default": 5,
+    "slider": {
+      "min": 1,
+      "max": 30,
+      "step": 1
+    }
+  },
+  "failure_threshold": {
+    "type": "int",
+    "description": "連續失敗幾次才判定離線",
+    "hint": "預設 1 次；設為 2 以上可降低網路瞬斷造成的誤報，但通知會延後。",
+    "default": 1,
+    "slider": {
+      "min": 1,
+      "max": 10,
+      "step": 1
+    }
+  },
+  "notify_on_down": {
+    "type": "bool",
+    "description": "發送「開始重啟」通知",
+    "hint": "計劃範圍內偵測到伺服器離線時發送通知。",
+    "default": true
+  },
+  "notify_on_recovery": {
+    "type": "bool",
+    "description": "發送「恢復上線」通知",
+    "hint": "已發送過重啟通知的伺服器恢復上線時發送通知。",
+    "default": true
+  },
+  "down_message": {
+    "type": "text",
+    "description": "「開始重啟」通知模板",
+    "hint": "可用佔位符：{server} {time} {date} {clock} {range} {mode} {host} {port} {status} {players} {max_players} {map} {latency} {error}",
+    "default": "🔴 伺服器【{server}】開始重啟／維護，暫時無法連線。\n時間：{time}\n計劃：{range}\n狀態：{status}"
+  },
+  "recovery_message": {
+    "type": "text",
+    "description": "「恢復上線」通知模板",
+    "hint": "可用佔位符與上方相同；{status} 會顯示玩家數、地圖與延遲（若有）。",
+    "default": "🟢 伺服器【{server}】已恢復上線。\n時間：{time}\n狀態：{status}"
+  }
+}
