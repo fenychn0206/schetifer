@@ -122,6 +122,8 @@ def _as_optional_port(value: Any, *, field_name: str = "連接埠") -> int | Non
         return None
     if isinstance(value, bool):
         raise ValidationError(f"{field_name}必須是 1–65535 的整數")
+    if isinstance(value, float) and not value.is_integer():
+        raise ValidationError(f"{field_name}必須是 1–65535 的整數")
     try:
         port = int(value)
     except (TypeError, ValueError) as exc:

@@ -72,14 +72,19 @@ def _read_string_list(config: Any, key: str) -> list[str]:
     return result
 
 
+def system_timezone() -> tzinfo:
+    """Return the host's local timezone."""
+    local = datetime.now().astimezone().tzinfo
+    return local or ZoneInfo("UTC")
+
+
 def resolve_timezone(name: str) -> tzinfo:
     """Resolve an IANA timezone name, falling back to the system timezone."""
     try:
         return ZoneInfo(name)
     except (ZoneInfoNotFoundError, ValueError, TypeError):
         logger.warning("無效的時區設定 %r，改用系統時區", name)
-        local = datetime.now().astimezone().tzinfo
-        return local or ZoneInfo("UTC")
+        return system_timezone()
 
 
 @dataclass(slots=True)
@@ -99,11 +104,17 @@ class Settings:
 
     @classmethod
     def from_config(cls, config: Any) -> Settings:
-        timezone_name = _read_string(config, "timezone", DEFAULT_TIMEZONE)
+        raw_timezone = _read(config, "timezone", DEFAULT_TIMEZONE)
+        timezone_name = raw_timezone.strip() if isinstance(raw_timezone, str) else DEFAULT_TIMEZONE
+        if not timezone_name:
+            timezone = system_timezone()
+            timezone_name = "系統時區"
+        else:
+            timezone = resolve_timezone(timezone_name)
         return cls(
             target_groups=_read_string_list(config, "target_groups"),
             timezone_name=timezone_name,
-            timezone=resolve_timezone(timezone_name),
+            timezone=timezone,
             probe_interval=_read_int(config, "probe_interval", DEFAULT_PROBE_INTERVAL, 1, 3600),
             probe_timeout=_read_int(config, "probe_timeout", DEFAULT_PROBE_TIMEOUT, 1, 120),
             failure_threshold=_read_int(

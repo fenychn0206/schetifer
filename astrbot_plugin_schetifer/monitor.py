@@ -16,6 +16,8 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import ipaddress
+import socket
 import time
 from dataclasses import asdict, dataclass
 from typing import Any
@@ -158,11 +160,51 @@ def _optional_text(payload: dict[str, Any], key: str) -> str | None:
     return text or None
 
 
+async def _resolve_gamedig_address(host: str, timeout: float) -> tuple[str | None, str | None]:
+    """Resolve a hostname to an IP literal for the GameDig Python binding.
+
+    ``python-gamedig`` parses its address argument as an ``IpAddr``; passing a
+    hostname makes the Rust side reject it with "invalid IP address syntax".
+    The README works around this with ``gethostbyname``, so resolve here.
+
+    Returns:
+        ``(address, error)``.  When resolution fails, ``address`` is ``None``.
+    """
+    try:
+        ipaddress.ip_address(host)
+    except ValueError:
+        pass
+    else:
+        return host, None
+
+    try:
+        infos = await asyncio.wait_for(
+            asyncio.to_thread(socket.getaddrinfo, host, None, 0, socket.SOCK_DGRAM),
+            timeout=timeout,
+        )
+    except TimeoutError:
+        return None, "DNS 解析逾時"
+    except OSError as exc:
+        return None, f"DNS 解析失敗：{exc}"
+    for info in infos:
+        try:
+            address = info[4][0]
+        except (IndexError, TypeError):
+            continue
+        if address:
+            return str(address), None
+    return None, "DNS 解析失敗：沒有可用位址"
+
+
 async def _probe_gamedig(game: str, host: str, port: int, timeout: float) -> MonitorResult:
     try:
         import gamedig
     except ImportError:
         return _error("缺少 gamedig 依賴，無法使用 GameDig 模式")
+
+    address, lookup_error = await _resolve_gamedig_address(host, timeout)
+    if address is None:
+        return _offline(lookup_error or "DNS 解析失敗")
 
     started = time.perf_counter()
     timeout_settings = {
@@ -175,7 +217,7 @@ async def _probe_gamedig(game: str, host: str, port: int, timeout: float) -> Mon
     def _query() -> dict[str, Any]:
         return gamedig.query(
             game,
-            host,
+            address,
             port,
             timeout_settings=timeout_settings,
         )

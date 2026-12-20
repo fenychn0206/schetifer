@@ -45,3 +45,31 @@ def test_values_are_coerced_and_clamped() -> None:
 def test_invalid_timezone_falls_back_to_system() -> None:
     settings = Settings.from_config({"timezone": "Not/AZone"})
     assert settings.timezone is not None
+
+
+def test_empty_timezone_uses_system_timezone() -> None:
+    settings = Settings.from_config({"timezone": "   "})
+    assert settings.timezone_name == "系統時區"
+    assert settings.timezone is not None
+
+
+def test_missing_timezone_uses_default() -> None:
+    settings = Settings.from_config({})
+    assert settings.timezone_name == "Asia/Shanghai"
+
+
+def test_non_integer_port_is_rejected() -> None:
+    import pytest
+
+    from astrbot_plugin_schetifer.models import Server, ValidationError
+
+    with pytest.raises(ValidationError, match="連接埠"):
+        Server.from_dict(
+            {
+                "name": "x",
+                "host": "example.com",
+                "mode": "gamedig",
+                "game": "minecraft",
+                "port": 25565.5,
+            }
+        )

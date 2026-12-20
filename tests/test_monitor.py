@@ -151,3 +151,67 @@ async def test_gamedig_bad_game_is_error(monkeypatch) -> None:
     server = make_server(mode="gamedig", game="tf2", port=25565)
     result = await monitor.probe(server, timeout=2)
     assert result.state == monitor.STATE_ERROR
+
+
+async def test_gamedig_resolves_hostname(monkeypatch) -> None:
+    import socket
+
+    def fake_getaddrinfo(host, port, family=0, type=0, proto=0, flags=0):
+        assert host == "mc.example.com"
+        return [(socket.AF_INET, socket.SOCK_DGRAM, 17, "", ("203.0.113.7", 0))]
+
+    captured = {}
+
+    def fake_query(game, address, port, timeout_settings=None):
+        captured["address"] = address
+        return {"name": "Minecraft Server", "players_online": 1, "players_maximum": 5}
+
+    monkeypatch.setattr(socket, "getaddrinfo", fake_getaddrinfo)
+    monkeypatch.setattr(gamedig, "query", fake_query)
+    server = make_server(
+        mode="gamedig",
+        game="minecraft",
+        host="mc.example.com",
+        port=25565,
+    )
+    result = await monitor.probe(server, timeout=2)
+    assert result.state == monitor.STATE_ONLINE
+    assert captured["address"] == "203.0.113.7"
+
+
+async def test_gamedig_dns_failure_is_offline(monkeypatch) -> None:
+    import socket
+
+    def fake_getaddrinfo(*args, **kwargs):
+        raise socket.gaierror("nope")
+
+    monkeypatch.setattr(socket, "getaddrinfo", fake_getaddrinfo)
+    server = make_server(
+        mode="gamedig",
+        game="minecraft",
+        host="missing.example.com",
+        port=25565,
+    )
+    result = await monitor.probe(server, timeout=2)
+    assert result.state == monitor.STATE_OFFLINE
+    assert "DNS" in (result.error or "")
+
+
+async def test_gamedig_accepts_ip_literal_without_dns(monkeypatch) -> None:
+    import socket
+
+    def fail_getaddrinfo(*args, **kwargs):
+        raise AssertionError("DNS should not be called for an IP literal")
+
+    captured = {}
+
+    def fake_query(game, address, port, timeout_settings=None):
+        captured["address"] = address
+        return {"name": "Server"}
+
+    monkeypatch.setattr(socket, "getaddrinfo", fail_getaddrinfo)
+    monkeypatch.setattr(gamedig, "query", fake_query)
+    server = make_server(mode="gamedig", game="minecraft", host="203.0.113.7", port=25565)
+    result = await monitor.probe(server, timeout=2)
+    assert result.state == monitor.STATE_ONLINE
+    assert captured["address"] == "203.0.113.7"
