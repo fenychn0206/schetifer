@@ -31,7 +31,9 @@
 .
 ├─ AGENTS.md
 ├─ LICENSE
-├─ README.md                  # 暫時不要修改
+├─ README.md                  # 簡體中文 README（預設）
+├─ README.en.md               # 英文 README
+├─ README.zh-TW.md            # 繁體中文 README
 ├─ metadata.yaml              # AstrBot 插件元資料
 ├─ requirements.txt           # 第三方 Python 依賴
 ├─ pyproject.toml             # ruff / pytest 開發設定（不影響 AstrBot 加载）
@@ -215,3 +217,4 @@ node --check views/servers/app.js   # 前端語法檢查（需要 Node.js）
   新功能區塊沿用同一視覺語言；深色模式仍以 AstrBot tokens 搭配狀態色覆寫。
 - 2026-12-20：統一頁面主題色（全部藍色強調改用 `--primary`，與 AstrBot 主題色及 Logo 一致）；
   整理圖示（統一尺寸與顏色、語言圖示整合進選擇器、改用 wifi／bell／done_all 等語意圖示）。
+- 2026-12-20：新增簡體中文（預設）、英文與繁體中文 README（參考 hikyaku README 格式）。
