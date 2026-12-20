@@ -38,17 +38,20 @@
 ├─ main.py                    # AstrBot 插件入口（Star 子類別）
 ├─ astrbot_plugin_schetifer/  # 可測試的核心邏輯（不依賴 AstrBot）
 │  ├─ __init__.py
-│  ├─ models.py
-│  ├─ schedule.py
-│  ├─ monitor.py
-│  ├─ messages.py
-│  └─ ...
+│  ├─ models.py               # 伺服器 / 計劃範圍資料模型與驗證
+│  ├─ settings.py             # 插件配置表單 → Settings
+│  ├─ schedule.py             # 計劃時段判斷
+│  ├─ monitor.py              # TCP / ICMP / GameDig 探測
+│  ├─ engine.py               # 探測結果 → 通知事件（狀態機）
+│  ├─ messages.py             # 通知文案渲染與佔位符
+│  └─ store.py                # servers.json / state.json 持久化
 ├─ views/                     # 插件頁面（伺服器與計劃管理）
 │  └─ servers/
 │     ├─ index.html
 │     ├─ app.js
-│     └─ style.css
-└─ tests/                     # pytest 測試
+│     ├─ style.css
+│     └─ icon.svg
+└─ tests/                     # pytest 測試（核心模組＋以 stub 測試 main.py）
 ```
 
 ## AstrBot 介面備忘
@@ -89,20 +92,22 @@
 
 ### 通知時機與去重
 
-- 計劃時段內，伺服器由「正常」轉為「離線」：發送「開始重啟」通知，每次宕機只發一次。
+- 計劃時段內，連續探測失敗達門檻後判定為離線：發送「開始重啟」通知，每次宕機只發一次。
 - 已發送過「開始重啟」的伺服器，即使計劃時段結束仍會繼續探測；一旦恢復上線，
   發送「恢復」通知並重置狀態。
 - 由於要偵測恢復，**只發送過重啟通知的伺服器**才會在計劃時段外繼續探測。
 - 狀態（連續失敗次數、是否已通知本次宕機）會保存到
   `data/plugin_data/astrbot_plugin_schetifer/state.json`，插件重載後不會重複通知。
-- 如果在計劃時段開始前伺服器已經離線，連續失敗達門檻後仍會通知（此時視為本次宕機
-  在計劃時段內被發現），文案為「開始重啟／維護」；這符合「處於計劃時間且宕機即通知」。
+- 由於計劃時段外不探測（除非正在等待恢復），若伺服器在計劃時段開始前就離線，
+  會在時段開始後第一次判定離線時發送通知；這符合「處於計劃時間且宕機即通知」。
+- 計劃時段外不會對正常伺服器做任何網路探測。
 
 ### 監控模式
 
 - `ping`：對 `host` 做連通性探測。可選 `tcp`（連線 `host:port`）或 `icmp`（icmplib）。
 - `gamedig`：使用 `gamedig`（Rust GameDig 的 Python 綁定）查詢遊戲伺服器，
-  需要 `host`、`port` 與 `game`（GameDig game id，例如 `minecraft`、`tf2`）。
+  需要 `host`、`port` 與 `game`（GameDig game id，例如 `minecraft`、`teamfortress2`、
+  `csgo`、`rust`）。查詢失敗視為離線；未知 game id 等設定錯誤視為 `error`，不會發送通知。
 
 ### 通知內容
 
@@ -121,12 +126,21 @@ python3 -m venv .venv
 .venv/bin/ruff check .
 .venv/bin/ruff format --check .
 .venv/bin/pytest -q
+node --check views/servers/app.js   # 前端語法檢查（需要 Node.js）
 ```
 
-目前還沒有測試時，`pytest` 會以 exit code 5 結束；新增測試後應全數通過。
+- 目前測試涵蓋：資料模型／驗證、計劃時段（含跨午夜）、探測結果分類（TCP / ICMP /
+  GameDig 以 monkeypatch 模擬）、通知文案、狀態機、持久化，以及用 stub 取代 AstrBot
+  的 `main.py` 整合測試（含背景監控迴圈與 Web API）。
+- 前端不依賴建置工具；修改 `views/servers/app.js` 後請至少執行 `node --check`。
+- 提交前請確認 `git status` 沒有意外修改 `README.md`。
 
 ## 變更紀錄（給接手的 Agent）
 
 - 2026-12-20：建立插件骨架、`AGENTS.md`、依賴與工具設定。
 - 2026-12-20：確認需求語意：範圍＝每日起止時間；頻率＝每天／每週／工作日等重複規則；
   宕機時通知「開始重啟」，恢復時通知「恢復」，每次宕機只通知一次。
+- 2026-12-20：完成核心監控／通知邏輯、AstrBot 入口與插件配置表單。
+- 2026-12-20：完成插件頁面「伺服器與重啟計劃」（每個伺服器一區、可新增多個範圍、
+  Ping/GameDig 模式切換、測試探測與測試通知）。
+- 2026-12-20：補齊 67+ 個 pytest 測試；README.md 仍未修改。
