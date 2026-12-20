@@ -47,8 +47,9 @@
 │  ├─ monitor.py              # TCP / ICMP / GameDig 探測
 │  ├─ engine.py               # 探測結果 → 通知事件（狀態機）
 │  ├─ messages.py             # 通知文案渲染與佔位符
+│  ├─ session_directory.py    # 目標會話探索（平台快取／AstrBot DB／aiocqhttp）
 │  └─ store.py                # servers.json / state.json 持久化
-├─ views/                     # 插件頁面（伺服器與計劃管理）
+├─ views/                     # 插件頁面（伺服器、目標會話與全局模板管理）
 │  └─ servers/
 │     ├─ index.html
 │     ├─ app.js
@@ -72,6 +73,10 @@
 - 資料目錄：`from astrbot.api.util import get_astrbot_plugin_data_path`
   （v4.30.0 之前是 `astrbot.core.utils.astrbot_path`，本插件不支援舊路徑）。
 - AstrBot 版本：`from astrbot.api.util import get_astrbot_version`。
+- 目標會話探索：`SessionDirectory`（`astrbot_plugin_schetifer/session_directory.py`）會合併
+  平台 adapter 的 `_session_scene` 快取、AstrBot DB（`conversations_v3`／舊 `conversations`、
+  `umo_senders`、`umo_aliases`）與（按下刷新時）aiocqhttp 的群組／好友列表；全程唯讀。
+  `webchat` 與 `unknown` 平台不列入可選會話。
 - 插件國際化：`.astrbot-plugin/i18n/<locale>.json`，結構為 `metadata`、`config`、`views`；
   插件頁面用自己的 `t()` 讀取 `bridge.ready()` 提供的 `context.i18n`，並提供頁面內建語言選擇器
   （簡體中文／繁體中文／English），因此即使 AstrBot WebUI 目前沒有繁體中文 locale，也能切換繁體中文。
@@ -81,11 +86,33 @@
 
 ### 設定來源
 
-- **群組／會話**：AstrBot 插件配置表單（`config.schema.json` 的 `target_groups`，UMO 多選）。
-  因為儲存的是完整 UMO，若日後更改 AstrBot 的會話隔離（`unique_session`）設定，需重新選擇群組。
-- **全域設定**（時區、探測逾時、連續失敗門檻、通知文案模板等）：插件配置表單。
+- **廣播目標會話**（`target_groups`）：可在插件頁的「廣播目標會話」卡片勾選，也可在
+  AstrBot 插件配置表單的 UMO 選擇器設定；兩者讀寫同一個配置欄位。頁面按「保存更改」時
+  會呼叫 `AstrBotConfig.save_config()` 寫回配置，並立即更新記憶體中的 `Settings`。
+  因為儲存的是完整 UMO，若日後更改 AstrBot 的會話隔離（`unique_session`）設定，需重新選擇。
+- **全域設定**（時區、探測逾時、連續失敗門檻、通知開關）：插件配置表單。
+- **全局通知模板**（`down_message`、`recovery_message`）：可在插件頁的「全局通知模板」卡片編輯，
+  也可在插件配置表單編輯；留空會回退到預設模板。
 - **伺服器與計劃範圍**：插件頁面「伺服器與重啟計劃」管理，存於
   `data/plugin_data/astrbot_plugin_schetifer/servers.json`。
+
+### 廣播目標會話
+
+- 插件頁的「廣播目標會話」卡片列出可接收通知的會話，支援搜尋（群名／會話 ID／UMO）、
+  平台篩選、場景篩選（群聊／私聊）、狀態篩選（全部／已選／未選）、全選目前篩選、清空選擇
+  與「刷新會話列表」。
+- 會話來源（參考 `astrbot_plugin_broadcast`，MIT，TonyV2Intl）：
+  1. 平台 adapter 記憶體中的 `_session_scene`（群聊／私聊快取）；
+  2. AstrBot DB 中已知 UMO（`conversations_v3`、舊 `conversations`、`umo_senders`、
+     `umo_aliases`；`umo_aliases` 提供顯示名稱）；
+  3. 按下「刷新會話列表」時，額外向 aiocqhttp 查詢 `get_group_list`／`get_friend_list`。
+- **新發現的會話不會自動勾選**（與參考插件不同，避免在未確認的情況下把通知發到新群組）；
+  使用者需自行勾選並按頁面頂部的「保存更改」。
+- 已保存但目前探索不到的 UMO 會以虛線列、黃色「已保存但未發現」標籤顯示在最上方，可取消勾選。
+- 後端端點：`GET /astrbot_plugin_schetifer/sessions`（不遠端查詢）與
+  `POST /astrbot_plugin_schetifer/sessions/refresh`（可選 `{"refresh": true}`）。
+- 頁面保存端點仍是 `POST /astrbot_plugin_schetifer/servers`，但請求可一併帶上
+  `target_umos` 與 `templates`（`down_message`、`recovery_message`）；只有變更的欄位才會寫入配置。
 
 ### 語言與 UI
 
@@ -131,9 +158,9 @@
 
 ### 通知內容
 
-- 發送到 `target_groups` 內所有已設定的 UMO。
-- 通知文案可在配置表單自訂（支援 `{server}`、`{time}`、`{status}` 等佔位符）；
-  也可在伺服器頁面為個別伺服器覆寫。
+- 發送到 `target_groups` 內所有已設定的 UMO（群組或私聊會話）。
+- 全域通知文案可在插件頁的「全局通知模板」或配置表單自訂（支援 `{server}`、`{time}`、
+  `{status}` 等佔位符）；也可在伺服器頁面為個別伺服器覆寫。
 
 ## 開發指令
 
@@ -150,13 +177,15 @@ node --check views/servers/app.js   # 前端語法檢查（需要 Node.js）
 ```
 
 - 目前測試涵蓋：資料模型／驗證、計劃時段（含跨午夜）、探測結果分類（TCP / ICMP /
-  GameDig 以 monkeypatch 模擬）、通知文案、狀態機、持久化、i18n 檔案的 key／placeholder
-  一致性與頁面使用到的 i18n key，以及用 stub 取代 AstrBot 的 `main.py` 整合測試
-  （含背景監控迴圈與 Web API）。
+  GameDig 以 monkeypatch 模擬）、通知文案、狀態機、持久化、目標會話探索（adapter 快取、DB、
+  aiocqhttp 刷新）、i18n 檔案的 key／placeholder 一致性與頁面使用到的 i18n key，以及用 stub
+  取代 AstrBot 的 `main.py` 整合測試（含背景監控迴圈、全域模板／目標會話保存與 Web API）。
 - 前端不依賴建置工具；修改 `views/servers/app.js` 後請至少執行 `node --check`。
 - 提交前請確認 `git status` 沒有意外修改 `README.md`。
 - 已用 AstrBot 4.30.5 的 `PluginManager` 實際載入與重載插件（設定表單預設值、Views 解析、
-  Web API 註冊、舊實例 terminate）；核心與頁面邏輯另有自動化測試。
+  Web API 註冊、舊實例 terminate）；另以真實 AstrBot DB 驗證目標會話探索（`conversations_v3`、
+  `umo_senders`、`umo_aliases`）、aiocqhttp 刷新與頁面保存 `target_groups`／模板會寫入配置檔。
+  核心與頁面邏輯另有自動化測試。
 - 插件頁面的確認視窗使用自製 overlay，不依賴 `window.confirm`／`<dialog>.showModal`，
   因為插件 iframe 的 sandbox 沒有 `allow-modals`。
 
@@ -173,3 +202,6 @@ node --check views/servers/app.js   # 前端語法檢查（需要 Node.js）
   非整數連接埠驗證；插件頁面改為 sandbox-safe 確認視窗。
 - 2026-12-20：新增簡體中文（預設）／繁體中文／英文 i18n；頁面加入語言選擇器與完整翻譯。
 - 2026-12-20：後端探測錯誤加入 error_code 並在頁面本地化；UI 改為 Material Design／AstrBot 風格。
+- 2026-12-20：Logo 改為白底、藍色伺服器／時鐘／通知鈴鐺圖示（`logo.png` 與 `views/servers/icon.svg`）。
+- 2026-12-20：插件頁新增「廣播目標會話」與可編輯的「全局通知模板」；新增目標會話探索與
+  `/sessions`、`/sessions/refresh` API，保存時同步寫回 AstrBot 插件配置。
