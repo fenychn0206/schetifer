@@ -44,8 +44,11 @@ const ICON_PATHS = {
   plus: "M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z",
   delete:
     "M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z",
-  play: "M8 5v14l11-7z",
+  wifi: "M1 9l2 2c4.97-4.97 13.03-4.97 18 0l2-2C16.93 2.93 7.08 2.93 1 9zm8 8l3 3 3-3c-1.65-1.66-4.34-1.66-6 0zm-4-4l2 2c2.76-2.76 7.24-2.76 10 0l2-2C15.14 9.14 8.87 9.14 5 13z",
+  bell: "M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5S10.5 3.17 10.5 4v.68C7.64 5.36 6 7.93 6 11v5l-2 2v1h16v-1l-2-2z",
   check: "M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z",
+  done_all:
+    "M18 7l-1.41-1.41-6.34 6.34 1.41 1.41L18 7zm4.24-1.41L11.66 16.17 7.48 12l-1.42 1.42L11.66 19l12-12-1.42-1.41zM.41 13.41L6 19l1.41-1.41L1.83 12 .41 13.41z",
   close:
     "M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z",
   translate:
@@ -1430,10 +1433,10 @@ function createServerCard(server, index) {
     "aria-label": t("views.servers.server.enabled"),
   });
   const saved = state.savedIds.has(server.id);
-  const probeButton = actionButton("play", t("views.servers.actions.testProbe"), {
+  const probeButton = actionButton("wifi", t("views.servers.actions.testProbe"), {
     className: "btn small",
   });
-  const testDownButton = actionButton("refresh", t("views.servers.actions.testDown"), {
+  const testDownButton = actionButton("bell", t("views.servers.actions.testDown"), {
     className: "btn small",
     disabled: !saved,
     title: saved ? "" : t("views.servers.actions.saveFirstTooltip"),

@@ -111,3 +111,23 @@ def test_logo_png_is_256_square_rgba() -> None:
     icon = (ROOT / "views" / "servers" / "icon.svg").read_text(encoding="utf-8")
     assert 'fill="#ffffff"' in icon
     assert 'aria-label="Scheduled server restart notification"' in icon
+
+
+def test_view_uses_unified_theme_color_and_consistent_icons() -> None:
+    css = (ROOT / "views" / "servers" / "style.css").read_text(encoding="utf-8")
+    assert "--primary: var(--astrbot-color-primary, #3c96ca)" in css
+    assert "--info: var(--primary)" in css
+    assert "#3b82f6" not in css
+    assert "#1d4ed8" not in css
+    assert ".btn:not(.primary):not(.danger) .btn-icon" in css
+
+    app = (ROOT / "views" / "servers" / "app.js").read_text(encoding="utf-8")
+    assert 'actionButton("wifi"' in app
+    assert 'actionButton("bell"' in app
+    assert "done_all:" in app
+
+    html = (ROOT / "views" / "servers" / "index.html").read_text(encoding="utf-8")
+    assert 'data-icon="done_all"' in html
+
+    icon = (ROOT / "views" / "servers" / "icon.svg").read_text(encoding="utf-8")
+    assert "#3c96ca" in icon
