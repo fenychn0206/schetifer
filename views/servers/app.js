@@ -1,31 +1,12 @@
 const bridge = window.AstrBotPluginView;
 
-const FALLBACK_WEEKDAYS = [
-  { value: 0, label: "週一" },
-  { value: 1, label: "週二" },
-  { value: 2, label: "週三" },
-  { value: 3, label: "週四" },
-  { value: 4, label: "週五" },
-  { value: 5, label: "週六" },
-  { value: 6, label: "週日" },
-];
-
-const FALLBACK_FREQUENCIES = [
-  { value: "daily", label: "每天" },
-  { value: "weekdays", label: "工作日" },
-  { value: "weekends", label: "週末" },
-  { value: "weekly", label: "每週" },
-];
-
-const FALLBACK_MODES = [
-  { value: "ping", label: "Ping" },
-  { value: "gamedig", label: "GameDig" },
-];
-
-const FALLBACK_PING_PROTOCOLS = [
-  { value: "icmp", label: "ICMP Ping" },
-  { value: "tcp", label: "TCP 端口探測" },
-];
+const SUPPORTED_LOCALES = ["zh-CN", "zh-TW", "en-US"];
+const DEFAULT_LOCALE = "zh-CN";
+const WEEKDAY_KEYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+const FREQUENCY_VALUES = ["daily", "weekdays", "weekends", "weekly"];
+const MODE_VALUES = ["ping", "gamedig"];
+const PING_PROTOCOL_VALUES = ["icmp", "tcp"];
+const SVG_NS = "http://www.w3.org/2000/svg";
 
 const FALLBACK_PLACEHOLDERS = [
   "server",
@@ -55,6 +36,19 @@ const FALLBACK_GAMES = [
   { value: "projectzomboid", label: "Project Zomboid" },
 ];
 
+const ICON_PATHS = {
+  refresh:
+    "M17.65 6.35A7.95 7.95 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z",
+  save: "M17 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7l-4-4zm-5 16a3 3 0 1 1 0-6 3 3 0 0 1 0 6zm3-10H5V5h10v4z",
+  plus: "M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z",
+  delete:
+    "M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z",
+  play: "M8 5v14l11-7z",
+  check: "M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z",
+  translate:
+    "M12.87 15.07l-2.54-2.51.03-.03A17.52 17.52 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11.76-2.04zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2l-4.5-12zm-2.62 7l1.62-4.33L19.12 17h-3.24z",
+};
+
 const state = {
   servers: [],
   statuses: {},
@@ -65,6 +59,11 @@ const state = {
   loading: true,
   saving: false,
   loadError: "",
+  language: DEFAULT_LOCALE,
+  i18n: {},
+  i18nSignature: "",
+  contextLocale: "",
+  manualLanguage: null,
 };
 
 let els = {};
@@ -138,6 +137,188 @@ function errorMessage(error) {
   return String(error);
 }
 
+/* ------------------------------------------------------------------ */
+/* I18n                                                                */
+/* ------------------------------------------------------------------ */
+
+function normalizeLocale(locale) {
+  if (!locale) return null;
+  const lower = String(locale).toLowerCase();
+  if (
+    lower === "zh-tw" ||
+    lower === "zh-hk" ||
+    lower === "zh-mo" ||
+    lower.startsWith("zh-hant")
+  ) {
+    return "zh-TW";
+  }
+  if (
+    lower === "zh-cn" ||
+    lower === "zh-sg" ||
+    lower === "zh" ||
+    lower.startsWith("zh-hans")
+  ) {
+    return "zh-CN";
+  }
+  if (lower === "en" || lower.startsWith("en-")) return "en-US";
+  return null;
+}
+
+function resolveFromResources(locale, key) {
+  let current = state.i18n ? state.i18n[locale] : undefined;
+  if (!current) return undefined;
+  for (const part of String(key).split(".")) {
+    if (!current || typeof current !== "object" || !(part in current)) {
+      return undefined;
+    }
+    current = current[part];
+  }
+  return current;
+}
+
+function formatMessage(template, vars) {
+  return String(template).replace(/\{([A-Za-z_][A-Za-z0-9_]*)\}/g, (match, name) =>
+    Object.prototype.hasOwnProperty.call(vars || {}, name)
+      ? String(vars[name] ?? "")
+      : match,
+  );
+}
+
+function hasPageTranslations() {
+  return SUPPORTED_LOCALES.some((locale) => {
+    const views = state.i18n && state.i18n[locale] && state.i18n[locale].views;
+    const servers = views && views.servers;
+    return Boolean(servers && typeof servers === "object" && Object.keys(servers).length > 0);
+  });
+}
+
+function t(key, vars = {}, fallback = "") {
+  for (const locale of [state.language, "zh-CN", "en-US"]) {
+    const value = resolveFromResources(locale, key);
+    if (typeof value === "string") return formatMessage(value, vars);
+  }
+  if (bridge && typeof bridge.t === "function") {
+    try {
+      const value = bridge.t(key, "");
+      if (value) return formatMessage(value, vars);
+    } catch (error) {
+      // Fall through to the fallback below.
+    }
+  }
+  return fallback || key;
+}
+
+function renderStaticI18n() {
+  if (!hasPageTranslations()) return;
+  document.documentElement.lang = state.language;
+  document.title = t("views.servers.title");
+  document.querySelectorAll("[data-i18n]").forEach((node) => {
+    const key = node.getAttribute("data-i18n");
+    if (key) node.textContent = t(key);
+  });
+  document.querySelectorAll("[data-i18n-aria-label]").forEach((node) => {
+    const key = node.getAttribute("data-i18n-aria-label");
+    if (key) node.setAttribute("aria-label", t(key));
+  });
+}
+
+function renderLanguageSelector() {
+  if (!els.languageSelect) return;
+  if (SUPPORTED_LOCALES.includes(state.language)) {
+    els.languageSelect.value = state.language;
+  }
+  els.languageSelect.setAttribute(
+    "aria-label",
+    t("views.servers.language.label", {}, "语言"),
+  );
+}
+
+function setPageLanguage(locale, manual = false) {
+  if (!SUPPORTED_LOCALES.includes(locale)) return;
+  if (manual) state.manualLanguage = locale;
+  if (state.language === locale) {
+    renderLanguageSelector();
+    return;
+  }
+  state.language = locale;
+  renderLanguageSelector();
+  renderAll();
+}
+
+function applyBridgeContext(context, { force = false } = {}) {
+  if (!context) return;
+  const rawI18n = context.i18n && typeof context.i18n === "object" ? context.i18n : {};
+  const pageTranslations = {};
+  for (const locale of SUPPORTED_LOCALES) {
+    const views = rawI18n[locale] && rawI18n[locale].views;
+    pageTranslations[locale] = (views && views.servers) || {};
+  }
+  const signature = `${context.locale || ""}|${JSON.stringify(pageTranslations)}`;
+  if (!force && signature === state.i18nSignature) return;
+  state.i18nSignature = signature;
+  state.i18n = rawI18n;
+  const normalized = normalizeLocale(context.locale) || DEFAULT_LOCALE;
+  const contextLocale = context.locale || "";
+  if (contextLocale !== state.contextLocale) {
+    state.contextLocale = contextLocale;
+    state.manualLanguage = null;
+  }
+  if (!state.manualLanguage) state.language = normalized;
+  renderLanguageSelector();
+  renderAll();
+}
+
+/* ------------------------------------------------------------------ */
+/* Icons and buttons                                                   */
+/* ------------------------------------------------------------------ */
+
+function materialIcon(name, size = 18) {
+  const pathData = ICON_PATHS[name];
+  if (!pathData) return null;
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("width", String(size));
+  svg.setAttribute("height", String(size));
+  svg.setAttribute("class", "material-icon");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("focusable", "false");
+  const path = document.createElementNS(SVG_NS, "path");
+  path.setAttribute("d", pathData);
+  path.setAttribute("fill", "currentColor");
+  svg.appendChild(path);
+  return svg;
+}
+
+function iconSpan(name, size = 18) {
+  const span = el("span", { class: "btn-icon", "aria-hidden": "true" });
+  const icon = materialIcon(name, size);
+  if (icon) span.appendChild(icon);
+  return span;
+}
+
+function renderStaticIcons() {
+  document.querySelectorAll("[data-icon]").forEach((node) => {
+    const icon = materialIcon(
+      node.getAttribute("data-icon"),
+      Number(node.getAttribute("data-icon-size") || 18),
+    );
+    if (icon) node.replaceChildren(icon);
+  });
+}
+
+function actionButton(iconName, label, options = {}) {
+  const { className = "btn", title = "", disabled = false, ariaLabel = "" } = options;
+  const attrs = { class: className, type: "button", disabled };
+  if (title) attrs.title = title;
+  if (ariaLabel) attrs["aria-label"] = ariaLabel;
+  return el(
+    "button",
+    attrs,
+    iconName ? iconSpan(iconName, 18) : null,
+    el("span", { class: "btn-label", text: label }),
+  );
+}
+
 function cacheElements() {
   els = {
     dirtyIndicator: document.getElementById("dirty-indicator"),
@@ -150,6 +331,7 @@ function cacheElements() {
     addServerButton: document.getElementById("add-server-button"),
     placeholderList: document.getElementById("placeholder-list"),
     gamedigGames: document.getElementById("gamedig-games"),
+    languageSelect: document.getElementById("language-select"),
     confirmOverlay: document.getElementById("confirm-overlay"),
     confirmMessage: document.getElementById("confirm-message"),
     confirmOk: document.getElementById("confirm-ok"),
@@ -211,7 +393,12 @@ function showNotice(message, kind = "info", autoHide = true) {
 function updateSaveButton() {
   if (!els.saveButton) return;
   els.saveButton.disabled = state.saving || state.loading || !state.dirty;
-  els.saveButton.textContent = state.saving ? "儲存中…" : "儲存變更";
+  const label = els.saveButton.querySelector(".btn-label");
+  if (label) {
+    label.textContent = state.saving
+      ? t("views.servers.actions.saving", {}, "正在保存…")
+      : t("views.servers.actions.save", {}, "保存更改");
+  }
   if (els.dirtyIndicator) els.dirtyIndicator.hidden = !state.dirty;
 }
 
@@ -221,6 +408,10 @@ function markDirty() {
     updateSaveButton();
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* Data model helpers                                                  */
+/* ------------------------------------------------------------------ */
 
 function newRange() {
   return {
@@ -252,9 +443,13 @@ function newServer() {
 function normalizeRange(raw) {
   const source = raw && typeof raw === "object" ? raw : {};
   const days = Array.isArray(source.days)
-    ? [...new Set(source.days.map(Number).filter((value) => Number.isInteger(value) && value >= 0 && value <= 6))].sort(
-        (a, b) => a - b,
-      )
+    ? [
+        ...new Set(
+          source.days
+            .map(Number)
+            .filter((value) => Number.isInteger(value) && value >= 0 && value <= 6),
+        ),
+      ].sort((a, b) => a - b)
     : [];
   return {
     id: typeof source.id === "string" && source.id ? source.id : makeId("range"),
@@ -294,7 +489,10 @@ function serializeServer(server) {
     name: String(server.name || "").trim(),
     mode: server.mode,
     host: String(server.host || "").trim(),
-    port: server.port === "" || server.port === null || server.port === undefined ? null : server.port,
+    port:
+      server.port === "" || server.port === null || server.port === undefined
+        ? null
+        : server.port,
     game: String(server.game || "").trim(),
     ping_protocol: server.ping_protocol,
     ranges: (server.ranges || []).map((range) => ({
@@ -323,34 +521,44 @@ function applySnapshot(snapshot) {
   renderAll();
 }
 
-function labelFor(options, value, fallback) {
-  const found = (options || []).find((item) => item && item.value === value);
-  return found && found.label ? found.label : fallback ?? String(value);
-}
+/* ------------------------------------------------------------------ */
+/* Range and status formatting                                         */
+/* ------------------------------------------------------------------ */
 
 function frequencyLabel(frequency) {
-  return labelFor(state.meta.frequencies || FALLBACK_FREQUENCIES, frequency, frequency);
+  return t(`views.servers.frequencies.${frequency}`, {}, String(frequency));
 }
 
 function weekdayLabel(day) {
-  return labelFor(state.meta.weekdays || FALLBACK_WEEKDAYS, day, String(day));
+  const key = WEEKDAY_KEYS[day] || "mon";
+  return t(`views.servers.weekdays.${key}`, {}, String(day));
 }
 
 function describeRange(range) {
   let frequencyText = frequencyLabel(range.frequency);
   if (range.frequency === "weekly") {
-    const dayText = (range.days || []).map(weekdayLabel).join("、") || "—";
-    frequencyText = `每週（${dayText}）`;
+    const dayText =
+      (range.days || []).map(weekdayLabel).join(t("views.servers.common.listSeparator")) || "—";
+    frequencyText = t("views.servers.ranges.weeklyWithDays", { days: dayText });
   }
-  let windowText = `${range.start || "--:--"}–${range.end || "--:--"}`;
+  let windowText = t("views.servers.ranges.timeRange", {
+    start: range.start || "--:--",
+    end: range.end || "--:--",
+  });
   if (range.start && range.end) {
     if (range.start === range.end) {
-      windowText += "（24 小時）";
+      windowText += t("views.servers.ranges.fullDaySuffix");
     } else if (range.end < range.start) {
-      windowText += "（跨午夜）";
+      windowText += t("views.servers.ranges.overnightSuffix");
     }
   }
   return `${frequencyText} ${windowText}`;
+}
+
+function intlLocale() {
+  if (state.language === "zh-TW") return "zh-TW";
+  if (state.language === "en-US") return "en-US";
+  return "zh-CN";
 }
 
 function formatTime(iso) {
@@ -358,23 +566,29 @@ function formatTime(iso) {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return String(iso);
   try {
-    return new Intl.DateTimeFormat("zh-Hant", {
+    return new Intl.DateTimeFormat(intlLocale(), {
       timeZone: state.settings.timezone || undefined,
       dateStyle: "medium",
       timeStyle: "medium",
     }).format(date);
   } catch (error) {
-    return date.toLocaleString("zh-Hant");
+    return date.toLocaleString(intlLocale());
   }
 }
 
 function statusInfo(status) {
-  if (!status) return { label: "尚未探測", cls: "muted" };
-  if (status.outage) return { label: "重啟／離線中", cls: "danger" };
-  if (status.last_result === "online") return { label: "線上", cls: "ok" };
-  if (status.last_result === "offline") return { label: "離線", cls: "danger" };
-  if (status.last_result === "error") return { label: "探測錯誤", cls: "warn" };
-  return { label: "尚未探測", cls: "muted" };
+  if (!status) return { label: t("views.servers.status.never"), cls: "muted" };
+  if (status.outage) return { label: t("views.servers.status.outage"), cls: "danger" };
+  if (status.last_result === "online") {
+    return { label: t("views.servers.status.online"), cls: "ok" };
+  }
+  if (status.last_result === "offline") {
+    return { label: t("views.servers.status.offline"), cls: "danger" };
+  }
+  if (status.last_result === "error") {
+    return { label: t("views.servers.status.error"), cls: "warn" };
+  }
+  return { label: t("views.servers.status.never"), cls: "muted" };
 }
 
 function renderServerStatus(container, server) {
@@ -383,8 +597,14 @@ function renderServerStatus(container, server) {
   const info = statusInfo(status);
   const scheduleBadge =
     status && status.in_schedule
-      ? el("span", { class: "badge info", text: "計劃時段中" })
-      : el("span", { class: "badge muted", text: "不在計劃時段" });
+      ? el("span", {
+          class: "badge info",
+          text: t("views.servers.status.inSchedule"),
+        })
+      : el("span", {
+          class: "badge muted",
+          text: t("views.servers.status.notInSchedule"),
+        });
   container.appendChild(
     el(
       "div",
@@ -394,17 +614,37 @@ function renderServerStatus(container, server) {
     ),
   );
   if (!status) {
-    container.appendChild(el("div", { class: "field-hint", text: "尚未有探測紀錄。" }));
+    container.appendChild(
+      el("div", { class: "field-hint", text: t("views.servers.status.noRecord") }),
+    );
     return;
   }
   const details = [];
   if (status.outage) {
-    details.push(`已發送重啟通知，等待恢復（自 ${formatTime(status.outage_started_at)}）`);
+    details.push(
+      t("views.servers.status.outageDetail", {
+        time: formatTime(status.outage_started_at),
+      }),
+    );
   }
-  if (status.failures) details.push(`連續失敗 ${status.failures} 次`);
-  if (status.last_probe_at) details.push(`最後探測：${formatTime(status.last_probe_at)}`);
-  if (status.next_start) details.push(`下次計劃開始：${formatTime(status.next_start)}`);
-  if (status.last_error) details.push(`訊息：${status.last_error}`);
+  if (status.failures) {
+    details.push(t("views.servers.status.failures", { count: status.failures }));
+  }
+  if (status.last_probe_at) {
+    details.push(
+      t("views.servers.status.lastProbe", { time: formatTime(status.last_probe_at) }),
+    );
+  }
+  if (status.next_start) {
+    details.push(
+      t("views.servers.status.nextStart", { time: formatTime(status.next_start) }),
+    );
+  }
+  if (status.last_error) {
+    details.push(
+      t("views.servers.status.message", { message: status.last_error }),
+    );
+  }
   if (details.length) {
     container.appendChild(
       el(
@@ -415,6 +655,58 @@ function renderServerStatus(container, server) {
     );
   }
 }
+
+function formatLatencyValue(latencyMs) {
+  if (latencyMs === null || latencyMs === undefined) return "";
+  return latencyMs >= 100
+    ? String(Math.round(latencyMs))
+    : String(Math.round(latencyMs * 10) / 10);
+}
+
+function probeStatusText(result) {
+  const current = result && typeof result === "object" ? result : {};
+  const unknownError = t("views.servers.probe.unknownError", {}, "未知错误");
+  if (current.state === "offline") {
+    return t("views.servers.probe.offline", {
+      error: current.error || unknownError,
+    });
+  }
+  if (current.state !== "online") {
+    return t("views.servers.probe.error", {
+      error: current.error || unknownError,
+    });
+  }
+  const parts = [];
+  if (current.players !== null && current.players !== undefined) {
+    if (current.max_players !== null && current.max_players !== undefined) {
+      parts.push(
+        t("views.servers.probe.players", {
+          players: current.players,
+          max: current.max_players,
+        }),
+      );
+    } else {
+      parts.push(t("views.servers.probe.playersNoMax", { players: current.players }));
+    }
+  }
+  if (current.map_name) {
+    parts.push(t("views.servers.probe.map", { map: current.map_name }));
+  }
+  if (current.latency_ms !== null && current.latency_ms !== undefined) {
+    parts.push(
+      t("views.servers.probe.latency", {
+        latency: formatLatencyValue(current.latency_ms),
+      }),
+    );
+  }
+  return parts.length
+    ? parts.join(t("views.servers.common.listSeparator"))
+    : t("views.servers.probe.online");
+}
+
+/* ------------------------------------------------------------------ */
+/* Rendering                                                           */
+/* ------------------------------------------------------------------ */
 
 function summaryCard(title, value, detail) {
   return el(
@@ -430,43 +722,64 @@ function renderSettingsSummary() {
   const container = els.settingsSummary;
   container.replaceChildren();
   if (state.loading) {
-    container.appendChild(el("div", { class: "empty-inline", text: "正在載入全域設定…" }));
+    container.appendChild(
+      el("div", { class: "empty-inline", text: t("views.servers.settings.loading") }),
+    );
     return;
   }
   const settings = state.settings || {};
   const groups = Array.isArray(settings.target_groups) ? settings.target_groups : [];
+  const stateOn = t("views.servers.settings.stateOn");
+  const stateOff = t("views.servers.settings.stateOff");
   const cards = [
     summaryCard(
-      "通知群組",
-      groups.length ? `${groups.length} 個` : "尚未設定",
+      t("views.servers.settings.groupsTitle"),
+      groups.length
+        ? String(groups.length)
+        : t("views.servers.settings.groupsNotSet"),
       groups.length
         ? groups.join("\n")
-        : "請到 AstrBot 的插件配置中選擇要接收通知的群組。",
+        : t("views.servers.settings.groupsHint"),
     ),
     summaryCard(
-      "時區與探測",
+      t("views.servers.settings.timezoneTitle"),
       settings.timezone || "—",
-      `探測間隔 ${settings.probe_interval ?? "—"} 秒；單次逾時 ${settings.probe_timeout ?? "—"} 秒；失敗門檻 ${settings.failure_threshold ?? "—"} 次`,
+      t("views.servers.settings.timezoneDetail", {
+        interval: settings.probe_interval ?? "—",
+        timeout: settings.probe_timeout ?? "—",
+        threshold: settings.failure_threshold ?? "—",
+      }),
     ),
     summaryCard(
-      "通知開關",
-      `開始重啟：${settings.notify_on_down ? "開" : "關"}`,
-      `恢復上線：${settings.notify_on_recovery ? "開" : "關"}`,
+      t("views.servers.settings.notifyTitle"),
+      t("views.servers.settings.notifyDown", {
+        state: settings.notify_on_down ? stateOn : stateOff,
+      }),
+      t("views.servers.settings.notifyRecovery", {
+        state: settings.notify_on_recovery ? stateOn : stateOff,
+      }),
     ),
   ];
   cards.push(
     el(
       "div",
       { class: "summary-card" },
-      el("div", { class: "summary-title", text: "通知模板" }),
-      el("div", { class: "summary-value", text: "全域模板（可被個別伺服器覆寫）" }),
+      el("div", { class: "summary-title", text: t("views.servers.settings.templatesTitle") }),
+      el("div", {
+        class: "summary-value",
+        text: t("views.servers.settings.templatesValue"),
+      }),
       el(
         "details",
         {},
-        el("summary", { text: "查看目前模板" }),
+        el("summary", { text: t("views.servers.settings.templatesDetails") }),
         el("pre", {
           class: "template-preview",
-          text: `【開始重啟】\n${settings.down_message || "—"}\n\n【恢復上線】\n${settings.recovery_message || "—"}`,
+          text: `${t("views.servers.settings.templateDown")}\n${
+            settings.down_message || "—"
+          }\n\n${t("views.servers.settings.templateRecovery")}\n${
+            settings.recovery_message || "—"
+          }`,
         }),
       ),
     ),
@@ -504,19 +817,13 @@ function field(name, labelText, control, hint) {
   );
 }
 
-function checkboxField(name, labelText, input) {
-  const attrs = { class: "field checkbox-field" };
-  if (name) attrs.dataset = { field: name };
-  return el("label", attrs, input, el("span", { class: "field-label", text: labelText }));
-}
-
 function renderRanges(container, server) {
   container.replaceChildren();
   if (!Array.isArray(server.ranges) || server.ranges.length === 0) {
     container.appendChild(
       el("div", {
         class: "empty-inline",
-        text: "尚未新增計劃範圍；這個伺服器不會觸發通知。",
+        text: t("views.servers.ranges.empty"),
       }),
     );
     return;
@@ -527,26 +834,45 @@ function renderRanges(container, server) {
 }
 
 function createRangeRow(range, index, server, listContainer) {
-  const startInput = el("input", { type: "time", class: "input", value: range.start || "" });
-  const endInput = el("input", { type: "time", class: "input", value: range.end || "" });
-  const enabledInput = el("input", { type: "checkbox", checked: range.enabled });
-  const frequencyOptions = state.meta.frequencies || FALLBACK_FREQUENCIES;
+  const startInput = el("input", {
+    type: "time",
+    class: "input",
+    value: range.start || "",
+    "aria-label": t("views.servers.ranges.start"),
+  });
+  const endInput = el("input", {
+    type: "time",
+    class: "input",
+    value: range.end || "",
+    "aria-label": t("views.servers.ranges.end"),
+  });
+  const enabledInput = el("input", {
+    type: "checkbox",
+    class: "switch-input",
+    checked: range.enabled,
+    "aria-label": t("views.servers.ranges.enabled"),
+  });
   const freqSelect = el(
     "select",
-    { class: "input" },
-    frequencyOptions.map((option) =>
+    { class: "input", "aria-label": t("views.servers.ranges.frequency") },
+    FREQUENCY_VALUES.map((value) =>
       el("option", {
-        value: option.value,
-        selected: (range.frequency || "daily") === option.value,
-        text: option.label,
+        value,
+        selected: (range.frequency || "daily") === value,
+        text: frequencyLabel(value),
       }),
     ),
   );
   const summary = el("span", { class: "range-summary" });
-  const removeButton = el("button", { class: "btn small danger", type: "button", text: "刪除範圍" });
+  const removeButton = actionButton("delete", t("views.servers.actions.deleteRange"), {
+    className: "btn small danger",
+  });
 
   const updateSummary = () => {
-    summary.textContent = `範圍 ${index + 1}：${describeRange(range)}`;
+    summary.textContent = t("views.servers.ranges.summary", {
+      index: index + 1,
+      summary: describeRange(range),
+    });
   };
   updateSummary();
 
@@ -554,21 +880,28 @@ function createRangeRow(range, index, server, listContainer) {
   let dayHint = null;
   const dayGroup = el("div", { class: "range-days" });
   if (range.frequency === "weekly") {
-    const weekdays = state.meta.weekdays || FALLBACK_WEEKDAYS;
-    dayGroup.appendChild(el("span", { class: "field-label", text: "星期" }));
-    for (const day of weekdays) {
+    dayGroup.appendChild(
+      el("span", { class: "field-label", text: t("views.servers.ranges.weekday") }),
+    );
+    for (const day of [0, 1, 2, 3, 4, 5, 6]) {
       const checkbox = el("input", {
         type: "checkbox",
-        checked: (range.days || []).includes(day.value),
+        class: "chip-input",
+        checked: (range.days || []).includes(day),
       });
       dayInputs.push({ day, checkbox });
       dayGroup.appendChild(
-        el("label", { class: "checkbox-label" }, checkbox, el("span", { text: day.label })),
+        el(
+          "label",
+          { class: "chip-check" },
+          checkbox,
+          el("span", { text: weekdayLabel(day) }),
+        ),
       );
     }
     dayHint = el("span", {
       class: "field-hint error",
-      text: "至少選擇一天",
+      text: t("views.servers.ranges.pickOneDay"),
       hidden: (range.days || []).length > 0,
     });
     dayGroup.appendChild(dayHint);
@@ -580,10 +913,18 @@ function createRangeRow(range, index, server, listContainer) {
     el(
       "div",
       { class: "range-grid" },
-      field(null, "開始時間", startInput),
-      field(null, "結束時間", endInput),
-      field(null, "頻率", freqSelect),
-      checkboxField(null, "啟用", enabledInput),
+      field(null, t("views.servers.ranges.start"), startInput),
+      field(null, t("views.servers.ranges.end"), endInput),
+      field(null, t("views.servers.ranges.frequency"), freqSelect),
+      el(
+        "div",
+        { class: "field switch-field" },
+        el("span", {
+          class: "field-label",
+          text: t("views.servers.ranges.enabled"),
+        }),
+        el("label", { class: "switch-label" }, enabledInput),
+      ),
     ),
     dayGroup,
     el("div", { class: "range-tail" }, summary, removeButton),
@@ -614,8 +955,8 @@ function createRangeRow(range, index, server, listContainer) {
   for (const { day, checkbox } of dayInputs) {
     checkbox.addEventListener("change", () => {
       const days = new Set(range.days || []);
-      if (checkbox.checked) days.add(day.value);
-      else days.delete(day.value);
+      if (checkbox.checked) days.add(day);
+      else days.delete(day);
       range.days = [...days].sort((a, b) => a - b);
       if (dayHint) dayHint.hidden = range.days.length > 0;
       updateSummary();
@@ -625,7 +966,10 @@ function createRangeRow(range, index, server, listContainer) {
   removeButton.addEventListener("click", async () => {
     const currentIndex = server.ranges.indexOf(range);
     const confirmed = await confirmAction(
-      `確定要刪除「${server.name || "未命名伺服器"}」的範圍 ${currentIndex + 1} 嗎？`,
+      t("views.servers.confirm.deleteRange", {
+        server: server.name || t("views.servers.server.unnamed"),
+        range: currentIndex + 1,
+      }),
     );
     if (!confirmed) return;
     const position = server.ranges.indexOf(range);
@@ -659,75 +1003,102 @@ function setCardTestResult(card, message, kind = "info") {
 }
 
 async function testProbe(server, card) {
-  setCardTestResult(card, "正在探測伺服器…", "info");
+  setCardTestResult(card, t("views.servers.tests.probing"), "info");
   try {
     const response = await bridge.apiPost("probe", {
       server: serializeServer(server),
       timeout: state.settings.probe_timeout,
     });
     const result = response && response.result ? response.result : {};
-    const kind = result.state === "online" ? "success" : result.state === "offline" ? "error" : "warning";
-    setCardTestResult(card, `探測結果：${response.status || result.state || "未知"}`, kind);
+    const kind =
+      result.state === "online" ? "success" : result.state === "offline" ? "error" : "warning";
+    setCardTestResult(
+      card,
+      t("views.servers.tests.probeResult", { status: probeStatusText(result) }),
+      kind,
+    );
   } catch (error) {
-    setCardTestResult(card, `探測失敗：${errorMessage(error)}`, "error");
+    setCardTestResult(
+      card,
+      t("views.servers.tests.probeFailed", { error: errorMessage(error) }),
+      "error",
+    );
   }
 }
 
 async function testNotification(server, card, kind) {
   if (!state.savedIds.has(server.id)) {
-    setCardTestResult(card, "請先儲存伺服器設定，再測試通知。", "warning");
+    setCardTestResult(card, t("views.servers.tests.saveFirst"), "warning");
     return;
   }
-  setCardTestResult(card, "正在發送測試通知…", "info");
+  setCardTestResult(card, t("views.servers.tests.sending"), "info");
   try {
     const response = await bridge.apiPost("test-notification", {
       server_id: server.id,
       kind,
     });
-    const summary = `測試通知已送出：成功 ${response.sent} 個，失敗 ${response.failed} 個（共 ${response.groups} 個群組）。`;
+    const summary = t("views.servers.tests.sent", {
+      sent: response.sent,
+      failed: response.failed,
+      groups: response.groups,
+    });
     setCardTestResult(
       card,
       `${summary}\n\n${response.text || ""}`,
       response.failed > 0 ? "warning" : "success",
     );
   } catch (error) {
-    setCardTestResult(card, `發送測試通知失敗：${errorMessage(error)}`, "error");
+    setCardTestResult(
+      card,
+      t("views.servers.tests.sendFailed", { error: errorMessage(error) }),
+      "error",
+    );
   }
 }
 
 async function withBusy(button, action) {
   if (!button || button.disabled) return;
-  const original = button.textContent;
+  const label = button.querySelector(".btn-label") || button;
+  const original = label.textContent;
   button.disabled = true;
-  button.textContent = "處理中…";
+  label.textContent = t("views.servers.actions.busy", {}, "处理中…");
   try {
     await action();
   } finally {
     button.disabled = false;
-    button.textContent = original;
+    label.textContent = original;
   }
 }
 
 function createServerCard(server, index) {
-  const title = el("strong", { text: server.name || "未命名伺服器" });
-  const enabledInput = el("input", { type: "checkbox", checked: server.enabled });
-  const probeButton = el("button", { class: "btn small", type: "button", text: "測試探測" });
+  const title = el("strong", { text: server.name || t("views.servers.server.unnamed") });
+  const enabledInput = el("input", {
+    type: "checkbox",
+    class: "switch-input",
+    checked: server.enabled,
+    "aria-label": t("views.servers.server.enabled"),
+  });
   const saved = state.savedIds.has(server.id);
-  const testDownButton = el("button", {
-    class: "btn small",
-    type: "button",
-    text: "測試重啟通知",
-    disabled: !saved,
-    title: saved ? "" : "請先儲存伺服器設定",
+  const probeButton = actionButton("play", t("views.servers.actions.testProbe"), {
+    className: "btn small",
   });
-  const testRecoveryButton = el("button", {
-    class: "btn small",
-    type: "button",
-    text: "測試恢復通知",
+  const testDownButton = actionButton("refresh", t("views.servers.actions.testDown"), {
+    className: "btn small",
     disabled: !saved,
-    title: saved ? "" : "請先儲存伺服器設定",
+    title: saved ? "" : t("views.servers.actions.saveFirstTooltip"),
   });
-  const deleteButton = el("button", { class: "btn small danger", type: "button", text: "刪除" });
+  const testRecoveryButton = actionButton(
+    "check",
+    t("views.servers.actions.testRecovery"),
+    {
+      className: "btn small",
+      disabled: !saved,
+      title: saved ? "" : t("views.servers.actions.saveFirstTooltip"),
+    },
+  );
+  const deleteButton = actionButton("delete", t("views.servers.actions.delete"), {
+    className: "btn small danger",
+  });
 
   const head = el(
     "div",
@@ -735,13 +1106,21 @@ function createServerCard(server, index) {
     el(
       "div",
       { class: "card-title" },
-      el("span", { class: "badge muted", text: `#${index + 1}` }),
+      el("span", {
+        class: "badge muted",
+        text: t("views.servers.server.indexLabel", { index: index + 1 }),
+      }),
       title,
     ),
     el(
       "div",
       { class: "card-actions" },
-      el("label", { class: "checkbox-label" }, enabledInput, el("span", { text: "啟用" })),
+      el(
+        "label",
+        { class: "switch-label" },
+        enabledInput,
+        el("span", { class: "switch-text", text: t("views.servers.server.enabled") }),
+      ),
       probeButton,
       testDownButton,
       testRecoveryButton,
@@ -753,7 +1132,7 @@ function createServerCard(server, index) {
     type: "text",
     class: "input",
     value: server.name || "",
-    placeholder: "例如：生存服",
+    placeholder: t("views.servers.server.namePlaceholder"),
     autocomplete: "off",
     dataset: { role: "name" },
   });
@@ -761,7 +1140,7 @@ function createServerCard(server, index) {
     type: "text",
     class: "input",
     value: server.host || "",
-    placeholder: "例如：mc.example.com 或 192.168.1.10",
+    placeholder: t("views.servers.server.hostPlaceholder"),
     autocomplete: "off",
     spellcheck: "false",
   });
@@ -773,27 +1152,27 @@ function createServerCard(server, index) {
     max: "65535",
     step: "1",
     inputmode: "numeric",
-    placeholder: "25565",
+    placeholder: t("views.servers.server.portPlaceholder"),
   });
   const modeSelect = el(
     "select",
     { class: "input" },
-    (state.meta.modes || FALLBACK_MODES).map((option) =>
+    MODE_VALUES.map((value) =>
       el("option", {
-        value: option.value,
-        selected: (server.mode || "ping") === option.value,
-        text: option.label,
+        value,
+        selected: (server.mode || "ping") === value,
+        text: t(`views.servers.modes.${value}`),
       }),
     ),
   );
   const pingSelect = el(
     "select",
     { class: "input" },
-    (state.meta.ping_protocols || FALLBACK_PING_PROTOCOLS).map((option) =>
+    PING_PROTOCOL_VALUES.map((value) =>
       el("option", {
-        value: option.value,
-        selected: (server.ping_protocol || "icmp") === option.value,
-        text: option.label,
+        value,
+        selected: (server.ping_protocol || "icmp") === value,
+        text: t(`views.servers.pingProtocols.${value}`),
       }),
     ),
   );
@@ -810,43 +1189,48 @@ function createServerCard(server, index) {
   const form = el(
     "div",
     { class: "form-grid" },
-    field(null, "伺服器名稱", nameInput),
-    field(null, "主機位址", hostInput),
-    field("mode", "監控模式", modeSelect),
-    field("port", "連接埠", portInput, "GameDig 與 TCP Ping 需要；ICMP Ping 不需要。"),
+    field(null, t("views.servers.server.name"), nameInput),
+    field(null, t("views.servers.server.host"), hostInput),
+    field("mode", t("views.servers.server.mode"), modeSelect),
+    field("port", t("views.servers.server.port"), portInput, t("views.servers.server.portHint")),
     field(
       "game",
-      "遊戲類型（GameDig game id）",
+      t("views.servers.server.game"),
       gameInput,
-      "例如 minecraft、teamfortress2、csgo、rust；可從清單選擇或直接輸入。",
+      t("views.servers.server.gameHint"),
     ),
-    field("ping_protocol", "Ping 方式", pingSelect),
+    field("ping_protocol", t("views.servers.server.pingProtocol"), pingSelect),
   );
 
   const statusBox = el("div", { class: "server-status" });
   renderServerStatus(statusBox, server);
 
   const rangesList = el("div", { class: "range-list" });
-  const addRangeButton = el("button", {
-    class: "btn small",
-    type: "button",
-    text: "＋ 新增範圍",
+  const addRangeButton = actionButton("plus", t("views.servers.actions.addRange"), {
+    className: "btn small",
   });
   const rangesSection = el(
     "div",
     { class: "ranges-section" },
-    el("div", { class: "ranges-head" }, el("h3", { text: "重啟計劃範圍" }), addRangeButton),
+    el(
+      "div",
+      { class: "ranges-head" },
+      el("h3", { text: t("views.servers.ranges.heading") }),
+      addRangeButton,
+    ),
     el("div", {
       class: "field-hint",
-      text: "頻率可用每天／工作日／週末，或每週並勾選星期。結束時間早於或等於開始時間會視為跨午夜／24 小時。",
+      text: t("views.servers.ranges.hint"),
     }),
     rangesList,
   );
   renderRanges(rangesList, server);
 
-  const placeholderHint = `可用佔位符：${(state.meta.placeholders || FALLBACK_PLACEHOLDERS)
-    .map((name) => `{${name}}`)
-    .join(" ")}`;
+  const placeholderHint = t("views.servers.custom.placeholders", {
+    placeholders: (state.meta.placeholders || FALLBACK_PLACEHOLDERS)
+      .map((name) => `{${name}}`)
+      .join(" "),
+  });
   const downTextArea = el("textarea", {
     class: "input",
     placeholder: state.settings.down_message || "",
@@ -860,20 +1244,20 @@ function createServerCard(server, index) {
   const customDetails = el(
     "details",
     { class: "card-extra" },
-    el("summary", { text: "自訂通知文案（選用，留空使用全域模板）" }),
+    el("summary", { text: t("views.servers.custom.details") }),
     el(
       "div",
       { class: "form-grid" },
       el(
         "div",
         { class: "field wide" },
-        el("span", { class: "field-label", text: "開始重啟通知（覆寫）" }),
+        el("span", { class: "field-label", text: t("views.servers.custom.down") }),
         downTextArea,
       ),
       el(
         "div",
         { class: "field wide" },
-        el("span", { class: "field-label", text: "恢復上線通知（覆寫）" }),
+        el("span", { class: "field-label", text: t("views.servers.custom.recovery") }),
         recoveryTextArea,
       ),
     ),
@@ -903,7 +1287,7 @@ function createServerCard(server, index) {
   });
   nameInput.addEventListener("input", () => {
     server.name = nameInput.value;
-    title.textContent = server.name || "未命名伺服器";
+    title.textContent = server.name || t("views.servers.server.unnamed");
     markDirty();
   });
   hostInput.addEventListener("input", () => {
@@ -952,7 +1336,9 @@ function createServerCard(server, index) {
   });
   deleteButton.addEventListener("click", async () => {
     const confirmed = await confirmAction(
-      `確定要刪除伺服器「${server.name || "未命名伺服器"}」及其所有計劃範圍嗎？`,
+      t("views.servers.confirm.deleteServer", {
+        server: server.name || t("views.servers.server.unnamed"),
+      }),
     );
     if (!confirmed) return;
     const position = state.servers.indexOf(server);
@@ -972,11 +1358,13 @@ function renderServers() {
   if (servers.length === 0) {
     els.empty.hidden = false;
     if (state.loading) {
-      els.empty.textContent = "正在載入伺服器設定…";
+      els.empty.textContent = t("views.servers.notices.loading");
     } else if (state.loadError) {
-      els.empty.textContent = `載入失敗：${state.loadError}`;
+      els.empty.textContent = t("views.servers.notices.loadError", {
+        error: state.loadError,
+      });
     } else {
-      els.empty.textContent = "尚未新增伺服器。點擊「新增伺服器」開始設定。";
+      els.empty.textContent = t("views.servers.notices.noServers");
     }
   } else {
     els.empty.hidden = true;
@@ -987,6 +1375,8 @@ function renderServers() {
 }
 
 function renderAll() {
+  renderStaticI18n();
+  renderLanguageSelector();
   renderSettingsSummary();
   renderPlaceholders();
   renderGamedigDatalist();
@@ -997,9 +1387,13 @@ function renderAll() {
 function validateBeforeSave() {
   const errors = [];
   state.servers.forEach((server, serverIndex) => {
-    const name = `第 ${serverIndex + 1} 個伺服器`;
-    if (!String(server.name || "").trim()) errors.push(`${name}：名稱不能為空`);
-    if (!String(server.host || "").trim()) errors.push(`${name}：主機位址不能為空`);
+    const index = serverIndex + 1;
+    if (!String(server.name || "").trim()) {
+      errors.push(t("views.servers.errors.nameRequired", { index }));
+    }
+    if (!String(server.host || "").trim()) {
+      errors.push(t("views.servers.errors.hostRequired", { index }));
+    }
     const port = server.port;
     if (server.mode === "gamedig" || (server.mode === "ping" && server.ping_protocol === "tcp")) {
       if (
@@ -1009,17 +1403,29 @@ function validateBeforeSave() {
         Number(port) < 1 ||
         Number(port) > 65535
       ) {
-        errors.push(`${name}：需要 1–65535 的連接埠`);
+        errors.push(t("views.servers.errors.portRequired", { index }));
       }
     }
     if (server.mode === "gamedig" && !String(server.game || "").trim()) {
-      errors.push(`${name}：GameDig 模式需要遊戲類型`);
+      errors.push(t("views.servers.errors.gameRequired", { index }));
     }
     (server.ranges || []).forEach((range, rangeIndex) => {
-      const rangeName = `${name} 的範圍 ${rangeIndex + 1}`;
-      if (!range.start || !range.end) errors.push(`${rangeName}：需要開始與結束時間`);
+      const rangeNumber = rangeIndex + 1;
+      if (!range.start || !range.end) {
+        errors.push(
+          t("views.servers.errors.rangeTimeRequired", {
+            index,
+            range: rangeNumber,
+          }),
+        );
+      }
       if (range.frequency === "weekly" && (!range.days || range.days.length === 0)) {
-        errors.push(`${rangeName}：每週模式至少需要選擇一天`);
+        errors.push(
+          t("views.servers.errors.weeklyDayRequired", {
+            index,
+            range: rangeNumber,
+          }),
+        );
       }
     });
   });
@@ -1044,9 +1450,13 @@ async function saveServers() {
     } else {
       await loadSnapshot();
     }
-    showNotice("已儲存伺服器設定。", "success");
+    showNotice(t("views.servers.notices.saved"), "success");
   } catch (error) {
-    showNotice(`儲存失敗：${errorMessage(error)}`, "error", false);
+    showNotice(
+      t("views.servers.notices.saveFailed", { error: errorMessage(error) }),
+      "error",
+      false,
+    );
   } finally {
     state.saving = false;
     updateSaveButton();
@@ -1062,12 +1472,19 @@ async function loadSnapshot() {
     state.loading = false;
     state.loadError = errorMessage(error);
     renderAll();
-    showNotice(`載入伺服器設定失敗：${state.loadError}`, "error", false);
+    showNotice(
+      t("views.servers.notices.loadFailed", { error: state.loadError }),
+      "error",
+      false,
+    );
     return false;
   }
 }
 
 function bindStaticHandlers() {
+  els.languageSelect.addEventListener("change", () => {
+    setPageLanguage(els.languageSelect.value, true);
+  });
   els.addServerButton.addEventListener("click", () => {
     if (state.loading) return;
     state.servers.push(newServer());
@@ -1088,9 +1505,7 @@ function bindStaticHandlers() {
   els.reloadButton.addEventListener("click", async () => {
     if (state.saving) return;
     if (state.dirty) {
-      const confirmed = await confirmAction(
-        "目前有未儲存的變更，重新載入會丟棄這些變更。確定要繼續嗎？",
-      );
+      const confirmed = await confirmAction(t("views.servers.confirm.reload"));
       if (!confirmed) return;
     }
     await loadSnapshot();
@@ -1104,29 +1519,43 @@ function bindStaticHandlers() {
 
 async function init() {
   cacheElements();
+  renderStaticIcons();
   if (!bridge) {
     state.loading = false;
-    state.loadError = "找不到 AstrBotPluginView Bridge";
-    renderAll();
-    showNotice("無法連線到 AstrBot 插件頁面 Bridge。請從 AstrBot WebUI 的插件頁面開啟此頁。", "error", false);
+    if (els.empty) {
+      els.empty.hidden = false;
+      els.empty.textContent = "无法加载插件页面。";
+    }
+    showNotice(
+      "无法连接到 AstrBot 插件页面 Bridge。请从 AstrBot WebUI 的插件页面打开此页。",
+      "error",
+      false,
+    );
     return;
   }
   try {
-    await bridge.ready();
-    try {
-      const title = bridge.t("views.servers.title", "伺服器與重啟計劃");
-      if (title) document.title = title;
-    } catch (error) {
-      // 缺少視圖翻譯時沿用預設標題。
-    }
+    const context = await bridge.ready();
+    applyBridgeContext(context, { force: true });
     bindStaticHandlers();
-    renderAll();
+    bridge.onContext((nextContext) => applyBridgeContext(nextContext));
     await loadSnapshot();
   } catch (error) {
     state.loading = false;
     state.loadError = errorMessage(error);
-    renderAll();
-    showNotice(`無法初始化插件頁面：${state.loadError}`, "error", false);
+    if (hasPageTranslations()) {
+      renderAll();
+      showNotice(
+        t("views.servers.notices.initFailed", { error: state.loadError }),
+        "error",
+        false,
+      );
+    } else {
+      if (els.empty) {
+        els.empty.hidden = false;
+        els.empty.textContent = "无法加载插件页面。";
+      }
+      showNotice(`无法初始化插件页面：${state.loadError}`, "error", false);
+    }
   }
 }
 

@@ -97,3 +97,70 @@ def test_config_schema_defaults_are_simplified_chinese() -> None:
     assert schema["recovery_message"]["default"].startswith("🟢 服务器")
     assert schema["notify_on_down"]["description"] == "发送「开始重启」通知"
     assert "伺服器" not in json.dumps(schema, ensure_ascii=False)
+
+
+def _flat_zh_cn() -> dict[str, Any]:
+    return flatten(load_locale("zh-CN"))
+
+
+def test_view_html_i18n_keys_exist_in_all_locales() -> None:
+    html = (ROOT / "views" / "servers" / "index.html").read_text(encoding="utf-8")
+    keys = set(re.findall(r'data-i18n(?:-aria-label)?="([^"]+)"', html))
+    assert keys
+    flat = {locale: flatten(load_locale(locale)) for locale in LOCALES}
+    for key in keys:
+        for locale in LOCALES:
+            assert key in flat[locale], f"index.html uses missing key {key} in {locale}"
+
+
+def test_app_js_literal_view_keys_exist_in_all_locales() -> None:
+    source = (ROOT / "views" / "servers" / "app.js").read_text(encoding="utf-8")
+    keys = set(re.findall(r'\bt\("(views\.servers\.[A-Za-z0-9_.]+)"', source))
+    assert keys
+    flat = {locale: flatten(load_locale(locale)) for locale in LOCALES}
+    for key in keys:
+        for locale in LOCALES:
+            assert key in flat[locale], f"app.js uses missing key {key} in {locale}"
+
+
+def test_dynamic_view_keys_exist_in_all_locales() -> None:
+    flat = {locale: flatten(load_locale(locale)) for locale in LOCALES}
+    dynamic_keys = [
+        *(
+            f"views.servers.frequencies.{value}"
+            for value in ("daily", "weekdays", "weekends", "weekly")
+        ),
+        *(f"views.servers.modes.{value}" for value in ("ping", "gamedig")),
+        *(f"views.servers.pingProtocols.{value}" for value in ("icmp", "tcp")),
+        *(
+            f"views.servers.weekdays.{value}"
+            for value in ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
+        ),
+    ]
+    for key in dynamic_keys:
+        for locale in LOCALES:
+            assert key in flat[locale], f"missing dynamic key {key} in {locale}"
+
+
+def test_page_uses_bridge_context_and_local_language_selector() -> None:
+    source = (ROOT / "views" / "servers" / "app.js").read_text(encoding="utf-8")
+    html = (ROOT / "views" / "servers" / "index.html").read_text(encoding="utf-8")
+    assert "bridge.onContext" in source
+    assert "bridge.ready()" in source
+    assert "context.i18n" in source
+    assert 'id="language-select"' in html
+    for locale in LOCALES:
+        assert f'<option value="{locale}">' in html
+    assert "data-i18n" in html
+    assert "window.confirm" not in source
+    assert "showModal" not in source
+
+
+def test_html_fallback_copy_is_simplified_chinese() -> None:
+    html = (ROOT / "views" / "servers" / "index.html").read_text(encoding="utf-8")
+    assert "服务器与重启计划" in html
+    assert "重新载入" in html
+    assert "保存更改" in html
+    assert "通知模板占位符" in html
+    for traditional in ("伺服器", "重新載入", "儲存變更", "通知模板佔位符", "開始重啟"):
+        assert traditional not in html

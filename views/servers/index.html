@@ -1,24 +1,52 @@
 <!doctype html>
-<html lang="zh-Hant">
+<html lang="zh-CN">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>伺服器與重啟計劃</title>
+    <title>服务器与重启计划</title>
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
     <main class="page">
       <header class="topbar">
         <div class="topbar-title">
-          <h1>伺服器與重啟計劃</h1>
-          <p class="subtitle">
-            在設定的計劃時段內監控伺服器。伺服器離線時發送「開始重啟」通知，恢復時發送「恢復」通知。
+          <h1 data-i18n="views.servers.title">服务器与重启计划</h1>
+          <p class="subtitle" data-i18n="views.servers.page.subtitle">
+            在设定的计划时段内监控服务器。服务器离线时发送「开始重启」通知，恢复时发送「恢复」通知。
           </p>
         </div>
         <div class="topbar-actions">
-          <span id="dirty-indicator" class="dirty" hidden>有未儲存的變更</span>
-          <button id="reload-button" class="btn" type="button">重新載入</button>
-          <button id="save-button" class="btn primary" type="button" disabled>儲存變更</button>
+          <span
+            id="dirty-indicator"
+            class="dirty"
+            hidden
+            data-i18n="views.servers.actions.dirty"
+            >有未保存的更改</span
+          >
+          <label class="language-field">
+            <span class="language-label" data-i18n="views.servers.language.label">语言</span>
+            <span class="select-shell language-shell">
+              <span class="select-icon" data-icon="translate" aria-hidden="true"></span>
+              <select
+                id="language-select"
+                class="input language-select"
+                aria-label="语言"
+                data-i18n-aria-label="views.servers.language.label"
+              >
+                <option value="zh-CN">简体中文</option>
+                <option value="zh-TW">繁體中文</option>
+                <option value="en-US">English</option>
+              </select>
+            </span>
+          </label>
+          <button id="reload-button" class="btn" type="button">
+            <span class="btn-icon" data-icon="refresh" aria-hidden="true"></span>
+            <span class="btn-label" data-i18n="views.servers.actions.reload">重新载入</span>
+          </button>
+          <button id="save-button" class="btn primary" type="button" disabled>
+            <span class="btn-icon" data-icon="save" aria-hidden="true"></span>
+            <span class="btn-label" data-i18n="views.servers.actions.save">保存更改</span>
+          </button>
         </div>
       </header>
 
@@ -26,30 +54,35 @@
 
       <section class="panel">
         <div class="panel-head">
-          <h2>全域設定</h2>
-          <span class="muted">在 AstrBot 的插件配置中修改群組、時區與通知模板</span>
+          <h2 data-i18n="views.servers.sections.global">全局设置</h2>
+          <span class="muted" data-i18n="views.servers.sections.globalHint"
+            >在 AstrBot 的插件配置中修改群组、时区与通知模板</span
+          >
         </div>
         <div id="settings-summary" class="summary-grid"></div>
       </section>
 
       <section class="panel">
         <div class="panel-head">
-          <h2>伺服器</h2>
-          <button id="add-server-button" class="btn primary" type="button">＋ 新增伺服器</button>
+          <h2 data-i18n="views.servers.sections.servers">服务器</h2>
+          <button id="add-server-button" class="btn primary" type="button">
+            <span class="btn-icon" data-icon="plus" aria-hidden="true"></span>
+            <span class="btn-label" data-i18n="views.servers.actions.addServer">新增服务器</span>
+          </button>
         </div>
-        <p class="hint">
-          每個伺服器各為一個區塊。可設定 Ping 或 GameDig 監控，並新增多個計劃範圍（每日起止時間 +
-          每天／每週／工作日／週末）。
+        <p class="hint" data-i18n="views.servers.sections.serversHint">
+          每个服务器各为一个区块。可设置 Ping 或 GameDig 监控，并新增多个计划范围（每日起止时间 +
+          每天／每周／工作日／周末）。
         </p>
         <div id="servers" class="server-list"></div>
-        <div id="empty-state" class="empty">正在載入伺服器設定…</div>
+        <div id="empty-state" class="empty">正在加载服务器设置…</div>
       </section>
 
       <section class="panel help-panel">
         <details id="placeholder-details">
-          <summary>通知模板佔位符</summary>
-          <p class="hint">
-            以下佔位符可用於全域模板或個別伺服器的自訂文案。未知的佔位符會顯示為空白。
+          <summary data-i18n="views.servers.sections.placeholders">通知模板占位符</summary>
+          <p class="hint" data-i18n="views.servers.sections.placeholdersHint">
+            以下占位符可用于全局模板或个别服务器的自定义文案。未知的占位符会显示为空白。
           </p>
           <div id="placeholder-list" class="placeholder-list"></div>
         </details>
@@ -66,8 +99,12 @@
       >
         <p id="confirm-message"></p>
         <div class="dialog-actions">
-          <button id="confirm-cancel" class="btn" type="button">取消</button>
-          <button id="confirm-ok" class="btn primary" type="button">確定</button>
+          <button id="confirm-cancel" class="btn" type="button">
+            <span class="btn-label" data-i18n="views.servers.actions.cancel">取消</span>
+          </button>
+          <button id="confirm-ok" class="btn primary" type="button">
+            <span class="btn-label" data-i18n="views.servers.actions.confirm">确定</span>
+          </button>
         </div>
       </div>
     </div>
