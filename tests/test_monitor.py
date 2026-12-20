@@ -120,6 +120,7 @@ async def test_gamedig_online(monkeypatch) -> None:
     assert captured["address"] == "127.0.0.1"
     assert captured["port"] == 25565
     assert captured["timeout_settings"]["connect"] == 3
+    assert captured["timeout_settings"]["retries"] == 0
 
 
 async def test_gamedig_timeout_becomes_offline(monkeypatch) -> None:
@@ -177,6 +178,29 @@ async def test_gamedig_resolves_hostname(monkeypatch) -> None:
     result = await monitor.probe(server, timeout=2)
     assert result.state == monitor.STATE_ONLINE
     assert captured["address"] == "203.0.113.7"
+
+
+async def test_gamedig_prefers_ipv4(monkeypatch) -> None:
+    import socket
+
+    def fake_getaddrinfo(host, port, family=0, type=0, proto=0, flags=0):
+        return [
+            (socket.AF_INET6, socket.SOCK_DGRAM, 17, "", ("2001:db8::1", 0, 0, 0)),
+            (socket.AF_INET, socket.SOCK_DGRAM, 17, "", ("203.0.113.8", 0)),
+        ]
+
+    captured = {}
+
+    def fake_query(game, address, port, timeout_settings=None):
+        captured["address"] = address
+        return {"name": "Server"}
+
+    monkeypatch.setattr(socket, "getaddrinfo", fake_getaddrinfo)
+    monkeypatch.setattr(gamedig, "query", fake_query)
+    server = make_server(mode="gamedig", game="minecraft", host="dual.example.com", port=25565)
+    result = await monitor.probe(server, timeout=2)
+    assert result.state == monitor.STATE_ONLINE
+    assert captured["address"] == "203.0.113.8"
 
 
 async def test_gamedig_dns_failure_is_offline(monkeypatch) -> None:

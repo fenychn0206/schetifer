@@ -186,7 +186,9 @@ async def _resolve_gamedig_address(host: str, timeout: float) -> tuple[str | Non
         return None, "DNS 解析逾時"
     except OSError as exc:
         return None, f"DNS 解析失敗：{exc}"
-    for info in infos:
+    # Prefer IPv4: more game servers and Rust GameDig protocols support it.
+    preferred = [info for info in infos if info and info[0] == socket.AF_INET] or infos
+    for info in preferred:
         try:
             address = info[4][0]
         except (IndexError, TypeError):
