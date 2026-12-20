@@ -1,28 +1,28 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="Scheduled server restart notification">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+    <linearGradient id="blue" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#4aa7d8"/>
       <stop offset="1" stop-color="#2f86bd"/>
     </linearGradient>
   </defs>
-  <rect x="12" y="12" width="232" height="232" rx="56" fill="url(#bg)"/>
+  <rect x="12" y="12" width="232" height="232" rx="56" fill="#ffffff" stroke="#3c96ca" stroke-width="6"/>
   <!-- Server rack -->
-  <rect x="34" y="62" width="106" height="42" rx="14" fill="#ffffff" opacity="0.97"/>
-  <rect x="34" y="114" width="106" height="42" rx="14" fill="#ffffff" opacity="0.84"/>
-  <circle cx="53" cy="83" r="6" fill="#2f86bd"/>
-  <circle cx="53" cy="135" r="6" fill="#2f86bd"/>
-  <rect x="70" y="76" width="48" height="6" rx="3" fill="#2f86bd" opacity="0.28"/>
-  <rect x="70" y="88" width="32" height="6" rx="3" fill="#2f86bd" opacity="0.18"/>
-  <rect x="70" y="128" width="48" height="6" rx="3" fill="#2f86bd" opacity="0.24"/>
-  <rect x="70" y="140" width="32" height="6" rx="3" fill="#2f86bd" opacity="0.15"/>
+  <rect x="34" y="62" width="106" height="42" rx="14" fill="url(#blue)"/>
+  <rect x="34" y="114" width="106" height="42" rx="14" fill="url(#blue)" opacity="0.78"/>
+  <circle cx="53" cy="83" r="6" fill="#ffffff"/>
+  <circle cx="53" cy="135" r="6" fill="#ffffff"/>
+  <rect x="70" y="76" width="48" height="6" rx="3" fill="#ffffff" opacity="0.9"/>
+  <rect x="70" y="88" width="32" height="6" rx="3" fill="#ffffff" opacity="0.65"/>
+  <rect x="70" y="128" width="48" height="6" rx="3" fill="#ffffff" opacity="0.85"/>
+  <rect x="70" y="140" width="32" height="6" rx="3" fill="#ffffff" opacity="0.6"/>
   <!-- Clock / timer -->
-  <circle cx="178" cy="166" r="50" fill="#ffffff"/>
-  <line x1="178" y1="166" x2="178" y2="132" stroke="#2f86bd" stroke-width="9" stroke-linecap="round"/>
-  <line x1="178" y1="166" x2="200" y2="178" stroke="#2f86bd" stroke-width="9" stroke-linecap="round"/>
-  <circle cx="178" cy="166" r="7" fill="#2f86bd"/>
+  <circle cx="178" cy="166" r="50" fill="url(#blue)"/>
+  <line x1="178" y1="166" x2="178" y2="132" stroke="#ffffff" stroke-width="9" stroke-linecap="round"/>
+  <line x1="178" y1="166" x2="200" y2="178" stroke="#ffffff" stroke-width="9" stroke-linecap="round"/>
+  <circle cx="178" cy="166" r="7" fill="#ffffff"/>
   <!-- Notification bell -->
   <g transform="translate(165 28) scale(2.9)">
-    <path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5S10.5 3.17 10.5 4v.68C7.64 5.36 6 7.93 6 11v5l-2 2v1h16v-1l-2-2z" fill="#ffffff"/>
+    <path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5S10.5 3.17 10.5 4v.68C7.64 5.36 6 7.93 6 11v5l-2 2v1h16v-1l-2-2z" fill="url(#blue)"/>
   </g>
   <circle cx="222" cy="42" r="12" fill="#ffc107"/>
 </svg>
