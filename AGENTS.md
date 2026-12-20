@@ -22,7 +22,8 @@
 5. 完成一個可獨立驗證的小部分就 `git commit` 一次，訊息使用 Conventional Commits
    （`feat:`、`fix:`、`test:`、`docs:`、`chore:`、`refactor:`）。
 6. 提交前執行格式化與測試（見下方「開發指令」），不要提交未格式化或不通過測試的程式碼。
-7. UI 與預設文案使用繁體中文；程式碼註解可用繁體中文或英文。
+7. 預設文案（`metadata.yaml`、`config.schema.json`、通知模板、後端訊息、頁面靜態 fallback）
+   使用簡體中文；英文與繁體中文由 `.astrbot-plugin/i18n/` 提供。程式碼註解可用繁體中文或英文。
 
 ## 目錄結構
 
@@ -37,6 +38,7 @@
 ├─ config.schema.json         # AstrBot WebUI 插件配置表單
 ├─ logo.png                   # 插件市場／插件頁 Logo（256×256）
 ├─ main.py                    # AstrBot 插件入口（Star 子類別）
+├─ .astrbot-plugin/i18n/      # zh-CN.json / zh-TW.json / en-US.json（metadata、config、views）
 ├─ astrbot_plugin_schetifer/  # 可測試的核心邏輯（不依賴 AstrBot）
 │  ├─ __init__.py
 │  ├─ models.py               # 伺服器 / 計劃範圍資料模型與驗證
@@ -70,6 +72,10 @@
 - 資料目錄：`from astrbot.api.util import get_astrbot_plugin_data_path`
   （v4.30.0 之前是 `astrbot.core.utils.astrbot_path`，本插件不支援舊路徑）。
 - AstrBot 版本：`from astrbot.api.util import get_astrbot_version`。
+- 插件國際化：`.astrbot-plugin/i18n/<locale>.json`，結構為 `metadata`、`config`、`views`；
+  插件頁面用自己的 `t()` 讀取 `bridge.ready()` 提供的 `context.i18n`，並提供頁面內建語言選擇器
+  （簡體中文／繁體中文／English），因此即使 AstrBot WebUI 目前沒有繁體中文 locale，也能切換繁體中文。
+  AstrBot WebUI 切換語言時，頁面會跟隨新的 locale（並清除頁面內手動選擇）。
 
 ## 功能設計（目前版本）
 
@@ -80,6 +86,16 @@
 - **全域設定**（時區、探測逾時、連續失敗門檻、通知文案模板等）：插件配置表單。
 - **伺服器與計劃範圍**：插件頁面「伺服器與重啟計劃」管理，存於
   `data/plugin_data/astrbot_plugin_schetifer/servers.json`。
+
+### 語言與 UI
+
+- `metadata.yaml`、`config.schema.json` 的預設文案為簡體中文；`zh-TW`、`en-US` 由 i18n 覆蓋。
+- 頁面所有固定文案、按鈕、錯誤提示與狀態標籤都走 i18n；後端 Probe 錯誤以穩定 `error_code`
+  回傳，頁面再依目前語言顯示，避免英文介面出現中文錯誤訊息。後端仍保留簡體 `error` 文字供
+  通知模板與日誌使用。
+- 視覺風格參考 Material Design 與 AstrBot 官方 Vuetify UI：使用 AstrBot bridge 注入的顏色
+  token、20px 面板圓角、12px 控制項圓角、28px 對話框圓角、Material 風格的按鈕／輸入框／
+  switch／filter chip／inline SVG 圖示。
 
 ### 計劃範圍與頻率
 
@@ -134,8 +150,9 @@ node --check views/servers/app.js   # 前端語法檢查（需要 Node.js）
 ```
 
 - 目前測試涵蓋：資料模型／驗證、計劃時段（含跨午夜）、探測結果分類（TCP / ICMP /
-  GameDig 以 monkeypatch 模擬）、通知文案、狀態機、持久化，以及用 stub 取代 AstrBot
-  的 `main.py` 整合測試（含背景監控迴圈與 Web API）。
+  GameDig 以 monkeypatch 模擬）、通知文案、狀態機、持久化、i18n 檔案的 key／placeholder
+  一致性與頁面使用到的 i18n key，以及用 stub 取代 AstrBot 的 `main.py` 整合測試
+  （含背景監控迴圈與 Web API）。
 - 前端不依賴建置工具；修改 `views/servers/app.js` 後請至少執行 `node --check`。
 - 提交前請確認 `git status` 沒有意外修改 `README.md`。
 - 已用 AstrBot 4.30.5 的 `PluginManager` 實際載入與重載插件（設定表單預設值、Views 解析、
@@ -151,6 +168,8 @@ node --check views/servers/app.js   # 前端語法檢查（需要 Node.js）
 - 2026-12-20：完成核心監控／通知邏輯、AstrBot 入口與插件配置表單。
 - 2026-12-20：完成插件頁面「伺服器與重啟計劃」（每個伺服器一區、可新增多個範圍、
   Ping/GameDig 模式切換、測試探測與測試通知）。
-- 2026-12-20：補齊 pytest 測試（目前 82 個）；README.md 仍未修改。
+- 2026-12-20：補齊 pytest 測試；README.md 仍未修改。
 - 2026-12-20：修正 GameDig 主機名稱解析、GameDig 重試次數、系統時區空值與
   非整數連接埠驗證；插件頁面改為 sandbox-safe 確認視窗。
+- 2026-12-20：新增簡體中文（預設）／繁體中文／英文 i18n；頁面加入語言選擇器與完整翻譯。
+- 2026-12-20：後端探測錯誤加入 error_code 並在頁面本地化；UI 改為 Material Design／AstrBot 風格。
