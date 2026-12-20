@@ -175,8 +175,7 @@ class Range:
             raise ValidationError(f"不支援的頻率 {frequency!r}，可用值：{', '.join(FREQUENCIES)}")
         days = _normalize_days(data.get("days"))
         if frequency == FREQUENCY_WEEKLY and not days:
-            # "Every week" without a selected day is ambiguous; default to Monday.
-            days = [0]
+            raise ValidationError("每週模式至少需要選擇一個星期")
         return cls(
             id=range_id or new_id(),
             start=start,

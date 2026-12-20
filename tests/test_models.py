@@ -70,9 +70,9 @@ def test_weekly_range_uses_selected_days() -> None:
     assert current.is_active(at(23, 4, 10)) is True  # Wednesday
 
 
-def test_weekly_defaults_to_monday() -> None:
-    current = Range.from_dict({"frequency": FREQUENCY_WEEKLY})
-    assert current.days == [0]
+def test_weekly_requires_a_day() -> None:
+    with pytest.raises(ValidationError, match="至少需要選擇"):
+        Range.from_dict({"frequency": FREQUENCY_WEEKLY})
 
 
 def test_overnight_range_uses_start_weekday() -> None:
