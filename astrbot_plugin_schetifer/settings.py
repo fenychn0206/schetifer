@@ -1,4 +1,4 @@
-"""Parse the AstrBot plugin configuration into a typed settings object."""
+"""Parse persisted global settings into a typed settings object."""
 
 from __future__ import annotations
 
@@ -87,9 +87,18 @@ def resolve_timezone(name: str) -> tzinfo:
         return system_timezone()
 
 
+def is_valid_timezone(name: str) -> bool:
+    """Return whether ``name`` is a known IANA timezone name."""
+    try:
+        ZoneInfo(name)
+    except (ZoneInfoNotFoundError, ValueError, TypeError):
+        return False
+    return True
+
+
 @dataclass(slots=True)
 class Settings:
-    """Typed view of the plugin's WebUI configuration."""
+    """Typed view of the plugin's persisted global settings."""
 
     target_groups: list[str] = field(default_factory=list)
     timezone_name: str = DEFAULT_TIMEZONE
@@ -108,7 +117,7 @@ class Settings:
         timezone_name = raw_timezone.strip() if isinstance(raw_timezone, str) else DEFAULT_TIMEZONE
         if not timezone_name:
             timezone = system_timezone()
-            timezone_name = "系统时区"
+            timezone_name = ""
         else:
             timezone = resolve_timezone(timezone_name)
         return cls(
@@ -125,3 +134,16 @@ class Settings:
             down_message=_read_string(config, "down_message", DEFAULT_DOWN_MESSAGE),
             recovery_message=_read_string(config, "recovery_message", DEFAULT_RECOVERY_MESSAGE),
         )
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "target_groups": list(self.target_groups),
+            "timezone": self.timezone_name,
+            "probe_interval": self.probe_interval,
+            "probe_timeout": self.probe_timeout,
+            "failure_threshold": self.failure_threshold,
+            "notify_on_down": self.notify_on_down,
+            "notify_on_recovery": self.notify_on_recovery,
+            "down_message": self.down_message,
+            "recovery_message": self.recovery_message,
+        }

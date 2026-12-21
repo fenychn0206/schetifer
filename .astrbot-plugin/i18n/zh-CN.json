@@ -4,44 +4,6 @@
     "short_desc": "计划时段服务器重启／恢复通知",
     "desc": "在设定的计划时段内监控服务器，在开始重启及恢复上线时向指定会话发送可自定义内容的通知。支持 Ping 与 GameDig（游戏服务器）监控模式。"
   },
-  "config": {
-    "target_groups": {
-      "description": "通知目标会话",
-      "hint": "用下方选择器挑选要接收通知的群组或私聊会话。保存的是完整的 UMO；也可以在插件页的「广播目标会话」中勾选已知会话。若之后更改 AstrBot 的会话隔离（unique_session）设置，请重新选择。"
-    },
-    "timezone": {
-      "description": "时区",
-      "hint": "计划时间使用的 IANA 时区，例如 Asia/Shanghai、Asia/Hong_Kong、Asia/Taipei。留空会使用系统时区。"
-    },
-    "probe_interval": {
-      "description": "探测间隔（秒）",
-      "hint": "计划范围生效时，每隔多少秒探测一次服务器。"
-    },
-    "probe_timeout": {
-      "description": "单次探测超时（秒）",
-      "hint": "Ping／GameDig 单次查询最多等待多久。"
-    },
-    "failure_threshold": {
-      "description": "连续失败几次才判定离线",
-      "hint": "默认 1 次；设为 2 以上可降低网络瞬断造成的误报，但通知会延后。"
-    },
-    "notify_on_down": {
-      "description": "发送「开始重启」通知",
-      "hint": "计划范围内探测到服务器离线时发送通知。"
-    },
-    "notify_on_recovery": {
-      "description": "发送「恢复上线」通知",
-      "hint": "已发送过重启通知的服务器恢复上线时发送通知。"
-    },
-    "down_message": {
-      "description": "「开始重启」通知模板",
-      "hint": "可用占位符：{server} {time} {date} {clock} {range} {mode} {host} {port} {status} {players} {max_players} {map} {latency} {error}。也可以在插件页的「全局通知模板」中编辑。"
-    },
-    "recovery_message": {
-      "description": "「恢复上线」通知模板",
-      "hint": "可用占位符与上方相同；{status} 会显示玩家数、地图与延迟（若有）。也可以在插件页的「全局通知模板」中编辑。"
-    }
-  },
   "views": {
     "servers": {
       "title": "服务器重启通知配置",
@@ -71,29 +33,27 @@
       },
       "sections": {
         "global": "全局设置",
-        "globalHint": "目标会话与通知模板可在本页编辑；时区、探测间隔、失败门槛与通知开关仍在 AstrBot 插件配置中。",
+        "globalHint": "所有全局配置均可在此页编辑：目标会话、通知模板、时区、探测与通知开关。",
         "servers": "服务器",
         "serversHint": "每个服务器各为一个区块。可设置 Ping 或 GameDig 监控，并新增多个计划范围（每日起止时间 + 每天／每周／工作日／周末）。",
         "placeholders": "通知模板占位符",
         "placeholdersHint": "以下占位符可用于全局模板或个别服务器的自定义文案。未知的占位符会显示为空白。"
       },
       "settings": {
-        "loading": "正在加载全局设置…",
-        "groupsTitle": "通知目标会话",
-        "groupsNotSet": "尚未设置",
-        "groupsHint": "请在插件页的「广播目标会话」中选择要接收通知的会话。",
-        "timezoneTitle": "时区与探测",
-        "timezoneDetail": "探测间隔 {interval} 秒；单次超时 {timeout} 秒；失败门槛 {threshold} 次",
-        "notifyTitle": "通知开关",
-        "notifyDown": "开始重启：{state}",
-        "notifyRecovery": "恢复上线：{state}",
-        "stateOn": "开",
-        "stateOff": "关",
-        "templatesTitle": "通知模板",
-        "templatesValue": "全局模板（可被个别服务器覆盖）",
-        "templatesDetails": "查看当前模板",
-        "templateDown": "开始重启",
-        "templateRecovery": "恢复上线"
+        "generalTitle": "探测与通知",
+        "generalHint": "这些设置对所有服务器生效；修改后请点击页面顶部的「保存更改」。",
+        "timezoneLabel": "时区",
+        "timezoneHint": "计划时间使用的 IANA 时区，例如 Asia/Shanghai、Asia/Hong_Kong、Asia/Taipei。留空使用主机时区。",
+        "probeIntervalLabel": "探测间隔（秒）",
+        "probeIntervalHint": "计划范围生效时，每隔多少秒探测一次服务器。",
+        "probeTimeoutLabel": "单次探测超时（秒）",
+        "probeTimeoutHint": "Ping／GameDig 单次查询最多等待多久。",
+        "failureThresholdLabel": "连续失败几次才判定离线",
+        "failureThresholdHint": "默认 1 次；设为 2 以上可降低网络瞬断造成的误报，但通知会延后。",
+        "notifyOnDownLabel": "发送「开始重启」通知",
+        "notifyOnDownHint": "计划范围内探测到服务器离线时发送通知。",
+        "notifyOnRecoveryLabel": "发送「恢复上线」通知",
+        "notifyOnRecoveryHint": "已发送过重启通知的服务器恢复上线时发送通知。"
       },
       "server": {
         "indexLabel": "服务器 {index}",
@@ -190,7 +150,9 @@
         "portRequired": "第 {index} 个服务器：需要 1–65535 的端口",
         "gameRequired": "第 {index} 个服务器：GameDig 模式需要游戏类型",
         "rangeTimeRequired": "第 {index} 个服务器的范围 {range}：需要开始与结束时间",
-        "weeklyDayRequired": "第 {index} 个服务器的范围 {range}：每周模式至少需要选择一天"
+        "weeklyDayRequired": "第 {index} 个服务器的范围 {range}：每周模式至少需要选择一天",
+        "invalidTimezone": "时区无效，请使用 IANA 时区名称（例如 Asia/Shanghai）",
+        "invalidNumber": "「{field}」必须是 {min}–{max} 的整数"
       },
       "notices": {
         "saved": "设置已保存。",

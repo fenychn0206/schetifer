@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import importlib.util
+import json
 import logging
 import sys
 import types
@@ -102,7 +103,8 @@ def _install_astrbot_stubs(monkeypatch, tmp_path):
     star.Star = Star
     star.Context = object
     util = types.ModuleType("astrbot.api.util")
-    util.get_astrbot_plugin_data_path = lambda: str(tmp_path / "plugin_data")
+    util.get_astrbot_data_path = lambda: str(tmp_path / "data")
+    util.get_astrbot_plugin_data_path = lambda: str(tmp_path / "data" / "plugin_data")
     web = types.ModuleType("astrbot.api.web")
     web.request = request_obj
 
@@ -171,7 +173,7 @@ def plugin_env(tmp_path, monkeypatch):
         context=context,
         request=request_obj,
         config=config,
-        data_dir=tmp_path / "plugin_data" / "astrbot_plugin_schetifer",
+        data_dir=tmp_path / "data" / "plugin_data" / "astrbot_plugin_schetifer",
     )
 
 
@@ -222,6 +224,7 @@ def test_routes_registered(plugin_env) -> None:
 def test_server_store_uses_plugin_data_dir(plugin_env) -> None:
     assert plugin_env.plugin.server_store.path == plugin_env.data_dir / "servers.json"
     assert plugin_env.plugin.state_store.path == plugin_env.data_dir / "state.json"
+    assert plugin_env.plugin.settings_store.path == plugin_env.data_dir / "settings.json"
 
 
 @pytest.mark.asyncio
@@ -326,11 +329,17 @@ async def test_outage_state_is_persisted(plugin_env) -> None:
 
 
 @pytest.mark.asyncio
-async def test_save_global_templates_and_targets(plugin_env) -> None:
+async def test_save_global_settings(plugin_env) -> None:
     payload = {
         "servers": [server_payload()],
-        "target_umos": ["aiocqhttp:GroupMessage:999"],
-        "templates": {
+        "settings": {
+            "target_groups": ["aiocqhttp:GroupMessage:999"],
+            "timezone": "Asia/Tokyo",
+            "probe_interval": 15,
+            "probe_timeout": 8,
+            "failure_threshold": 2,
+            "notify_on_down": False,
+            "notify_on_recovery": False,
             "down_message": "自定义重启 {server}",
             "recovery_message": "自定义恢复 {server}",
         },
@@ -340,14 +349,26 @@ async def test_save_global_templates_and_targets(plugin_env) -> None:
     assert response["__json__"] is True
     plugin = plugin_env.plugin
     assert plugin.settings.target_groups == ["aiocqhttp:GroupMessage:999"]
+    assert plugin.settings.timezone_name == "Asia/Tokyo"
+    assert plugin.settings.probe_interval == 15
+    assert plugin.settings.probe_timeout == 8
+    assert plugin.settings.failure_threshold == 2
+    assert plugin.settings.notify_on_down is False
+    assert plugin.settings.notify_on_recovery is False
     assert plugin.settings.down_message == "自定义重启 {server}"
     assert plugin.settings.recovery_message == "自定义恢复 {server}"
-    assert plugin_env.config["target_groups"] == ["aiocqhttp:GroupMessage:999"]
-    assert plugin_env.config["down_message"] == "自定义重启 {server}"
-    assert plugin_env.config["recovery_message"] == "自定义恢复 {server}"
-    assert plugin_env.config.save_calls == 1
+    assert plugin.engine.settings is plugin.settings
+    stored = json.loads(plugin.settings_store.path.read_text(encoding="utf-8"))
+    assert stored["target_groups"] == ["aiocqhttp:GroupMessage:999"]
+    assert stored["timezone"] == "Asia/Tokyo"
+    assert stored["probe_interval"] == 15
+    assert stored["notify_on_down"] is False
+    assert plugin_env.config["target_groups"] == ["test:GroupMessage:123"]
+    assert plugin_env.config["down_message"] == ""
+    assert plugin_env.config.save_calls == 0
     snapshot = response["data"]["snapshot"]
     assert snapshot["settings"]["target_groups"] == ["aiocqhttp:GroupMessage:999"]
+    assert snapshot["settings"]["timezone"] == "Asia/Tokyo"
     assert snapshot["settings"]["down_message"] == "自定义重启 {server}"
 
 
@@ -355,7 +376,7 @@ async def test_save_global_templates_and_targets(plugin_env) -> None:
 async def test_save_global_settings_rejects_invalid_target(plugin_env) -> None:
     plugin_env.request.payload = {
         "servers": [server_payload()],
-        "target_umos": ["not-a-valid-umo"],
+        "settings": {"target_groups": ["not-a-valid-umo"]},
     }
     response = await plugin_env.plugin.api_save_servers()
     assert response["__error__"] is True
@@ -364,26 +385,35 @@ async def test_save_global_settings_rejects_invalid_target(plugin_env) -> None:
     assert plugin_env.plugin.settings.target_groups == ["test:GroupMessage:123"]
     assert plugin_env.config.save_calls == 0
     assert not plugin_env.plugin.server_store.path.exists()
+    stored = json.loads(plugin_env.plugin.settings_store.path.read_text(encoding="utf-8"))
+    assert stored["target_groups"] == ["test:GroupMessage:123"]
 
 
 @pytest.mark.asyncio
 async def test_blank_global_templates_fall_back_to_defaults(plugin_env) -> None:
     plugin = plugin_env.plugin
-    plugin.settings.down_message = "旧模板"
-    plugin.settings.recovery_message = "旧恢复"
-    plugin_env.config["down_message"] = "旧模板"
-    plugin_env.config["recovery_message"] = "旧恢复"
     plugin_env.request.payload = {
         "servers": [server_payload()],
-        "templates": {"down_message": "  ", "recovery_message": ""},
+        "settings": {
+            "down_message": "旧模板",
+            "recovery_message": "旧恢复",
+        },
+    }
+    await plugin.api_save_servers()
+    assert plugin.settings.down_message == "旧模板"
+    assert plugin.settings.recovery_message == "旧恢复"
+    plugin_env.request.payload = {
+        "servers": [server_payload()],
+        "settings": {"down_message": "  ", "recovery_message": ""},
     }
     response = await plugin.api_save_servers()
     assert response["__json__"] is True
     assert plugin.settings.down_message == DEFAULT_DOWN_MESSAGE
     assert plugin.settings.recovery_message == DEFAULT_RECOVERY_MESSAGE
-    assert plugin_env.config["down_message"] == DEFAULT_DOWN_MESSAGE
-    assert plugin_env.config["recovery_message"] == DEFAULT_RECOVERY_MESSAGE
-    assert plugin_env.config.save_calls == 1
+    stored = json.loads(plugin.settings_store.path.read_text(encoding="utf-8"))
+    assert stored["down_message"] == DEFAULT_DOWN_MESSAGE
+    assert stored["recovery_message"] == DEFAULT_RECOVERY_MESSAGE
+    assert plugin_env.config.save_calls == 0
 
 
 @pytest.mark.asyncio
@@ -400,3 +430,93 @@ async def test_sessions_endpoint_returns_adapter_sessions(plugin_env) -> None:
     ]
     assert data["platforms"] == ["qq_main"]
     assert data["target_umos"] == ["test:GroupMessage:123"]
+
+
+@pytest.mark.asyncio
+async def test_global_settings_survive_reload(plugin_env) -> None:
+    plugin_env.request.payload = {
+        "servers": [server_payload()],
+        "settings": {
+            "target_groups": ["aiocqhttp:GroupMessage:999"],
+            "timezone": "",
+            "probe_interval": 30,
+            "probe_timeout": 12,
+            "failure_threshold": 3,
+            "notify_on_down": False,
+            "notify_on_recovery": True,
+            "down_message": "离线 {server}",
+            "recovery_message": "恢复 {server}",
+        },
+    }
+    response = await plugin_env.plugin.api_save_servers()
+    assert response["__json__"] is True
+
+    reloaded = plugin_env.module.SchetiferPlugin(FakeContext(), FakeConfig())
+    assert reloaded.settings.target_groups == ["aiocqhttp:GroupMessage:999"]
+    assert reloaded.settings.timezone_name == ""
+    assert reloaded.settings.probe_interval == 30
+    assert reloaded.settings.probe_timeout == 12
+    assert reloaded.settings.failure_threshold == 3
+    assert reloaded.settings.notify_on_down is False
+    assert reloaded.settings.notify_on_recovery is True
+    assert reloaded.settings.down_message == "离线 {server}"
+    assert reloaded.settings.recovery_message == "恢复 {server}"
+    assert [server.id for server in reloaded.engine.servers] == ["srv1"]
+
+
+def test_legacy_astrbot_config_is_migrated(tmp_path, monkeypatch) -> None:
+    _install_astrbot_stubs(monkeypatch, tmp_path)
+    module = _load_main(monkeypatch)
+    config_dir = tmp_path / "data" / "config"
+    config_dir.mkdir(parents=True)
+    legacy_path = config_dir / "astrbot_plugin_schetifer_config.json"
+    legacy_path.write_text(
+        json.dumps(
+            {
+                "target_groups": ["legacy:GroupMessage:1"],
+                "timezone": "Asia/Tokyo",
+                "probe_interval": 20,
+                "probe_timeout": 9,
+                "failure_threshold": 4,
+                "notify_on_down": False,
+                "notify_on_recovery": False,
+                "down_message": "旧模板 {server}",
+                "recovery_message": "旧恢复 {server}",
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    plugin = module.SchetiferPlugin(FakeContext(), None)
+    assert plugin.settings.target_groups == ["legacy:GroupMessage:1"]
+    assert plugin.settings.timezone_name == "Asia/Tokyo"
+    assert plugin.settings.probe_interval == 20
+    assert plugin.settings.notify_on_down is False
+    stored_path = tmp_path / "data" / "plugin_data" / "astrbot_plugin_schetifer" / "settings.json"
+    assert stored_path.exists()
+    stored = json.loads(stored_path.read_text(encoding="utf-8"))
+    assert stored["target_groups"] == ["legacy:GroupMessage:1"]
+    assert stored["timezone"] == "Asia/Tokyo"
+
+
+def test_plugin_loads_without_astrbot_plugin_config(tmp_path, monkeypatch) -> None:
+    _install_astrbot_stubs(monkeypatch, tmp_path)
+    module = _load_main(monkeypatch)
+    plugin = module.SchetiferPlugin(FakeContext())
+    assert plugin.settings.target_groups == []
+    assert plugin.settings.timezone_name == "Asia/Shanghai"
+    assert plugin.settings_store.path.exists()
+
+
+@pytest.mark.asyncio
+async def test_save_global_settings_rejects_invalid_timezone(plugin_env) -> None:
+    plugin_env.request.payload = {
+        "servers": [server_payload()],
+        "settings": {"timezone": "Not/AZone"},
+    }
+    response = await plugin_env.plugin.api_save_servers()
+    assert response["__error__"] is True
+    assert response["status_code"] == 400
+    assert "时区" in response["message"]
+    assert plugin_env.plugin.settings.timezone_name == "Asia/Shanghai"
+    assert not plugin_env.plugin.server_store.path.exists()

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from astrbot_plugin_schetifer.models import DEFAULT_DOWN_MESSAGE, DEFAULT_RECOVERY_MESSAGE
-from astrbot_plugin_schetifer.settings import Settings
+from astrbot_plugin_schetifer.settings import Settings, is_valid_timezone
 
 
 def test_defaults() -> None:
@@ -49,13 +49,48 @@ def test_invalid_timezone_falls_back_to_system() -> None:
 
 def test_empty_timezone_uses_system_timezone() -> None:
     settings = Settings.from_config({"timezone": "   "})
-    assert settings.timezone_name == "系统时区"
+    assert settings.timezone_name == ""
     assert settings.timezone is not None
 
 
 def test_missing_timezone_uses_default() -> None:
     settings = Settings.from_config({})
     assert settings.timezone_name == "Asia/Shanghai"
+
+
+def test_to_dict_round_trip() -> None:
+    settings = Settings.from_config(
+        {
+            "target_groups": ["a", "b"],
+            "timezone": "Asia/Hong_Kong",
+            "probe_interval": 20,
+            "probe_timeout": 9,
+            "failure_threshold": 3,
+            "notify_on_down": False,
+            "notify_on_recovery": False,
+            "down_message": "离线 {server}",
+            "recovery_message": "恢复 {server}",
+        }
+    )
+    raw = settings.to_dict()
+    assert raw == {
+        "target_groups": ["a", "b"],
+        "timezone": "Asia/Hong_Kong",
+        "probe_interval": 20,
+        "probe_timeout": 9,
+        "failure_threshold": 3,
+        "notify_on_down": False,
+        "notify_on_recovery": False,
+        "down_message": "离线 {server}",
+        "recovery_message": "恢复 {server}",
+    }
+    assert Settings.from_config(raw).to_dict() == raw
+
+
+def test_timezone_validation() -> None:
+    assert is_valid_timezone("Asia/Hong_Kong")
+    assert not is_valid_timezone("Not/AZone")
+    assert not is_valid_timezone("")
 
 
 def test_non_integer_port_is_rejected() -> None:

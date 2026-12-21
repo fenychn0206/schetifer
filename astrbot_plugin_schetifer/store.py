@@ -87,6 +87,38 @@ class ServerStore:
         return self.path.exists()
 
 
+class SettingsStore:
+    """Load and save the plugin page's global settings."""
+
+    def __init__(self, path: Path) -> None:
+        self.path = Path(path)
+
+    def load(self) -> dict[str, Any] | None:
+        try:
+            raw = _read_json(self.path)
+        except (OSError, json.JSONDecodeError) as exc:
+            logger.error("读取全局设置失败：%s", exc)
+            if self.path.exists():
+                _quarantine(self.path, "无法解析")
+            return None
+        if raw is None:
+            return None
+        if not isinstance(raw, dict):
+            logger.error("全局设置格式错误，已忽略")
+            if self.path.exists():
+                _quarantine(self.path, "格式错误")
+            return None
+        return raw
+
+    def save(self, settings: dict[str, Any]) -> None:
+        if not isinstance(settings, dict):
+            raise ValueError("全局设置必须是对象")
+        _atomic_write_json(self.path, settings)
+
+    def exists(self) -> bool:
+        return self.path.exists()
+
+
 @dataclass(slots=True)
 class ServerState:
     """Runtime state for one server, persisted across plugin reloads."""

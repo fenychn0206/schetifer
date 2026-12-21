@@ -1,34 +1,11 @@
 from __future__ import annotations
 
-import json
 import re
 from pathlib import Path
 
 from astrbot_plugin_schetifer import __version__
-from astrbot_plugin_schetifer.models import DEFAULT_DOWN_MESSAGE, DEFAULT_RECOVERY_MESSAGE
 
 ROOT = Path(__file__).resolve().parents[1]
-
-
-def test_config_schema_has_expected_fields() -> None:
-    schema = json.loads((ROOT / "config.schema.json").read_text(encoding="utf-8"))
-    for key in (
-        "target_groups",
-        "timezone",
-        "probe_interval",
-        "probe_timeout",
-        "failure_threshold",
-        "notify_on_down",
-        "notify_on_recovery",
-        "down_message",
-        "recovery_message",
-    ):
-        assert key in schema
-    assert schema["target_groups"]["type"] == "list"
-    assert schema["target_groups"]["_special"] == "umo"
-    assert schema["target_groups"]["default"] == []
-    assert schema["down_message"]["default"] == DEFAULT_DOWN_MESSAGE
-    assert schema["recovery_message"]["default"] == DEFAULT_RECOVERY_MESSAGE
 
 
 def test_metadata_declares_name_and_view() -> None:
@@ -58,6 +35,12 @@ def test_view_files_exist() -> None:
     assert 'id="confirm-dialog"' in index
     assert 'id="confirm-overlay"' in index
     for element_id in (
+        "setting-timezone",
+        "setting-probe-interval",
+        "setting-probe-timeout",
+        "setting-failure-threshold",
+        "setting-notify-down",
+        "setting-notify-recovery",
         "target-count",
         "session-search",
         "session-platform",
@@ -77,6 +60,13 @@ def test_view_files_exist() -> None:
     assert (ROOT / "logo.png").is_file()
 
 
+def test_global_settings_are_not_configured_in_astrbot_plugin_config() -> None:
+    assert not (ROOT / "config.schema.json").exists()
+    js = (ROOT / "views" / "servers" / "app.js").read_text(encoding="utf-8")
+    assert "settings: {" in js
+    assert "setting-timezone" in js
+
+
 def test_requirements_declare_monitor_dependencies() -> None:
     requirements = (ROOT / "requirements.txt").read_text(encoding="utf-8")
     assert "gamedig" in requirements
@@ -87,7 +77,7 @@ def test_view_exposes_target_session_and_template_editing() -> None:
     js = (ROOT / "views" / "servers" / "app.js").read_text(encoding="utf-8")
     for needle in (
         "sessions/refresh",
-        "target_umos",
+        "target_groups",
         "allTargetSessions",
         "filteredTargetSessions",
         "renderTargetSessions",

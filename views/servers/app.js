@@ -8,6 +8,34 @@ const MODE_VALUES = ["ping", "gamedig"];
 const PING_PROTOCOL_VALUES = ["icmp", "tcp"];
 const MAX_SESSION_ROWS = 200;
 const SVG_NS = "http://www.w3.org/2000/svg";
+const DEFAULT_SETTINGS = {
+  timezone: "Asia/Shanghai",
+  probe_interval: 10,
+  probe_timeout: 5,
+  failure_threshold: 1,
+  notify_on_down: true,
+  notify_on_recovery: true,
+};
+const NUMERIC_SETTING_FIELDS = [
+  {
+    key: "probe_interval",
+    min: 1,
+    max: 300,
+    labelKey: "views.servers.settings.probeIntervalLabel",
+  },
+  {
+    key: "probe_timeout",
+    min: 1,
+    max: 30,
+    labelKey: "views.servers.settings.probeTimeoutLabel",
+  },
+  {
+    key: "failure_threshold",
+    min: 1,
+    max: 10,
+    labelKey: "views.servers.settings.failureThresholdLabel",
+  },
+];
 
 const FALLBACK_PLACEHOLDERS = [
   "server",
@@ -342,7 +370,12 @@ function cacheElements() {
     reloadButton: document.getElementById("reload-button"),
     saveButton: document.getElementById("save-button"),
     notice: document.getElementById("notice"),
-    settingsSummary: document.getElementById("settings-summary"),
+    settingTimezone: document.getElementById("setting-timezone"),
+    settingProbeInterval: document.getElementById("setting-probe-interval"),
+    settingProbeTimeout: document.getElementById("setting-probe-timeout"),
+    settingFailureThreshold: document.getElementById("setting-failure-threshold"),
+    settingNotifyDown: document.getElementById("setting-notify-down"),
+    settingNotifyRecovery: document.getElementById("setting-notify-recovery"),
     targetCount: document.getElementById("target-count"),
     sessionSearch: document.getElementById("session-search"),
     sessionPlatform: document.getElementById("session-platform"),
@@ -539,24 +572,51 @@ function serializeServer(server) {
   };
 }
 
+function normalizeSettings(raw) {
+  const source = raw && typeof raw === "object" ? raw : {};
+  return {
+    timezone: typeof source.timezone === "string" ? source.timezone : DEFAULT_SETTINGS.timezone,
+    probe_interval:
+      source.probe_interval === undefined || source.probe_interval === null
+        ? DEFAULT_SETTINGS.probe_interval
+        : source.probe_interval,
+    probe_timeout:
+      source.probe_timeout === undefined || source.probe_timeout === null
+        ? DEFAULT_SETTINGS.probe_timeout
+        : source.probe_timeout,
+    failure_threshold:
+      source.failure_threshold === undefined || source.failure_threshold === null
+        ? DEFAULT_SETTINGS.failure_threshold
+        : source.failure_threshold,
+    notify_on_down:
+      source.notify_on_down === undefined
+        ? DEFAULT_SETTINGS.notify_on_down
+        : Boolean(source.notify_on_down),
+    notify_on_recovery:
+      source.notify_on_recovery === undefined
+        ? DEFAULT_SETTINGS.notify_on_recovery
+        : Boolean(source.notify_on_recovery),
+  };
+}
+
 function applySnapshot(snapshot) {
   const data = snapshot && typeof snapshot === "object" ? snapshot : {};
   state.servers = Array.isArray(data.servers) ? data.servers.map(normalizeServer) : [];
   state.statuses = data.states && typeof data.states === "object" ? data.states : {};
-  state.settings = data.settings && typeof data.settings === "object" ? data.settings : {};
+  const rawSettings =
+    data.settings && typeof data.settings === "object" ? data.settings : {};
+  state.settings = normalizeSettings(rawSettings);
   state.meta = data.meta && typeof data.meta === "object" ? data.meta : {};
   state.targets = new Set(
-    Array.isArray(state.settings.target_groups)
-      ? state.settings.target_groups.map((umo) => String(umo || "")).filter(Boolean)
+    Array.isArray(rawSettings.target_groups)
+      ? rawSettings.target_groups.map((umo) => String(umo || "")).filter(Boolean)
       : [],
   );
   state.templates = {
     down_message:
-      typeof state.settings.down_message === "string" ? state.settings.down_message : "",
+      typeof rawSettings.down_message === "string" ? rawSettings.down_message : "",
     recovery_message:
-      typeof state.settings.recovery_message === "string"
-        ? state.settings.recovery_message
-        : "",
+      typeof rawSettings.recovery_message === "string" ? rawSettings.recovery_message : "",
   };
   state.savedIds = new Set(state.servers.map((server) => server.id));
   state.loading = false;
@@ -767,49 +827,31 @@ function probeStatusText(result) {
 /* Rendering                                                           */
 /* ------------------------------------------------------------------ */
 
-function summaryCard(title, value, detail) {
-  return el(
-    "div",
-    { class: "summary-card" },
-    el("div", { class: "summary-title", text: title }),
-    el("div", { class: "summary-value", text: value }),
-    detail ? el("div", { class: "summary-detail", text: detail }) : null,
-  );
-}
-
-function renderSettingsSummary() {
-  const container = els.settingsSummary;
-  if (!container) return;
-  container.replaceChildren();
-  if (state.loading) {
-    container.appendChild(
-      el("div", { class: "empty-inline", text: t("views.servers.settings.loading") }),
-    );
-    return;
+function renderGlobalSettings() {
+  const settings = { ...DEFAULT_SETTINGS, ...(state.settings || {}) };
+  const disabled = state.loading;
+  if (els.settingTimezone) {
+    els.settingTimezone.value = settings.timezone ?? "";
+    els.settingTimezone.disabled = disabled;
   }
-  const settings = state.settings || {};
-  const stateOn = t("views.servers.settings.stateOn");
-  const stateOff = t("views.servers.settings.stateOff");
-  container.append(
-    summaryCard(
-      t("views.servers.settings.timezoneTitle"),
-      settings.timezone || "—",
-      t("views.servers.settings.timezoneDetail", {
-        interval: settings.probe_interval ?? "—",
-        timeout: settings.probe_timeout ?? "—",
-        threshold: settings.failure_threshold ?? "—",
-      }),
-    ),
-    summaryCard(
-      t("views.servers.settings.notifyTitle"),
-      t("views.servers.settings.notifyDown", {
-        state: settings.notify_on_down ? stateOn : stateOff,
-      }),
-      t("views.servers.settings.notifyRecovery", {
-        state: settings.notify_on_recovery ? stateOn : stateOff,
-      }),
-    ),
-  );
+  const numericInputs = [
+    [els.settingProbeInterval, "probe_interval"],
+    [els.settingProbeTimeout, "probe_timeout"],
+    [els.settingFailureThreshold, "failure_threshold"],
+  ];
+  for (const [input, key] of numericInputs) {
+    if (!input) continue;
+    input.value = settings[key] ?? "";
+    input.disabled = disabled;
+  }
+  if (els.settingNotifyDown) {
+    els.settingNotifyDown.checked = Boolean(settings.notify_on_down);
+    els.settingNotifyDown.disabled = disabled;
+  }
+  if (els.settingNotifyRecovery) {
+    els.settingNotifyRecovery.checked = Boolean(settings.notify_on_recovery);
+    els.settingNotifyRecovery.disabled = disabled;
+  }
 }
 
 function renderPlaceholders() {
@@ -1381,7 +1423,7 @@ async function testNotification(server, card, kind) {
     setCardTestResult(card, t("views.servers.tests.saveFirst"), "warning");
     return;
   }
-  if (!Array.isArray(state.settings.target_groups) || state.settings.target_groups.length === 0) {
+  if (state.targets.size === 0) {
     setCardTestResult(card, t("views.servers.tests.noGroups"), "warning");
     return;
   }
@@ -1588,12 +1630,12 @@ function createServerCard(server, index) {
   });
   const downTextArea = el("textarea", {
     class: "input",
-    placeholder: state.settings.down_message || "",
+    placeholder: state.templates.down_message || "",
     value: server.down_message || "",
   });
   const recoveryTextArea = el("textarea", {
     class: "input",
-    placeholder: state.settings.recovery_message || "",
+    placeholder: state.templates.recovery_message || "",
     value: server.recovery_message || "",
   });
   const customDetails = el(
@@ -1732,13 +1774,36 @@ function renderServers() {
 function renderAll() {
   renderStaticI18n();
   renderLanguageSelector();
-  renderSettingsSummary();
+  renderGlobalSettings();
   renderTargetSessions();
   renderTemplates();
   renderPlaceholders();
   renderGamedigDatalist();
   renderServers();
   updateSaveButton();
+}
+
+function validateGlobalSettings(errors) {
+  const timezone = String(state.settings.timezone || "").trim();
+  if (timezone) {
+    try {
+      new Intl.DateTimeFormat("en-US", { timeZone: timezone }).format(new Date());
+    } catch (error) {
+      errors.push(t("views.servers.errors.invalidTimezone"));
+    }
+  }
+  for (const field of NUMERIC_SETTING_FIELDS) {
+    const value = Number(state.settings[field.key]);
+    if (!Number.isInteger(value) || value < field.min || value > field.max) {
+      errors.push(
+        t("views.servers.errors.invalidNumber", {
+          field: t(field.labelKey),
+          min: field.min,
+          max: field.max,
+        }),
+      );
+    }
+  }
 }
 
 function validateBeforeSave() {
@@ -1786,6 +1851,7 @@ function validateBeforeSave() {
       }
     });
   });
+  validateGlobalSettings(errors);
   if (errors.length) {
     showNotice(errors.join("\n"), "error", false);
     return false;
@@ -1801,8 +1867,14 @@ async function saveServers() {
   try {
     const result = await bridge.apiPost("servers", {
       servers: state.servers.map(serializeServer),
-      target_umos: [...state.targets],
-      templates: {
+      settings: {
+        target_groups: [...state.targets],
+        timezone: String(state.settings.timezone || "").trim(),
+        probe_interval: Number(state.settings.probe_interval),
+        probe_timeout: Number(state.settings.probe_timeout),
+        failure_threshold: Number(state.settings.failure_threshold),
+        notify_on_down: Boolean(state.settings.notify_on_down),
+        notify_on_recovery: Boolean(state.settings.notify_on_recovery),
         down_message: state.templates.down_message || "",
         recovery_message: state.templates.recovery_message || "",
       },
@@ -1950,6 +2022,28 @@ function bindStaticHandlers() {
       markDirty();
     });
   }
+
+  const bindInputSetting = (element, key) => {
+    if (!element) return;
+    element.addEventListener("input", () => {
+      state.settings[key] = element.value;
+      markDirty();
+    });
+  };
+  bindInputSetting(els.settingTimezone, "timezone");
+  bindInputSetting(els.settingProbeInterval, "probe_interval");
+  bindInputSetting(els.settingProbeTimeout, "probe_timeout");
+  bindInputSetting(els.settingFailureThreshold, "failure_threshold");
+
+  const bindCheckboxSetting = (element, key) => {
+    if (!element) return;
+    element.addEventListener("change", () => {
+      state.settings[key] = element.checked;
+      markDirty();
+    });
+  };
+  bindCheckboxSetting(els.settingNotifyDown, "notify_on_down");
+  bindCheckboxSetting(els.settingNotifyRecovery, "notify_on_recovery");
 
   window.addEventListener("beforeunload", (event) => {
     if (!state.dirty) return;

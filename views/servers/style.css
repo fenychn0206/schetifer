@@ -797,6 +797,10 @@ select.input {
   max-width: 760px;
 }
 
+.global-config-card .switch-label {
+  white-space: normal;
+}
+
 /* Target-session picker. */
 .target-toolbar {
   display: flex;

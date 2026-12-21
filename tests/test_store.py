@@ -5,7 +5,12 @@ import json
 import pytest
 
 from astrbot_plugin_schetifer.models import Server
-from astrbot_plugin_schetifer.store import ServerState, ServerStore, StateStore
+from astrbot_plugin_schetifer.store import (
+    ServerState,
+    ServerStore,
+    SettingsStore,
+    StateStore,
+)
 
 
 def make_server(**overrides) -> Server:
@@ -99,3 +104,33 @@ def test_state_store_quarantines_corrupt_file(tmp_path) -> None:
     path.write_text("null null", encoding="utf-8")
     assert StateStore(path).load() == {}
     assert list(tmp_path.glob("state.json.corrupt-*"))
+
+
+def test_settings_store_round_trip(tmp_path) -> None:
+    store = SettingsStore(tmp_path / "settings.json")
+    assert store.load() is None
+    payload = {
+        "target_groups": ["a:GroupMessage:1"],
+        "timezone": "Asia/Hong_Kong",
+        "probe_interval": 20,
+        "probe_timeout": 9,
+        "failure_threshold": 3,
+        "notify_on_down": False,
+        "notify_on_recovery": True,
+        "down_message": "离线 {server}",
+        "recovery_message": "恢复 {server}",
+    }
+    store.save(payload)
+    assert store.load() == payload
+
+
+def test_settings_store_quarantines_corrupt_file(tmp_path) -> None:
+    path = tmp_path / "settings.json"
+    path.write_text("{not json", encoding="utf-8")
+    assert SettingsStore(path).load() is None
+    assert not path.exists()
+    assert list(tmp_path.glob("settings.json.corrupt-*"))
+
+    path.write_text(json.dumps(["nope"]), encoding="utf-8")
+    assert SettingsStore(path).load() is None
+    assert list(tmp_path.glob("settings.json.corrupt-*"))

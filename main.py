@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import json
 import time
 from datetime import datetime
 from pathlib import Path
@@ -12,7 +13,7 @@ from typing import Any
 from astrbot.api import AstrBotConfig, logger
 from astrbot.api.event import MessageChain
 from astrbot.api.star import Context, Star
-from astrbot.api.util import get_astrbot_plugin_data_path
+from astrbot.api.util import get_astrbot_data_path, get_astrbot_plugin_data_path
 from astrbot.api.web import error_response, json_response, request
 
 from .astrbot_plugin_schetifer.engine import (
@@ -53,11 +54,27 @@ from .astrbot_plugin_schetifer.schedule import (
     next_window_start,
 )
 from .astrbot_plugin_schetifer.session_directory import SessionDirectory, parse_umo_list
-from .astrbot_plugin_schetifer.settings import Settings
-from .astrbot_plugin_schetifer.store import ServerState, ServerStore, StateStore
+from .astrbot_plugin_schetifer.settings import Settings, is_valid_timezone
+from .astrbot_plugin_schetifer.store import (
+    ServerState,
+    ServerStore,
+    SettingsStore,
+    StateStore,
+)
 
 PLUGIN_NAME = "astrbot_plugin_schetifer"
 TICK_SECONDS = 1.0
+SETTINGS_KEYS = (
+    "target_groups",
+    "timezone",
+    "probe_interval",
+    "probe_timeout",
+    "failure_threshold",
+    "notify_on_down",
+    "notify_on_recovery",
+    "down_message",
+    "recovery_message",
+)
 GAMEDIG_SUGGESTIONS: tuple[dict[str, str], ...] = (
     {"value": "minecraft", "label": "Minecraft (Java)"},
     {"value": "minecraftbedrock", "label": "Minecraft (Bedrock)"},
@@ -85,8 +102,9 @@ class SchetiferPlugin(Star):
         data_dir = Path(get_astrbot_plugin_data_path()) / PLUGIN_NAME
         self.server_store = ServerStore(data_dir / "servers.json")
         self.state_store = StateStore(data_dir / "state.json")
+        self.settings_store = SettingsStore(data_dir / "settings.json")
 
-        self.settings = Settings.from_config(self.config)
+        self.settings = self._load_settings()
         servers = self.server_store.load()
         states = self.state_store.load()
         self.engine = MonitorEngine(self.settings, servers, states)
@@ -97,6 +115,50 @@ class SchetiferPlugin(Star):
         self._probe_tasks: dict[str, asyncio.Task[None]] = {}
         self._tick_seconds = TICK_SECONDS
         self._register_web_apis()
+
+    def _load_settings(self) -> Settings:
+        stored = self.settings_store.load()
+        if stored is not None:
+            return Settings.from_config(stored)
+        migrated = Settings.from_config(self._legacy_settings())
+        try:
+            self.settings_store.save(migrated.to_dict())
+        except Exception:
+            logger.exception("schetifer 迁移全局设置失败，本次将使用内存中的设置")
+        return migrated
+
+    @staticmethod
+    def _legacy_config_paths() -> list[Path]:
+        config_dir = Path(get_astrbot_data_path()) / "config"
+        names = [PLUGIN_NAME]
+        folder_name = Path(__file__).resolve().parent.name
+        if folder_name not in names:
+            names.append(folder_name)
+        return [config_dir / f"{name}_config.json" for name in names]
+
+    def _legacy_settings(self) -> dict[str, Any]:
+        """Read old AstrBot plugin config values when settings.json is absent."""
+        data: dict[str, Any] = {}
+        for path in self._legacy_config_paths():
+            try:
+                if not path.is_file():
+                    continue
+                raw = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                logger.exception("schetifer 读取旧版插件配置失败：%s", path)
+                continue
+            if isinstance(raw, dict):
+                data = {key: raw[key] for key in SETTINGS_KEYS if key in raw}
+                break
+
+        config = self.config
+        try:
+            for key in SETTINGS_KEYS:
+                if key in config:
+                    data[key] = config.get(key)
+        except Exception:
+            logger.exception("schetifer 读取旧版插件配置对象失败")
+        return data
 
     # ------------------------------------------------------------------
     # Lifecycle
@@ -253,7 +315,7 @@ class SchetiferPlugin(Star):
             f"/{PLUGIN_NAME}/servers",
             self.api_save_servers,
             ["POST"],
-            "保存服务器、计划范围、目标会话与全局模板",
+            "保存服务器、计划范围与全局设置",
         )
         self.context.register_web_api(
             f"/{PLUGIN_NAME}/sessions",
@@ -279,24 +341,6 @@ class SchetiferPlugin(Star):
             ["POST"],
             "发送测试通知到已设置的目标会话",
         )
-
-    def _refresh_runtime_settings(self) -> None:
-        """Apply config edits made from the plugin page to the live settings."""
-        refreshed = Settings.from_config(self.config)
-        for field_name in (
-            "target_groups",
-            "timezone_name",
-            "timezone",
-            "probe_interval",
-            "probe_timeout",
-            "failure_threshold",
-            "notify_on_down",
-            "notify_on_recovery",
-            "down_message",
-            "recovery_message",
-        ):
-            setattr(self.settings, field_name, getattr(refreshed, field_name))
-        self.engine.settings = self.settings
 
     def _session_payload(self, sessions) -> dict[str, Any]:
         return {
@@ -360,7 +404,7 @@ class SchetiferPlugin(Star):
         return json_response(self._build_snapshot())
 
     async def api_save_servers(self):
-        """Save servers together with page-managed targets and global templates."""
+        """Save servers together with the plugin page's global settings."""
         try:
             payload = await request.json(default={})
             if not isinstance(payload, dict):
@@ -369,40 +413,33 @@ class SchetiferPlugin(Star):
             if errors:
                 return error_response("；".join(errors), status_code=400)
 
-            target_values: list[str] | None = None
-            if "target_umos" in payload:
-                raw_targets = payload.get("target_umos")
-                if not isinstance(raw_targets, list):
-                    return error_response("target_umos 必须是数组", status_code=400)
-                try:
-                    target_values = parse_umo_list(raw_targets, "target_groups")
-                except ValueError as exc:
-                    return error_response(str(exc), status_code=400)
-
-            down_value: str | None = None
-            recovery_value: str | None = None
-            templates = payload.get("templates")
-            if templates is not None:
-                if not isinstance(templates, dict):
-                    return error_response("templates 必须是对象", status_code=400)
-                if "down_message" in templates:
-                    raw_down = templates.get("down_message")
-                    if not isinstance(raw_down, str):
-                        return error_response("down_message 必须是字符串", status_code=400)
-                    down_value = raw_down.strip() or DEFAULT_DOWN_MESSAGE
-                if "recovery_message" in templates:
-                    raw_recovery = templates.get("recovery_message")
-                    if not isinstance(raw_recovery, str):
-                        return error_response("recovery_message 必须是字符串", status_code=400)
-                    recovery_value = raw_recovery.strip() or DEFAULT_RECOVERY_MESSAGE
-
-            config_changes: dict[str, Any] = {}
-            if target_values is not None and target_values != self.settings.target_groups:
-                config_changes["target_groups"] = target_values
-            if down_value is not None and down_value != self.settings.down_message:
-                config_changes["down_message"] = down_value
-            if recovery_value is not None and recovery_value != self.settings.recovery_message:
-                config_changes["recovery_message"] = recovery_value
+            new_settings: Settings | None = None
+            raw_settings = payload.get("settings")
+            if raw_settings is not None:
+                if not isinstance(raw_settings, dict):
+                    return error_response("settings 必须是对象", status_code=400)
+                candidate = self.settings.to_dict()
+                if "target_groups" in raw_settings:
+                    raw_targets = raw_settings.get("target_groups")
+                    if not isinstance(raw_targets, list):
+                        return error_response("target_groups 必须是数组", status_code=400)
+                    try:
+                        candidate["target_groups"] = parse_umo_list(raw_targets, "target_groups")
+                    except ValueError as exc:
+                        return error_response(str(exc), status_code=400)
+                for key in SETTINGS_KEYS:
+                    if key != "target_groups" and key in raw_settings:
+                        candidate[key] = raw_settings[key]
+                raw_timezone = candidate.get("timezone")
+                if (
+                    isinstance(raw_timezone, str)
+                    and raw_timezone.strip()
+                    and not is_valid_timezone(raw_timezone.strip())
+                ):
+                    return error_response(
+                        f"无效的时区设置：{raw_timezone.strip()}", status_code=400
+                    )
+                new_settings = Settings.from_config(candidate)
 
             try:
                 self.server_store.save(servers)
@@ -410,23 +447,14 @@ class SchetiferPlugin(Star):
                 logger.exception("schetifer 保存服务器设置失败")
                 return error_response(f"保存服务器设置失败：{exc}", status_code=500)
 
-            if config_changes:
-                previous = {key: self.config.get(key) for key in config_changes}
+            if new_settings is not None:
                 try:
-                    for key, value in config_changes.items():
-                        self.config[key] = value
-                    save_config = getattr(self.config, "save_config", None)
-                    if callable(save_config):
-                        save_config()
+                    self.settings_store.save(new_settings.to_dict())
                 except Exception as exc:
-                    for key, value in previous.items():
-                        if value is None:
-                            self.config.pop(key, None)
-                        else:
-                            self.config[key] = value
                     logger.exception("schetifer 保存全局设置失败")
                     return error_response(f"保存全局设置失败：{exc}", status_code=500)
-                self._refresh_runtime_settings()
+                self.settings = new_settings
+                self.engine.settings = self.settings
 
             async with self._state_lock:
                 self.engine.set_servers(servers)
@@ -497,7 +525,7 @@ class SchetiferPlugin(Star):
                 return error_response("请求内容必须是 JSON 对象", status_code=400)
             if not self.settings.target_groups:
                 return error_response(
-                    "尚未选择通知目标会话，请先在插件页的「广播目标会话」中勾选，或在插件配置中设置。",
+                    "尚未选择通知目标会话，请先在插件页的「广播目标会话」中勾选。",
                     status_code=400,
                 )
             server_id = payload.get("server_id")

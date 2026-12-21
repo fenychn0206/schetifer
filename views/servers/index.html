@@ -55,12 +55,133 @@
         <div class="panel-head">
           <h2 data-i18n="views.servers.sections.global">全局设置</h2>
           <span class="muted" data-i18n="views.servers.sections.globalHint"
-            >目标会话与通知模板可在本页编辑；时区、探测间隔、失败门槛与通知开关仍在
-            AstrBot 插件配置中。</span
+            >所有全局配置均可在此页编辑：目标会话、通知模板、时区、探测与通知开关。</span
           >
         </div>
         <div class="settings-stack">
-          <div id="settings-summary" class="summary-grid"></div>
+          <div class="settings-card global-config-card">
+            <div class="settings-card-head">
+              <div>
+                <h3 data-i18n="views.servers.settings.generalTitle">探测与通知</h3>
+                <p class="field-hint" data-i18n="views.servers.settings.generalHint">
+                  这些设置对所有服务器生效；修改后请点击页面顶部的「保存更改」。
+                </p>
+              </div>
+            </div>
+            <div class="form-grid">
+              <div class="field wide">
+                <label
+                  class="field-label"
+                  for="setting-timezone"
+                  data-i18n="views.servers.settings.timezoneLabel"
+                  >时区</label
+                >
+                <input
+                  id="setting-timezone"
+                  class="input"
+                  type="text"
+                  autocomplete="off"
+                  spellcheck="false"
+                  placeholder="Asia/Shanghai"
+                />
+                <span class="field-hint" data-i18n="views.servers.settings.timezoneHint"
+                  >计划时间使用的 IANA 时区，例如 Asia/Shanghai、Asia/Hong_Kong、Asia/Taipei。留空使用主机时区。</span
+                >
+              </div>
+              <div class="field">
+                <label
+                  class="field-label"
+                  for="setting-probe-interval"
+                  data-i18n="views.servers.settings.probeIntervalLabel"
+                  >探测间隔（秒）</label
+                >
+                <input
+                  id="setting-probe-interval"
+                  class="input"
+                  type="number"
+                  min="1"
+                  max="300"
+                  step="1"
+                  inputmode="numeric"
+                />
+                <span class="field-hint" data-i18n="views.servers.settings.probeIntervalHint"
+                  >计划范围生效时，每隔多少秒探测一次服务器。</span
+                >
+              </div>
+              <div class="field">
+                <label
+                  class="field-label"
+                  for="setting-probe-timeout"
+                  data-i18n="views.servers.settings.probeTimeoutLabel"
+                  >单次探测超时（秒）</label
+                >
+                <input
+                  id="setting-probe-timeout"
+                  class="input"
+                  type="number"
+                  min="1"
+                  max="30"
+                  step="1"
+                  inputmode="numeric"
+                />
+                <span class="field-hint" data-i18n="views.servers.settings.probeTimeoutHint"
+                  >Ping／GameDig 单次查询最多等待多久。</span
+                >
+              </div>
+              <div class="field">
+                <label
+                  class="field-label"
+                  for="setting-failure-threshold"
+                  data-i18n="views.servers.settings.failureThresholdLabel"
+                  >连续失败几次才判定离线</label
+                >
+                <input
+                  id="setting-failure-threshold"
+                  class="input"
+                  type="number"
+                  min="1"
+                  max="10"
+                  step="1"
+                  inputmode="numeric"
+                />
+                <span class="field-hint" data-i18n="views.servers.settings.failureThresholdHint"
+                  >默认 1 次；设为 2 以上可降低网络瞬断造成的误报，但通知会延后。</span
+                >
+              </div>
+              <div class="field">
+                <label class="switch-label" for="setting-notify-down">
+                  <input id="setting-notify-down" class="switch-input" type="checkbox" />
+                  <span class="switch-track" aria-hidden="true"></span>
+                  <span
+                    class="switch-text"
+                    data-i18n="views.servers.settings.notifyOnDownLabel"
+                    >发送「开始重启」通知</span
+                  >
+                </label>
+                <span class="field-hint" data-i18n="views.servers.settings.notifyOnDownHint"
+                  >计划范围内探测到服务器离线时发送通知。</span
+                >
+              </div>
+              <div class="field">
+                <label class="switch-label" for="setting-notify-recovery">
+                  <input
+                    id="setting-notify-recovery"
+                    class="switch-input"
+                    type="checkbox"
+                  />
+                  <span class="switch-track" aria-hidden="true"></span>
+                  <span
+                    class="switch-text"
+                    data-i18n="views.servers.settings.notifyOnRecoveryLabel"
+                    >发送「恢复上线」通知</span
+                  >
+                </label>
+                <span class="field-hint" data-i18n="views.servers.settings.notifyOnRecoveryHint"
+                  >已发送过重启通知的服务器恢复上线时发送通知。</span
+                >
+              </div>
+            </div>
+          </div>
 
           <div class="settings-card target-card">
             <div class="settings-card-head">

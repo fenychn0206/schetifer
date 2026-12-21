@@ -22,7 +22,7 @@
 5. 完成一个可独立验证的小部分就 `git commit` 一次，提交信息使用 Conventional Commits
    （`feat:`、`fix:`、`test:`、`docs:`、`chore:`、`refactor:`）。
 6. 提交前执行格式化与测试（见下方「开发指令」），不要提交未格式化或不通过测试的代码。
-7. 默认文案（`metadata.yaml`、`config.schema.json`、通知模板、后端消息、页面静态 fallback）
+7. 默认文案（`metadata.yaml`、通知模板、后端消息、页面静态 fallback）
    使用简体中文；英文与繁体中文由 `.astrbot-plugin/i18n/` 提供。代码注释可用繁体中文或英文。
 
 ## 目录结构
@@ -38,21 +38,20 @@
 ├─ metadata.yaml              # AstrBot 插件元数据
 ├─ requirements.txt           # 第三方 Python 依赖
 ├─ pyproject.toml             # ruff / pytest 开发设置（不影响 AstrBot 加载）
-├─ config.schema.json         # AstrBot WebUI 插件配置表单
 ├─ logo.png                   # 插件市场／插件页 Logo（256×256）
 ├─ main.py                    # AstrBot 插件入口（Star 子类）
-├─ .astrbot-plugin/i18n/      # zh-CN.json / zh-TW.json / en-US.json（metadata、config、views）
+├─ .astrbot-plugin/i18n/      # zh-CN.json / zh-TW.json / en-US.json（metadata、views）
 ├─ astrbot_plugin_schetifer/  # 可测试的核心逻辑（不依赖 AstrBot）
 │  ├─ __init__.py
 │  ├─ models.py               # 服务器 / 计划范围数据模型与验证
-│  ├─ settings.py             # 插件配置表单 → Settings
+│  ├─ settings.py             # 全局设置 → Settings
 │  ├─ schedule.py             # 计划时段判断
 │  ├─ monitor.py              # TCP / ICMP / GameDig 探测
 │  ├─ engine.py               # 探测结果 → 通知事件（状态机）
 │  ├─ messages.py             # 通知文案渲染与占位符
 │  ├─ session_directory.py    # 目标会话探索（平台缓存／AstrBot DB／aiocqhttp）
-│  └─ store.py                # servers.json / state.json 持久化
-├─ views/                     # 插件页面（服务器、目标会话与全局模板管理）
+│  └─ store.py                # servers.json / state.json / settings.json 持久化
+├─ views/                     # 插件页面（全局设置、服务器、目标会话与通知模板管理）
 │  └─ servers/
 │     ├─ index.html
 │     ├─ app.js
@@ -64,23 +63,25 @@
 ## AstrBot 接口备忘
 
 - 插件入口：插件根目录的 `main.py`，加载时提供 `Star` 子类，构造函数接受
-  `(context: Context, config: AstrBotConfig)`。
+  `(context: Context, config: AstrBotConfig | None = None)`；没有插件配置时也能加载。
 - 主动发送消息：`await self.context.send_message(unified_msg_origin, message_chain)`。
   目标是 `unified_msg_origin`（UMO），可由 `event.unified_msg_origin` 获取。
-- 配置表单：`config.schema.json`；`_special: "umo"` 的 `list` 字段会渲染 AstrBot 内置的会话／群组选择器，
-  保存完整的 UMO 列表。
+- 本插件不使用 AstrBot 插件配置页：仓库中没有 `config.schema.json`／`_conf_schema.json`，
+  所有全局设置都在插件页编辑，保存于插件数据目录的 `settings.json`。
 - 插件页面：`metadata.yaml` 的 `views` 声明、`views/<name>/index.html` 入口；
   前端用 `window.AstrBotPluginView` bridge 调用后端 Web API；后端用
   `context.register_web_api("/astrbot_plugin_schetifer/...", handler, ["GET"], "说明")` 注册。
   后端 handler 从 `astrbot.api.web` 获取 `request`、`json_response`、`error_response` 等。
 - 数据目录：`from astrbot.api.util import get_astrbot_plugin_data_path`
-  （v4.30.0 之前是 `astrbot.core.utils.astrbot_path`，本插件不支持旧路径）。
+  （v4.30.0 之前是 `astrbot.core.utils.astrbot_path`，本插件不支持旧路径）；插件数据保存在其下的
+  `astrbot_plugin_schetifer/`（`servers.json`、`state.json`、`settings.json`）。
 - AstrBot 版本：`from astrbot.api.util import get_astrbot_version`。
 - 目标会话探索：`SessionDirectory`（`astrbot_plugin_schetifer/session_directory.py`）会合并
   平台 adapter 的 `_session_scene` 缓存、AstrBot DB（`conversations_v3`／旧 `conversations`、
   `umo_senders`、`umo_aliases`）与（按下刷新时）aiocqhttp 的群组／好友列表；全程只读。
   `webchat` 与 `unknown` 平台不列入可选会话。
-- 插件国际化：`.astrbot-plugin/i18n/<locale>.json`，结构为 `metadata`、`config`、`views`；
+- 插件国际化：`.astrbot-plugin/i18n/<locale>.json`，结构为 `metadata`、`views`
+  （`config` 段已随 AstrBot 插件配置表单移除）；
   插件页面用自己的 `t()` 读取 `bridge.ready()` 提供的 `context.i18n`，并提供页面内置语言选择器
   （简体中文／繁體中文／English），因此即使 AstrBot WebUI 目前没有繁体中文 locale，也能切换繁体中文。
   AstrBot WebUI 切换语言时，页面会跟随新的 locale（并清除页面内手动选择）。
@@ -89,15 +90,18 @@
 
 ### 设置来源
 
-- **广播目标会话**（`target_groups`）：可在插件页的「广播目标会话」卡片勾选，也可在
-  AstrBot 插件配置表单的 UMO 选择器设置；两者读写同一个配置字段。页面按「保存更改」时
-  会调用 `AstrBotConfig.save_config()` 写回配置，并立即更新内存中的 `Settings`。
-  因为保存的是完整 UMO，若日后更改 AstrBot 的会话隔离（`unique_session`）设置，需重新选择。
-- **全局设置**（时区、探测超时、连续失败门槛、通知开关）：插件配置表单。
-- **全局通知模板**（`down_message`、`recovery_message`）：可在插件页的「全局通知模板」卡片编辑，
-  也可在插件配置表单编辑；留空会回退到默认模板。
+- **广播目标会话**（`target_groups`）：在插件页的「广播目标会话」卡片勾选。页面按「保存更改」时
+  会写入 `settings.json`，并立即更新内存中的 `Settings`。因为保存的是完整 UMO，若日后更改
+  AstrBot 的会话隔离（`unique_session`）设置，需重新选择。
+- **全局设置**（时区、探测间隔、探测超时、连续失败门槛、通知开关）：插件页「全局设置」区块的
+  「探测与通知」卡片，保存于 `settings.json`。
+- **全局通知模板**（`down_message`、`recovery_message`）：插件页的「全局通知模板」卡片；
+  留空会回退到默认模板。
 - **服务器与计划范围**：插件页面「服务器重启通知配置」管理，保存于
   `data/plugin_data/astrbot_plugin_schetifer/servers.json`。
+- **旧版配置迁移**：`settings.json` 不存在时，首次加载会读取旧版 AstrBot 插件配置
+  （构造参数或 `data/config/astrbot_plugin_schetifer_config.json`）并保存为 `settings.json`；
+  之后不再读写 AstrBot 插件配置。
 
 ### 广播目标会话
 
@@ -114,12 +118,15 @@
 - 已保存但目前探索不到的 UMO 会以虚线列、黄色「已保存但未发现」标记显示在最上方，可取消勾选。
 - 后端端点：`GET /astrbot_plugin_schetifer/sessions`（不远程查询）与
   `POST /astrbot_plugin_schetifer/sessions/refresh`（可选 `{"refresh": true}`）。
-- 页面保存端点仍是 `POST /astrbot_plugin_schetifer/servers`，但请求可一并带上
-  `target_umos` 与 `templates`（`down_message`、`recovery_message`）；只有变更的字段才会写入配置。
+- 页面保存端点仍是 `POST /astrbot_plugin_schetifer/servers`；请求包含 `servers` 与 `settings`
+  对象（`target_groups`、`timezone`、`probe_interval`、`probe_timeout`、`failure_threshold`、
+  `notify_on_down`、`notify_on_recovery`、`down_message`、`recovery_message`）。设置会写入
+  `settings.json`，并立即应用到运行中的设置。
 
 ### 语言与 UI
 
-- `metadata.yaml`、`config.schema.json` 的默认文案为简体中文；`zh-TW`、`en-US` 由 i18n 覆盖。
+- `metadata.yaml` 的默认文案为简体中文；英文与繁体中文由 `.astrbot-plugin/i18n/` 的
+  `metadata` 与 `views` 提供。
 - 页面所有固定文案、按钮、错误提示与状态标签都走 i18n；后端 Probe 错误以稳定 `error_code`
   返回，页面再按当前语言显示，避免英文界面出现中文错误消息。后端仍保留简体 `error` 文本供
   通知模板与日志使用。
@@ -168,7 +175,7 @@
 ### 通知内容
 
 - 发送到 `target_groups` 内所有已配置的 UMO（群组或私聊会话）。
-- 全局通知文案可在插件页的「全局通知模板」或配置表单自定义（支持 `{server}`、`{time}`、
+- 全局通知文案可在插件页的「全局通知模板」自定义（支持 `{server}`、`{time}`、
   `{status}` 等占位符）；也可在服务器页面为个别服务器覆盖。
 
 ## 开发指令
@@ -186,14 +193,15 @@ node --check views/servers/app.js   # 前端语法检查（需要 Node.js）
 ```
 
 - 目前测试覆盖：数据模型／验证、计划时段（含跨午夜）、探测结果分类（TCP / ICMP /
-  GameDig 以 monkeypatch 模拟）、通知文案、状态机、持久化、目标会话探索（adapter 缓存、DB、
-  aiocqhttp 刷新）、i18n 文件的 key／placeholder 一致性与页面使用到的 i18n key，以及用 stub
-  替代 AstrBot 的 `main.py` 集成测试（含后台监控循环、全局模板／目标会话保存与 Web API）。
+  GameDig 以 monkeypatch 模拟）、通知文案、状态机、持久化（含全局设置）、目标会话探索
+  （adapter 缓存、DB、aiocqhttp 刷新）、i18n 文件的 key／placeholder 一致性与页面使用到的
+  i18n key，以及用 stub 替代 AstrBot 的 `main.py` 集成测试（含后台监控循环、全局设置／服务器
+  保存、旧版配置迁移与 Web API）。
 - 前端不依赖构建工具；修改 `views/servers/app.js` 后请至少执行 `node --check`。
 - 提交前请确认 `git status` 没有意外修改 `README.md`。
-- 已用 AstrBot 4.30.5 的 `PluginManager` 实际加载与重载插件（设置表单默认值、Views 解析、
+- 已用 AstrBot 4.30.5 的 `PluginManager` 实际加载与重载插件（无插件配置表单、Views 解析、
   Web API 注册、旧实例 terminate）；另以真实 AstrBot DB 验证目标会话探索（`conversations_v3`、
-  `umo_senders`、`umo_aliases`）、aiocqhttp 刷新与页面保存 `target_groups`／模板会写入配置文件。
+  `umo_senders`、`umo_aliases`）、aiocqhttp 刷新与页面保存全局设置会写入 `settings.json`。
   核心与页面逻辑另有自动化测试。
 - 插件页面的确认窗口使用自制 overlay，不依赖 `window.confirm`／`<dialog>.showModal`，
   因为插件 iframe 的 sandbox 没有 `allow-modals`。
@@ -237,3 +245,8 @@ node --check views/servers/app.js   # 前端语法检查（需要 Node.js）
 - 2026-12-21：`AGENTS.md` 改用简体中文；`CODE_OF_CONDUCT.md` 改为简体中文在前、英文在后的双语版本。
 - 2026-12-21：`CODE_OF_CONDUCT.md` 更新为贡献者公约 3.0 双语版本，简体中文翻译参考官方 3.0
   中文版，举报方式设为 me@ooowl.net，并修正链接末尾句号的格式。
+- 2026-12-21：全局配置统一到插件页：移除 `config.schema.json`（不再使用 AstrBot 插件配置页），
+  插件数据目录新增 `settings.json` 保存全局设置；旧版 AstrBot 插件配置在首次加载时迁移；
+  插件页新增可编辑的时区、探测间隔／超时、连续失败门槛与通知开关；i18n 移除 `config` 段。
+- 2026-12-21：三语 README 同步：特性区块改用新的文案，使用说明改为插件页一站式配置，
+  补充 `settings.json` 与旧版配置迁移说明。

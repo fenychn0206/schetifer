@@ -4,44 +4,6 @@
     "short_desc": "Scheduled restart & recovery alerts",
     "desc": "Monitors servers during configured schedule windows and sends customizable notifications to selected sessions when a restart begins or the server recovers. Supports Ping and GameDig (game server) monitoring."
   },
-  "config": {
-    "target_groups": {
-      "description": "Notification target sessions",
-      "hint": "Select the groups or private sessions that should receive notifications. The full UMO is stored; you can also select known sessions on the plugin page’s “Broadcast target sessions” card. If you later change AstrBot's session isolation (unique_session) setting, select the sessions again."
-    },
-    "timezone": {
-      "description": "Timezone",
-      "hint": "IANA timezone used for schedules, e.g. Asia/Shanghai, Asia/Hong_Kong, or Asia/Taipei. Leave empty to use the system timezone."
-    },
-    "probe_interval": {
-      "description": "Probe interval (seconds)",
-      "hint": "How often to probe a server while a schedule range is active."
-    },
-    "probe_timeout": {
-      "description": "Probe timeout (seconds)",
-      "hint": "Maximum time to wait for a single Ping/GameDig query."
-    },
-    "failure_threshold": {
-      "description": "Consecutive failures before marking offline",
-      "hint": "Default: 1. Values of 2 or more reduce false alarms from brief network hiccups, but delay notifications."
-    },
-    "notify_on_down": {
-      "description": "Send \"restart started\" notifications",
-      "hint": "Send a notification when a server is detected offline inside an active schedule range."
-    },
-    "notify_on_recovery": {
-      "description": "Send \"server recovered\" notifications",
-      "hint": "Send a notification when a server that previously triggered a restart notice comes back online."
-    },
-    "down_message": {
-      "description": "\"Restart started\" message template",
-      "hint": "Available placeholders: {server} {time} {date} {clock} {range} {mode} {host} {port} {status} {players} {max_players} {map} {latency} {error}. You can also edit this on the plugin page’s “Global notification templates” card."
-    },
-    "recovery_message": {
-      "description": "\"Server recovered\" message template",
-      "hint": "Same placeholders as above; {status} shows player count, map, and latency when available. You can also edit this on the plugin page’s “Global notification templates” card."
-    }
-  },
   "views": {
     "servers": {
       "title": "Server restart notification settings",
@@ -71,29 +33,27 @@
       },
       "sections": {
         "global": "Global settings",
-        "globalHint": "Edit target sessions and notification templates here; timezone, probe interval, failure threshold, and notification switches remain in the AstrBot plugin config.",
+        "globalHint": "All global settings can be edited on this page: target sessions, notification templates, timezone, probing, and notification switches.",
         "servers": "Servers",
         "serversHint": "Each server is its own section. Configure Ping or GameDig monitoring and add multiple schedule ranges (daily start/end time + daily, weekly, weekdays, or weekends).",
         "placeholders": "Template placeholders",
         "placeholdersHint": "These placeholders can be used in the global template or a server-specific message. Unknown placeholders render as empty text."
       },
       "settings": {
-        "loading": "Loading global settings…",
-        "groupsTitle": "Notification targets",
-        "groupsNotSet": "Not configured",
-        "groupsHint": "Select the sessions that should receive notifications in “Broadcast target sessions” on the plugin page.",
-        "timezoneTitle": "Timezone & probing",
-        "timezoneDetail": "Probe interval {interval}s · timeout {timeout}s · failure threshold {threshold}",
-        "notifyTitle": "Notifications",
-        "notifyDown": "Restart started: {state}",
-        "notifyRecovery": "Recovery: {state}",
-        "stateOn": "On",
-        "stateOff": "Off",
-        "templatesTitle": "Message templates",
-        "templatesValue": "Global templates (overridable per server)",
-        "templatesDetails": "View current templates",
-        "templateDown": "Restart started",
-        "templateRecovery": "Recovery"
+        "generalTitle": "Probing and notifications",
+        "generalHint": "These settings apply to all servers. Click Save changes at the top after editing.",
+        "timezoneLabel": "Timezone",
+        "timezoneHint": "IANA timezone used for schedules, e.g. Asia/Shanghai, Asia/Hong_Kong, or Asia/Taipei. Leave empty to use the host timezone.",
+        "probeIntervalLabel": "Probe interval (seconds)",
+        "probeIntervalHint": "How often to probe a server while a schedule range is active.",
+        "probeTimeoutLabel": "Probe timeout (seconds)",
+        "probeTimeoutHint": "Maximum time to wait for a single Ping/GameDig query.",
+        "failureThresholdLabel": "Consecutive failures before marking offline",
+        "failureThresholdHint": "Default: 1. Values of 2 or more reduce false alarms from brief network hiccups, but delay notifications.",
+        "notifyOnDownLabel": "Send \"restart started\" notifications",
+        "notifyOnDownHint": "Send a notification when a server is detected offline inside an active schedule range.",
+        "notifyOnRecoveryLabel": "Send \"server recovered\" notifications",
+        "notifyOnRecoveryHint": "Send a notification when a server that previously triggered a restart notice comes back online."
       },
       "server": {
         "indexLabel": "Server {index}",
@@ -190,7 +150,9 @@
         "portRequired": "Server {index}: a port between 1 and 65535 is required",
         "gameRequired": "Server {index}: GameDig mode requires a game type",
         "rangeTimeRequired": "Server {index} range {range}: start and end times are required",
-        "weeklyDayRequired": "Server {index} range {range}: weekly mode requires at least one day"
+        "weeklyDayRequired": "Server {index} range {range}: weekly mode requires at least one day",
+        "invalidTimezone": "Invalid timezone. Use an IANA timezone name such as Asia/Shanghai.",
+        "invalidNumber": "“{field}” must be an integer between {min} and {max}."
       },
       "notices": {
         "saved": "Settings saved.",

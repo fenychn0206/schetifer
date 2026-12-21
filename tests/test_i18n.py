@@ -71,18 +71,6 @@ def test_metadata_and_view_translations_present() -> None:
     )
 
 
-def test_config_translation_keys_cover_schema_fields() -> None:
-    schema = json.loads((ROOT / "config.schema.json").read_text(encoding="utf-8"))
-    for locale in LOCALES:
-        config = load_locale(locale)["config"]
-        for field, meta in schema.items():
-            assert field in config, f"{locale} missing config.{field}"
-            if "description" in meta:
-                assert config[field].get("description"), f"{locale} missing {field}.description"
-            if "hint" in meta:
-                assert config[field].get("hint"), f"{locale} missing {field}.hint"
-
-
 def test_metadata_yaml_defaults_are_simplified_chinese() -> None:
     metadata = (ROOT / "metadata.yaml").read_text(encoding="utf-8")
     assert "display_name: 服务器定时重启通知\n" in metadata
@@ -92,16 +80,6 @@ def test_metadata_yaml_defaults_are_simplified_chinese() -> None:
     # The public default should not fall back to the Traditional Chinese copy.
     assert "伺服器" not in metadata
     assert "重啟" not in metadata
-
-
-def test_config_schema_defaults_are_simplified_chinese() -> None:
-    schema = json.loads((ROOT / "config.schema.json").read_text(encoding="utf-8"))
-    assert schema["target_groups"]["description"] == "通知目标会话"
-    assert schema["timezone"]["description"] == "时区"
-    assert schema["down_message"]["default"].startswith("🔴 服务器")
-    assert schema["recovery_message"]["default"].startswith("🟢 服务器")
-    assert schema["notify_on_down"]["description"] == "发送「开始重启」通知"
-    assert "伺服器" not in json.dumps(schema, ensure_ascii=False)
 
 
 def _flat_zh_cn() -> dict[str, Any]:
@@ -167,7 +145,16 @@ def test_html_fallback_copy_is_simplified_chinese() -> None:
     assert "重新载入" in html
     assert "保存更改" in html
     assert "通知模板占位符" in html
-    for traditional in ("伺服器", "重新載入", "儲存變更", "通知模板佔位符", "開始重啟"):
+    assert "探测与通知" in html
+    assert "单次探测超时（秒）" in html
+    for traditional in (
+        "伺服器",
+        "重新載入",
+        "儲存變更",
+        "通知模板佔位符",
+        "開始重啟",
+        "探測與通知",
+    ):
         assert traditional not in html
 
 
