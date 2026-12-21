@@ -235,3 +235,5 @@ node --check views/servers/app.js   # 前端语法检查（需要 Node.js）
 - 2026-12-21：三语 README 底部作者信息更新为 Frederick Chen，并加入 Blog、Portfolio、
   Twitter 与 Sponsor（Afdian）链接。
 - 2026-12-21：`AGENTS.md` 改用简体中文；`CODE_OF_CONDUCT.md` 改为简体中文在前、英文在后的双语版本。
+- 2026-12-21：`CODE_OF_CONDUCT.md` 更新为贡献者公约 3.0 双语版本，简体中文翻译参考官方 3.0
+  中文版，举报方式设为 me@ooowl.net，并修正链接末尾句号的格式。
