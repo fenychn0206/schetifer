@@ -6,10 +6,16 @@ const WEEKDAY_KEYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
 const FREQUENCY_VALUES = ["daily", "weekdays", "weekends", "weekly"];
 const MODE_VALUES = ["ping", "gamedig"];
 const PING_PROTOCOL_VALUES = ["icmp", "tcp"];
+const NOTIFICATION_LANGUAGE_OPTIONS = [
+  { value: "zh-CN", label: "简体中文" },
+  { value: "zh-TW", label: "繁體中文" },
+  { value: "en-US", label: "English" },
+];
 const MAX_SESSION_ROWS = 200;
 const SVG_NS = "http://www.w3.org/2000/svg";
 const DEFAULT_SETTINGS = {
   timezone: "Asia/Shanghai",
+  notification_language: "zh-CN",
   probe_interval: 10,
   probe_timeout: 5,
   failure_threshold: 1,
@@ -371,6 +377,7 @@ function cacheElements() {
     saveButton: document.getElementById("save-button"),
     notice: document.getElementById("notice"),
     settingTimezone: document.getElementById("setting-timezone"),
+    settingNotificationLanguage: document.getElementById("setting-notification-language"),
     settingProbeInterval: document.getElementById("setting-probe-interval"),
     settingProbeTimeout: document.getElementById("setting-probe-timeout"),
     settingFailureThreshold: document.getElementById("setting-failure-threshold"),
@@ -501,6 +508,7 @@ function newServer() {
     ranges: [newRange()],
     down_message: "",
     recovery_message: "",
+    notification_language: "",
   };
 }
 
@@ -543,6 +551,8 @@ function normalizeServer(raw) {
     ranges: Array.isArray(source.ranges) ? source.ranges.map(normalizeRange) : [],
     down_message: typeof source.down_message === "string" ? source.down_message : "",
     recovery_message: typeof source.recovery_message === "string" ? source.recovery_message : "",
+    notification_language:
+      typeof source.notification_language === "string" ? source.notification_language : "",
   };
 }
 
@@ -569,6 +579,7 @@ function serializeServer(server) {
     })),
     down_message: server.down_message || "",
     recovery_message: server.recovery_message || "",
+    notification_language: String(server.notification_language || ""),
   };
 }
 
@@ -576,6 +587,10 @@ function normalizeSettings(raw) {
   const source = raw && typeof raw === "object" ? raw : {};
   return {
     timezone: typeof source.timezone === "string" ? source.timezone : DEFAULT_SETTINGS.timezone,
+    notification_language:
+      typeof source.notification_language === "string"
+        ? source.notification_language
+        : DEFAULT_SETTINGS.notification_language,
     probe_interval:
       source.probe_interval === undefined || source.probe_interval === null
         ? DEFAULT_SETTINGS.probe_interval
@@ -833,6 +848,11 @@ function renderGlobalSettings() {
   if (els.settingTimezone) {
     els.settingTimezone.value = settings.timezone ?? "";
     els.settingTimezone.disabled = disabled;
+  }
+  if (els.settingNotificationLanguage) {
+    els.settingNotificationLanguage.value =
+      settings.notification_language || DEFAULT_SETTINGS.notification_language;
+    els.settingNotificationLanguage.disabled = disabled;
   }
   const numericInputs = [
     [els.settingProbeInterval, "probe_interval"],
@@ -1582,6 +1602,23 @@ function createServerCard(server, index) {
     autocomplete: "off",
     spellcheck: "false",
   });
+  const notificationLanguageSelect = el(
+    "select",
+    { class: "input" },
+    [
+      {
+        value: "",
+        label: t("views.servers.server.notificationLanguageInherit"),
+      },
+      ...NOTIFICATION_LANGUAGE_OPTIONS,
+    ].map((item) =>
+      el("option", {
+        value: item.value,
+        selected: (server.notification_language || "") === item.value,
+        text: item.label,
+      }),
+    ),
+  );
 
   const form = el(
     "div",
@@ -1597,6 +1634,12 @@ function createServerCard(server, index) {
       t("views.servers.server.gameHint"),
     ),
     field("ping_protocol", t("views.servers.server.pingProtocol"), pingSelect),
+    field(
+      "notification_language",
+      t("views.servers.server.notificationLanguage"),
+      notificationLanguageSelect,
+      t("views.servers.server.notificationLanguageHint"),
+    ),
   );
 
   const statusBox = el("div", { class: "server-status" });
@@ -1707,6 +1750,10 @@ function createServerCard(server, index) {
   });
   gameInput.addEventListener("input", () => {
     server.game = gameInput.value;
+    markDirty();
+  });
+  notificationLanguageSelect.addEventListener("change", () => {
+    server.notification_language = notificationLanguageSelect.value;
     markDirty();
   });
   downTextArea.addEventListener("input", () => {
@@ -1870,6 +1917,8 @@ async function saveServers() {
       settings: {
         target_groups: [...state.targets],
         timezone: String(state.settings.timezone || "").trim(),
+        notification_language:
+          state.settings.notification_language || DEFAULT_SETTINGS.notification_language,
         probe_interval: Number(state.settings.probe_interval),
         probe_timeout: Number(state.settings.probe_timeout),
         failure_threshold: Number(state.settings.failure_threshold),
@@ -2034,6 +2083,12 @@ function bindStaticHandlers() {
   bindInputSetting(els.settingProbeInterval, "probe_interval");
   bindInputSetting(els.settingProbeTimeout, "probe_timeout");
   bindInputSetting(els.settingFailureThreshold, "failure_threshold");
+  if (els.settingNotificationLanguage) {
+    els.settingNotificationLanguage.addEventListener("change", () => {
+      state.settings.notification_language = els.settingNotificationLanguage.value;
+      markDirty();
+    });
+  }
 
   const bindCheckboxSetting = (element, key) => {
     if (!element) return;

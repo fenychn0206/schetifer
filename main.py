@@ -48,6 +48,11 @@ from .astrbot_plugin_schetifer.monitor import (
     MonitorResult,
     probe,
 )
+from .astrbot_plugin_schetifer.notification_i18n import (
+    get_text,
+    parse_notification_language,
+    resolve_notification_language,
+)
 from .astrbot_plugin_schetifer.schedule import (
     active_ranges,
     is_in_schedule,
@@ -74,6 +79,7 @@ SETTINGS_KEYS = (
     "notify_on_recovery",
     "down_message",
     "recovery_message",
+    "notification_language",
 )
 GAMEDIG_SUGGESTIONS: tuple[dict[str, str], ...] = (
     {"value": "minecraft", "label": "Minecraft (Java)"},
@@ -253,6 +259,10 @@ class SchetiferPlugin(Star):
             logger.exception("schetifer 保存运行状态失败")
 
     async def _dispatch(self, event: NotificationEvent) -> None:
+        language = resolve_notification_language(
+            self.settings.notification_language,
+            event.server.notification_language,
+        )
         if event.kind == EVENT_DOWN:
             text = render_down_message(
                 server=event.server,
@@ -260,6 +270,7 @@ class SchetiferPlugin(Star):
                 now=event.occurred_at,
                 active_range=event.active_range,
                 default_template=self.settings.down_message,
+                language=language,
             )
         elif event.kind == EVENT_RECOVERY:
             text = render_recovery_message(
@@ -268,6 +279,7 @@ class SchetiferPlugin(Star):
                 now=event.occurred_at,
                 active_range=event.active_range,
                 default_template=self.settings.recovery_message,
+                language=language,
             )
         else:  # pragma: no cover - only known event kinds are produced
             return
@@ -375,6 +387,7 @@ class SchetiferPlugin(Star):
                 "notify_on_recovery": self.settings.notify_on_recovery,
                 "down_message": self.settings.down_message,
                 "recovery_message": self.settings.recovery_message,
+                "notification_language": self.settings.notification_language,
             },
             "meta": {
                 "weekdays": [
@@ -430,6 +443,16 @@ class SchetiferPlugin(Star):
                 for key in SETTINGS_KEYS:
                     if key != "target_groups" and key in raw_settings:
                         candidate[key] = raw_settings[key]
+                if "notification_language" in raw_settings:
+                    parsed_language = parse_notification_language(
+                        raw_settings.get("notification_language")
+                    )
+                    if parsed_language is None:
+                        return error_response(
+                            "notification_language 必须是 zh-CN、zh-TW 或 en-US",
+                            status_code=400,
+                        )
+                    candidate["notification_language"] = parsed_language
                 raw_timezone = candidate.get("timezone")
                 if (
                     isinstance(raw_timezone, str)
@@ -536,6 +559,15 @@ class SchetiferPlugin(Star):
             if server is None:
                 return error_response("找不到指定的服务器，请先保存设置。", status_code=404)
             kind = str(payload.get("kind", EVENT_DOWN))
+            language = resolve_notification_language(
+                self.settings.notification_language,
+                server.notification_language,
+            )
+            test_range = get_text(
+                language,
+                "views.servers.tests.testNotificationRange",
+                "测试通知",
+            )
             if kind == EVENT_RECOVERY:
                 result = MonitorResult(
                     state=STATE_ONLINE,
@@ -548,17 +580,19 @@ class SchetiferPlugin(Star):
                     server=server,
                     result=result,
                     now=datetime.now(self.settings.timezone),
-                    active_range="测试通知",
+                    active_range=test_range,
                     default_template=self.settings.recovery_message,
+                    language=language,
                 )
             else:
-                result = MonitorResult(state=STATE_OFFLINE, error="测试通知")
+                result = MonitorResult(state=STATE_OFFLINE, error=test_range)
                 text = render_down_message(
                     server=server,
                     result=result,
                     now=datetime.now(self.settings.timezone),
-                    active_range="测试通知",
+                    active_range=test_range,
                     default_template=self.settings.down_message,
+                    language=language,
                 )
             sent, failed = await self._send_to_groups(text)
             return json_response(

@@ -53,7 +53,9 @@
         "notifyOnDownLabel": "Send \"restart started\" notifications",
         "notifyOnDownHint": "Send a notification when a server is detected offline inside an active schedule range.",
         "notifyOnRecoveryLabel": "Send \"server recovered\" notifications",
-        "notifyOnRecoveryHint": "Send a notification when a server that previously triggered a restart notice comes back online."
+        "notifyOnRecoveryHint": "Send a notification when a server that previously triggered a restart notice comes back online.",
+        "notificationLanguageLabel": "Notification language",
+        "notificationLanguageHint": "Display language for placeholder values in notification templates; the template text itself is not translated."
       },
       "server": {
         "indexLabel": "Server {index}",
@@ -69,7 +71,10 @@
         "portHint": "Required for GameDig and TCP Ping; not used by ICMP Ping.",
         "game": "Game type (GameDig game id)",
         "gameHint": "e.g. minecraft, teamfortress2, csgo, rust. Pick from the list or type it directly.",
-        "pingProtocol": "Ping method"
+        "pingProtocol": "Ping method",
+        "notificationLanguage": "Notification language",
+        "notificationLanguageHint": "Display language for placeholder values; choose “Use global setting” to follow the global notification language.",
+        "notificationLanguageInherit": "Use global setting"
       },
       "modes": {
         "ping": "Ping",
@@ -142,7 +147,8 @@
         "sending": "Sending test notification…",
         "sent": "Test notification sent. Success: {sent} · Failed: {failed} · Targets: {groups}",
         "sendFailed": "Failed to send test notification: {error}",
-        "noGroups": "Select at least one session in “Broadcast target sessions” first."
+        "noGroups": "Select at least one session in “Broadcast target sessions” first.",
+        "testNotificationRange": "Test notification"
       },
       "errors": {
         "nameRequired": "Server {index}: name is required",
@@ -199,7 +205,8 @@
           "gamedig_missing_config": "GameDig mode needs a game type and port",
           "unknown_mode": "Unsupported monitor mode",
           "unexpected": "Unexpected probe error"
-        }
+        },
+        "noResponse": "No response"
       },
       "targets": {
         "title": "Broadcast target sessions",

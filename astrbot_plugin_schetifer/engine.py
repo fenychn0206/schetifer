@@ -7,6 +7,7 @@ from datetime import datetime
 
 from .models import Server
 from .monitor import STATE_ERROR, STATE_OFFLINE, STATE_ONLINE, MonitorResult
+from .notification_i18n import resolve_notification_language
 from .schedule import describe_active_ranges, is_in_schedule
 from .settings import Settings
 from .store import ServerState
@@ -100,7 +101,10 @@ class MonitorEngine:
             # about the server, so leave the outage state untouched.
             return events
 
-        active_range = describe_active_ranges(server, now)
+        language = resolve_notification_language(
+            self.settings.notification_language, server.notification_language
+        )
+        active_range = describe_active_ranges(server, now, language)
 
         if result.state == STATE_ONLINE:
             state.failures = 0

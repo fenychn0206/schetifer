@@ -342,6 +342,7 @@ async def test_save_global_settings(plugin_env) -> None:
             "notify_on_recovery": False,
             "down_message": "自定义重启 {server}",
             "recovery_message": "自定义恢复 {server}",
+            "notification_language": "en-US",
         },
     }
     plugin_env.request.payload = payload
@@ -357,12 +358,14 @@ async def test_save_global_settings(plugin_env) -> None:
     assert plugin.settings.notify_on_recovery is False
     assert plugin.settings.down_message == "自定义重启 {server}"
     assert plugin.settings.recovery_message == "自定义恢复 {server}"
+    assert plugin.settings.notification_language == "en-US"
     assert plugin.engine.settings is plugin.settings
     stored = json.loads(plugin.settings_store.path.read_text(encoding="utf-8"))
     assert stored["target_groups"] == ["aiocqhttp:GroupMessage:999"]
     assert stored["timezone"] == "Asia/Tokyo"
     assert stored["probe_interval"] == 15
     assert stored["notify_on_down"] is False
+    assert stored["notification_language"] == "en-US"
     assert plugin_env.config["target_groups"] == ["test:GroupMessage:123"]
     assert plugin_env.config["down_message"] == ""
     assert plugin_env.config.save_calls == 0
@@ -370,6 +373,7 @@ async def test_save_global_settings(plugin_env) -> None:
     assert snapshot["settings"]["target_groups"] == ["aiocqhttp:GroupMessage:999"]
     assert snapshot["settings"]["timezone"] == "Asia/Tokyo"
     assert snapshot["settings"]["down_message"] == "自定义重启 {server}"
+    assert snapshot["settings"]["notification_language"] == "en-US"
 
 
 @pytest.mark.asyncio
@@ -387,6 +391,37 @@ async def test_save_global_settings_rejects_invalid_target(plugin_env) -> None:
     assert not plugin_env.plugin.server_store.path.exists()
     stored = json.loads(plugin_env.plugin.settings_store.path.read_text(encoding="utf-8"))
     assert stored["target_groups"] == ["test:GroupMessage:123"]
+
+
+@pytest.mark.asyncio
+async def test_save_global_settings_rejects_invalid_notification_language(plugin_env) -> None:
+    plugin_env.request.payload = {
+        "servers": [server_payload()],
+        "settings": {"notification_language": "fr-FR"},
+    }
+    response = await plugin_env.plugin.api_save_servers()
+    assert response["__error__"] is True
+    assert response["status_code"] == 400
+    assert "notification_language" in response["message"]
+    assert plugin_env.plugin.settings.notification_language == "zh-CN"
+    assert not plugin_env.plugin.server_store.path.exists()
+
+
+@pytest.mark.asyncio
+async def test_test_notification_uses_server_notification_language(plugin_env) -> None:
+    plugin_env.request.payload = {
+        "servers": [
+            server_payload(
+                notification_language="en-US",
+                down_message="{range} | {status}",
+            )
+        ],
+    }
+    await plugin_env.plugin.api_save_servers()
+    plugin_env.request.payload = {"server_id": "srv1", "kind": "down"}
+    response = await plugin_env.plugin.api_test_notification()
+    assert response["__json__"] is True
+    assert response["data"]["text"] == "Test notification | Offline (Test notification)"
 
 
 @pytest.mark.asyncio
@@ -446,6 +481,7 @@ async def test_global_settings_survive_reload(plugin_env) -> None:
             "notify_on_recovery": True,
             "down_message": "离线 {server}",
             "recovery_message": "恢复 {server}",
+            "notification_language": "zh-TW",
         },
     }
     response = await plugin_env.plugin.api_save_servers()
@@ -461,6 +497,7 @@ async def test_global_settings_survive_reload(plugin_env) -> None:
     assert reloaded.settings.notify_on_recovery is True
     assert reloaded.settings.down_message == "离线 {server}"
     assert reloaded.settings.recovery_message == "恢复 {server}"
+    assert reloaded.settings.notification_language == "zh-TW"
     assert [server.id for server in reloaded.engine.servers] == ["srv1"]
 
 

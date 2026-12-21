@@ -143,6 +143,15 @@ def test_server_from_dict_and_round_trip() -> None:
     assert restored.to_dict() == server.to_dict()
 
 
+def test_server_notification_language() -> None:
+    server = Server.from_dict(make_server(notification_language="zh-HK"))
+    assert server.notification_language == "zh-TW"
+    assert Server.from_dict(server.to_dict()).notification_language == "zh-TW"
+    assert Server.from_dict(make_server()).notification_language == ""
+    with pytest.raises(ValidationError, match="通知语言"):
+        Server.from_dict(make_server(notification_language="fr-FR"))
+
+
 def test_server_validation_requires_fields() -> None:
     with pytest.raises(ValidationError, match="名称"):
         Server.from_dict(make_server(name="  "))

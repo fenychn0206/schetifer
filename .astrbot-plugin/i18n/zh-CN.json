@@ -53,7 +53,9 @@
         "notifyOnDownLabel": "发送「开始重启」通知",
         "notifyOnDownHint": "计划范围内探测到服务器离线时发送通知。",
         "notifyOnRecoveryLabel": "发送「恢复上线」通知",
-        "notifyOnRecoveryHint": "已发送过重启通知的服务器恢复上线时发送通知。"
+        "notifyOnRecoveryHint": "已发送过重启通知的服务器恢复上线时发送通知。",
+        "notificationLanguageLabel": "通知语言",
+        "notificationLanguageHint": "用于通知模板中占位符内容的显示语言；模板文字本身不会被翻译。"
       },
       "server": {
         "indexLabel": "服务器 {index}",
@@ -69,7 +71,10 @@
         "portHint": "GameDig 与 TCP Ping 需要；ICMP Ping 不需要。",
         "game": "游戏类型（GameDig game id）",
         "gameHint": "例如 minecraft、teamfortress2、csgo、rust；可从列表选择或直接输入。",
-        "pingProtocol": "Ping 方式"
+        "pingProtocol": "Ping 方式",
+        "notificationLanguage": "通知语言",
+        "notificationLanguageHint": "占位符内容的显示语言；选择「跟随全局设置」时使用全局通知语言。",
+        "notificationLanguageInherit": "跟随全局设置"
       },
       "modes": {
         "ping": "Ping",
@@ -142,7 +147,8 @@
         "sending": "正在发送测试通知…",
         "sent": "测试通知已发送：成功 {sent} 个，失败 {failed} 个（共 {groups} 个目标会话）。",
         "sendFailed": "发送测试通知失败：{error}",
-        "noGroups": "请先在「广播目标会话」中勾选至少一个会话。"
+        "noGroups": "请先在「广播目标会话」中勾选至少一个会话。",
+        "testNotificationRange": "测试通知"
       },
       "errors": {
         "nameRequired": "第 {index} 个服务器：名称不能为空",
@@ -199,7 +205,8 @@
           "gamedig_missing_config": "GameDig 模式缺少游戏类型或端口",
           "unknown_mode": "不支持的监控模式",
           "unexpected": "探测发生未预期错误"
-        }
+        },
+        "noResponse": "无响应"
       },
       "targets": {
         "title": "广播目标会话",

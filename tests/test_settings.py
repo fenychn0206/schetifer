@@ -15,6 +15,7 @@ def test_defaults() -> None:
     assert settings.notify_on_recovery is True
     assert settings.down_message == DEFAULT_DOWN_MESSAGE
     assert settings.recovery_message == DEFAULT_RECOVERY_MESSAGE
+    assert settings.notification_language == "zh-CN"
 
 
 def test_values_are_coerced_and_clamped() -> None:
@@ -70,6 +71,7 @@ def test_to_dict_round_trip() -> None:
             "notify_on_recovery": False,
             "down_message": "离线 {server}",
             "recovery_message": "恢复 {server}",
+            "notification_language": "en-US",
         }
     )
     raw = settings.to_dict()
@@ -83,8 +85,18 @@ def test_to_dict_round_trip() -> None:
         "notify_on_recovery": False,
         "down_message": "离线 {server}",
         "recovery_message": "恢复 {server}",
+        "notification_language": "en-US",
     }
     assert Settings.from_config(raw).to_dict() == raw
+
+
+def test_notification_language_is_normalized() -> None:
+    assert Settings.from_config({"notification_language": "zh-HK"}).notification_language == (
+        "zh-TW"
+    )
+    assert Settings.from_config({"notification_language": "invalid"}).notification_language == (
+        "zh-CN"
+    )
 
 
 def test_timezone_validation() -> None:

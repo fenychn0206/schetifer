@@ -36,6 +36,7 @@ def test_view_files_exist() -> None:
     assert 'id="confirm-overlay"' in index
     for element_id in (
         "setting-timezone",
+        "setting-notification-language",
         "setting-probe-interval",
         "setting-probe-timeout",
         "setting-failure-threshold",
@@ -78,6 +79,7 @@ def test_view_exposes_target_session_and_template_editing() -> None:
     for needle in (
         "sessions/refresh",
         "target_groups",
+        "notification_language",
         "allTargetSessions",
         "filteredTargetSessions",
         "renderTargetSessions",

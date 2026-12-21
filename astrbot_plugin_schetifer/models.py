@@ -13,6 +13,12 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Any
 
+from .notification_i18n import (
+    DEFAULT_NOTIFICATION_LANGUAGE,
+    describe_range,
+    parse_notification_language,
+)
+
 WEEKDAY_LABELS: tuple[str, ...] = (
     "周一",
     "周二",
@@ -250,19 +256,9 @@ class Range:
         # in practice; raise instead of returning a misleading timestamp.
         raise ValueError("找不到未来的计划开始时间")
 
-    def describe(self) -> str:
+    def describe(self, language: str = DEFAULT_NOTIFICATION_LANGUAGE) -> str:
         """Return a short human readable description used in messages."""
-        if self.frequency == FREQUENCY_WEEKLY:
-            day_text = "、".join(WEEKDAY_LABELS[day] for day in self.days)
-            frequency_text = f"每周（{day_text}）"
-        else:
-            frequency_text = FREQUENCY_LABELS[self.frequency]
-        window = f"{self.start}–{self.end}"
-        if self.end == self.start:
-            window += "（24 小时）"
-        elif hhmm_to_minutes(self.end) <= hhmm_to_minutes(self.start):
-            window += "（跨午夜）"
-        return f"{frequency_text} {window}"
+        return describe_range(self, language)
 
 
 @dataclass(slots=True)
@@ -280,6 +276,7 @@ class Server:
     ranges: list[Range] = field(default_factory=list)
     down_message: str = ""
     recovery_message: str = ""
+    notification_language: str = ""
 
     @classmethod
     def from_dict(cls, data: Any) -> Server:
@@ -311,6 +308,13 @@ class Server:
                 raise ValidationError("GameDig 模式需要设置游戏类型（GameDig game id）")
         elif mode == MODE_PING and ping_protocol == PING_PROTOCOL_TCP and port is None:
             raise ValidationError("TCP Ping 模式需要设置端口")
+        raw_language = str(data.get("notification_language", "") or "").strip()
+        notification_language = ""
+        if raw_language:
+            parsed_language = parse_notification_language(raw_language)
+            if parsed_language is None:
+                raise ValidationError(f"不支持的通知语言 {raw_language!r}")
+            notification_language = parsed_language
 
         raw_ranges = data.get("ranges", [])
         if raw_ranges is None:
@@ -343,6 +347,7 @@ class Server:
             ranges=ranges,
             down_message=str(data.get("down_message", "") or "").strip(),
             recovery_message=str(data.get("recovery_message", "") or "").strip(),
+            notification_language=notification_language,
         )
 
     def to_dict(self) -> dict[str, Any]:
@@ -358,6 +363,7 @@ class Server:
             "ranges": [current.to_dict() for current in self.ranges],
             "down_message": self.down_message,
             "recovery_message": self.recovery_message,
+            "notification_language": self.notification_language,
         }
 
     @property

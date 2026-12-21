@@ -9,6 +9,10 @@ from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from .models import DEFAULT_DOWN_MESSAGE, DEFAULT_RECOVERY_MESSAGE
+from .notification_i18n import (
+    DEFAULT_NOTIFICATION_LANGUAGE,
+    normalize_notification_language,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -110,6 +114,7 @@ class Settings:
     notify_on_recovery: bool = True
     down_message: str = DEFAULT_DOWN_MESSAGE
     recovery_message: str = DEFAULT_RECOVERY_MESSAGE
+    notification_language: str = DEFAULT_NOTIFICATION_LANGUAGE
 
     @classmethod
     def from_config(cls, config: Any) -> Settings:
@@ -133,6 +138,9 @@ class Settings:
             notify_on_recovery=_read_bool(config, "notify_on_recovery", True),
             down_message=_read_string(config, "down_message", DEFAULT_DOWN_MESSAGE),
             recovery_message=_read_string(config, "recovery_message", DEFAULT_RECOVERY_MESSAGE),
+            notification_language=normalize_notification_language(
+                _read(config, "notification_language", DEFAULT_NOTIFICATION_LANGUAGE)
+            ),
         )
 
     def to_dict(self) -> dict[str, Any]:
@@ -146,4 +154,5 @@ class Settings:
             "notify_on_recovery": self.notify_on_recovery,
             "down_message": self.down_message,
             "recovery_message": self.recovery_message,
+            "notification_language": self.notification_language,
         }

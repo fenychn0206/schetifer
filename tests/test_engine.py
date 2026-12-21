@@ -162,3 +162,19 @@ def test_error_code_is_persisted_in_state() -> None:
     offline = MonitorResult(state="offline", error="timeout", error_code="tcp_timeout")
     engine.process_result(server, offline, INSIDE)
     assert engine.states[server.id].last_error_code == "tcp_timeout"
+
+
+def test_active_range_uses_notification_language() -> None:
+    weekly = [{"id": "r1", "start": "04:00", "end": "05:00", "frequency": "weekly", "days": [0]}]
+    settings = Settings.from_config({"failure_threshold": 1, "notification_language": "en-US"})
+    server = make_server(ranges=weekly)
+    engine = MonitorEngine(settings, [server])
+    events = engine.process_result(server, OFFLINE, INSIDE)
+    assert [event.kind for event in events] == [EVENT_DOWN]
+    assert events[0].active_range == "Weekly (Mon) 04:00–05:00"
+
+    server_override = make_server(notification_language="zh-TW", ranges=weekly)
+    engine = MonitorEngine(settings, [server_override])
+    events = engine.process_result(server_override, OFFLINE, INSIDE)
+    assert [event.kind for event in events] == [EVENT_DOWN]
+    assert events[0].active_range == "每星期（星期一） 04:00–05:00"

@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 
 from .models import Range, Server
+from .notification_i18n import DEFAULT_NOTIFICATION_LANGUAGE, list_separator
 
 
 def active_ranges(server: Server, now: datetime) -> list[Range]:
@@ -17,10 +18,14 @@ def is_in_schedule(server: Server, now: datetime) -> bool:
     return bool(active_ranges(server, now))
 
 
-def describe_active_ranges(server: Server, now: datetime) -> str:
+def describe_active_ranges(
+    server: Server,
+    now: datetime,
+    language: str = DEFAULT_NOTIFICATION_LANGUAGE,
+) -> str:
     """Describe the currently active ranges, or an empty string."""
     ranges = active_ranges(server, now)
-    return "、".join(current.describe() for current in ranges)
+    return list_separator(language).join(current.describe(language) for current in ranges)
 
 
 def next_window_start(server: Server, now: datetime) -> datetime | None:

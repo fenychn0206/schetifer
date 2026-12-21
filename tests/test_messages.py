@@ -124,3 +124,27 @@ def test_per_server_override() -> None:
         now=NOW,
     )
     assert message == "back: 生存服 (7)"
+
+
+def test_build_values_and_render_follow_notification_language() -> None:
+    server = make_server(down_message="状态：{status}\n错误：{error}\n模式：{mode}")
+    result = MonitorResult(state="offline", error="TCP 连接超时", error_code="tcp_timeout")
+    values = build_values(
+        server=server,
+        result=result,
+        now=NOW,
+        active_range="Daily 04:00–05:00",
+        language="en-US",
+    )
+    assert values["status"] == "Offline (TCP connection timed out)"
+    assert values["error"] == "TCP connection timed out"
+    assert values["mode"] == "Ping (TCP)"
+    message = render_down_message(
+        server=server,
+        result=result,
+        now=NOW,
+        active_range="Daily 04:00–05:00",
+        language="en-US",
+    )
+    assert "Offline (TCP connection timed out)" in message
+    assert "Ping (TCP)" in message

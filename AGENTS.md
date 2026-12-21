@@ -49,6 +49,7 @@
 │  ├─ monitor.py              # TCP / ICMP / GameDig 探测
 │  ├─ engine.py               # 探测结果 → 通知事件（状态机）
 │  ├─ messages.py             # 通知文案渲染与占位符
+│  ├─ notification_i18n.py    # 通知占位符的多语言文本（复用 .astrbot-plugin/i18n）
 │  ├─ session_directory.py    # 目标会话探索（平台缓存／AstrBot DB／aiocqhttp）
 │  └─ store.py                # servers.json / state.json / settings.json 持久化
 ├─ views/                     # 插件页面（全局设置、服务器、目标会话与通知模板管理）
@@ -93,8 +94,8 @@
 - **广播目标会话**（`target_groups`）：在插件页的「广播目标会话」卡片勾选。页面按「保存更改」时
   会写入 `settings.json`，并立即更新内存中的 `Settings`。因为保存的是完整 UMO，若日后更改
   AstrBot 的会话隔离（`unique_session`）设置，需重新选择。
-- **全局设置**（时区、探测间隔、探测超时、连续失败门槛、通知开关）：插件页「全局设置」区块的
-  「探测与通知」卡片，保存于 `settings.json`。
+- **全局设置**（时区、通知语言、探测间隔、探测超时、连续失败门槛、通知开关）：插件页
+  「全局设置」区块的「探测与通知」卡片，保存于 `settings.json`。
 - **全局通知模板**（`down_message`、`recovery_message`）：插件页的「全局通知模板」卡片；
   留空会回退到默认模板。
 - **服务器与计划范围**：插件页面「服务器重启通知配置」管理，保存于
@@ -120,8 +121,8 @@
   `POST /astrbot_plugin_schetifer/sessions/refresh`（可选 `{"refresh": true}`）。
 - 页面保存端点仍是 `POST /astrbot_plugin_schetifer/servers`；请求包含 `servers` 与 `settings`
   对象（`target_groups`、`timezone`、`probe_interval`、`probe_timeout`、`failure_threshold`、
-  `notify_on_down`、`notify_on_recovery`、`down_message`、`recovery_message`）。设置会写入
-  `settings.json`，并立即应用到运行中的设置。
+  `notify_on_down`、`notify_on_recovery`、`down_message`、`recovery_message`、
+  `notification_language`）。设置会写入 `settings.json`，并立即应用到运行中的设置。
 
 ### 语言与 UI
 
@@ -178,6 +179,19 @@
 - 全局通知文案可在插件页的「全局通知模板」自定义（支持 `{server}`、`{time}`、
   `{status}` 等占位符）；也可在服务器页面为个别服务器覆盖。
 
+### 通知语言
+
+- 全局设置 `notification_language` 支持 `zh-CN`、`zh-TW`、`en-US`，默认 `zh-CN`；
+  服务器上的同名字段可为空（跟随全局）或指定语言。
+- 通知渲染通过 `resolve_notification_language` 解析服务器实际语言；`{status}`、`{mode}`、
+  `{range}`、`{error}` 等占位符内容（包括测试通知）会按该语言生成；自定义模板正文与内置默认
+  模板正文不翻译。
+- 占位符文本复用 `.astrbot-plugin/i18n/<locale>.json` 的 `views.servers.probe.*`、
+  `frequencies`、`weekdays`、`ranges` 等 key，实现位于
+  `astrbot_plugin_schetifer/notification_i18n.py`。
+- 插件页面：全局「探测与通知」卡片有「通知语言」选择器；单台服务器的服务器表单有
+  「通知语言」选择器（可选择「跟随全局设置」）。
+
 ## 开发指令
 
 使用项目虚拟环境或系统 Python（需 Python >= 3.12；本插件依赖 `gamedig`）：
@@ -193,10 +207,10 @@ node --check views/servers/app.js   # 前端语法检查（需要 Node.js）
 ```
 
 - 目前测试覆盖：数据模型／验证、计划时段（含跨午夜）、探测结果分类（TCP / ICMP /
-  GameDig 以 monkeypatch 模拟）、通知文案、状态机、持久化（含全局设置）、目标会话探索
-  （adapter 缓存、DB、aiocqhttp 刷新）、i18n 文件的 key／placeholder 一致性与页面使用到的
-  i18n key，以及用 stub 替代 AstrBot 的 `main.py` 集成测试（含后台监控循环、全局设置／服务器
-  保存、旧版配置迁移与 Web API）。
+  GameDig 以 monkeypatch 模拟）、通知文案与占位符多语言、状态机、持久化（含全局设置）、
+  目标会话探索（adapter 缓存、DB、aiocqhttp 刷新）、i18n 文件的 key／placeholder 一致性与
+  页面使用到的 i18n key，以及用 stub 替代 AstrBot 的 `main.py` 集成测试（含后台监控循环、
+  全局设置／服务器保存、旧版配置迁移与 Web API）。
 - 前端不依赖构建工具；修改 `views/servers/app.js` 后请至少执行 `node --check`。
 - 提交前请确认 `git status` 没有意外修改 `README.md`。
 - 已用 AstrBot 4.30.5 的 `PluginManager` 实际加载与重载插件（无插件配置表单、Views 解析、
@@ -256,3 +270,7 @@ node --check views/servers/app.js   # 前端语法检查（需要 Node.js）
   精简目标会话说明）；全局设置表格与通知时机改用界面显示名称，不再使用内部字段代号。
 - 2026-12-22：三语 README 同步最新修改（安装说明、全局设置默认值与时间说明、通知逻辑、
   测试与数据说明）；移除 README 中的插件页管理章节。
+- 2026-12-22：新增全局与单台服务器的通知语言设置（`notification_language`），占位符内容
+  （状态、模式、计划范围、错误等）按所选语言显示；新增 `notification_i18n.py` 复用
+  `.astrbot-plugin/i18n` 的文本。
+- 2026-12-22：三语 README 补充通知语言设置、占位符语言说明与相关表格行。
