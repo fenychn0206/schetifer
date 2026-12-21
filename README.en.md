@@ -5,19 +5,13 @@
 <h1 align="center">shetifer</h1>
 <p align="center">AstrBot message notification tool for scheduled server restart jobs</p>
 
-- With **scheduled windows**, a server is only probed while at least one enabled window is active, so there is no traffic outside your restart plans.
-- With **multiple windows per server**, each window pairs a daily start and end time with a daily, weekday, weekend, or selected-weekday recurrence; overnight and 24-hour windows are supported.
-- With **Ping or GameDig**, check reachability with ICMP or TCP, or query a game server for players, map, and latency.
-- With a **failure threshold**, a single dropped packet is not a restart; a server is treated as offline only after consecutive failed probes.
-- With **one notice per outage**, the “restart started” message is sent once, however long the server stays down.
-- With **recovery tracking**, probing continues after the window ends once a downtime has been announced, until the server answers again.
-- **Reload-safe state** remembers failures and announced outages, so reloading the plugin does not send duplicate notices.
-- **Target discovery** pulls selectable sessions from AstrBot's platform caches and database, and can refresh them from aiocqhttp.
-- **Editable messages** allow global templates and per-server overrides, with the available placeholders listed in the plugin page.
-- **Three UI languages** — Simplified Chinese, Traditional Chinese, and English — following AstrBot's locale by default.
+## Features
 
-> [!NOTE]
-> shetifer is a notification tool, not a process manager. It never starts, stops, or restarts a server; it reports the state your restart job is expected to produce. Notices are sent only to the sessions you selected, and newly discovered sessions are never selected automatically.
+- **Multiple schedule windows** — each window has its own start and end times and selected weekdays, and can span across midnight.
+- **Two detection modes** — check connectivity with ICMP or TCP Ping, or query game server status with GameDig.
+- **Both start and recovery covered** — inside a scheduled window, a notice is sent both when a restart starts and when the service recovers.
+- **Quick target selection** — choose broadcast targets from AstrBot's platform caches and database, and refresh the session list from aiocqhttp.
+- **Your notices, your way** — customize notification templates with a rich set of placeholders.
 
 ## Install
 
@@ -51,16 +45,13 @@ Both are declared in `requirements.txt` and installed by AstrBot.
 
 ## Usage
 
-There are two configuration surfaces: the **AstrBot plugin config** for global switches, and the **plugin page** (titled **Server restart notification settings**) for servers, schedule windows, target sessions, and templates.
+After installation, the AstrBot sidebar shows the **Server restart notification settings** tab. Open it to configure everything in one place.
 
 ### Notification targets
 
-Choose the group and private-chat sessions that should receive notices, either:
+Choose the group and private-chat sessions that should receive notices in the **Broadcast target sessions** card on the plugin page. The card supports search, platform / session-type / selection filters, **Select all filtered**, **Clear selection**, and **Refresh sessions**.
 
-- in the plugin config, with the **Notification target sessions** UMO selector; or
-- on the plugin page, in the **Broadcast target sessions** card, which supports search, platform / session-type / selection filters, **Select all filtered**, **Clear selection**, and **Refresh sessions**.
-
-Sessions are discovered from platform adapter caches, AstrBot's database (read-only), and, when you refresh, the aiocqhttp group and friend lists. The `webchat` and `unknown` platforms are never offered. Newly discovered sessions are not selected automatically; saved UMOs that cannot currently be discovered are shown as **Saved, not discovered** so they can be unchecked. Targets are stored as full UMOs, and the plugin page and the plugin config write the same fields. If you later change AstrBot's session isolation (`unique_session`), select the targets again.
+Sessions are discovered from platform adapter caches, AstrBot's database (read-only), and, when you refresh, the aiocqhttp group and friend lists. The `webchat` and `unknown` platforms are never offered. Newly discovered sessions are not selected automatically; saved UMOs that cannot currently be discovered are shown as **Saved, not discovered** so they can be unchecked. Targets are stored as full UMOs. If you later change AstrBot's session isolation (`unique_session`), select the targets again.
 
 ### Servers and schedule windows
 
@@ -88,9 +79,11 @@ If the end time is earlier than the start time, the window crosses midnight; `en
 
 ### Global settings
 
+These settings are edited in the **Global settings** section of the plugin page and stored, together with the other global settings, in `settings.json` in AstrBot's plugin data directory.
+
 | Setting | Default | Description |
 | --- | --- | --- |
-| `target_groups` | `[]` | Session UMOs that receive notices; set with the UMO selector in the plugin config or in “Broadcast target sessions” on the plugin page. |
+| `target_groups` | `[]` | Session UMOs that receive notices; set in “Broadcast target sessions” on the plugin page. |
 | `timezone` | `Asia/Shanghai` | IANA timezone used to evaluate schedules and render message times, for example `Asia/Shanghai`, `Asia/Hong_Kong`, or `Asia/Taipei`. Leave empty to use the host timezone. |
 | `probe_interval` | `10` | Seconds between probes while a schedule window is active. |
 | `probe_timeout` | `5` | Timeout in seconds for a single probe. |
@@ -111,7 +104,7 @@ If the end time is earlier than the start time, the window crosses midnight; `en
 
 ### Notification templates
 
-Templates can be edited in the **Global notification templates** card on the plugin page or in the plugin config. Each server can also define its own overrides. An empty server override falls back to the global template, and an empty global template falls back to the built-in default.
+Templates can be edited in the **Global notification templates** card on the plugin page. Each server can also define its own overrides. An empty server override falls back to the global template, and an empty global template falls back to the built-in default.
 
 The built-in default templates and the text produced by placeholders such as `{status}`, `{mode}`, `{range}`, and `{error}` are in Simplified Chinese; customize the templates if you want notices in another language.
 
@@ -146,7 +139,7 @@ The plugin page is used for day-to-day management:
 - **Global notification templates** — edit the global restart and recovery templates.
 - **Servers** — add, edit, delete, enable, or disable servers; edit schedule ranges; run a test probe; and send test notices.
 - **Template placeholders** — reference list of supported placeholders.
-- **Global settings** — read-only summary of the timezone, probe, threshold, and notification settings from the plugin config.
+- **Global settings** — edit the timezone, probe interval, probe timeout, failure threshold, and notification switches.
 
 Changes are written only after you click **Save changes**. The page has its own language selector (简体中文 / 繁體中文 / English). It follows the AstrBot WebUI language until you pick one manually.
 
@@ -156,8 +149,11 @@ Data is stored in AstrBot's plugin data directory, not inside the plugin source 
 
 - `data/plugin_data/astrbot_plugin_schetifer/servers.json` — servers and schedule ranges.
 - `data/plugin_data/astrbot_plugin_schetifer/state.json` — consecutive failures, announced outages, and the last probe result.
+- `data/plugin_data/astrbot_plugin_schetifer/settings.json` — global settings (target sessions, timezone, probing and notification switches, global notification templates).
 
 The state file is what keeps a plugin reload from sending duplicate notices. Deleting `state.json` resets failure counts and outage tracking. If a data file cannot be parsed, it is moved aside as `.corrupt-<timestamp>` and the plugin starts with empty data for that file.
+
+When upgrading from an older version, global settings previously stored in the AstrBot plugin config are migrated to `settings.json` on first start; after that, all global settings are edited on the plugin page.
 
 ## Development
 
