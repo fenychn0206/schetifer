@@ -15,6 +15,8 @@
 
 ## Install
 
+You can install through the AstrBot WebUI or manually from the command line. Make sure the following requirements are met before installing.
+
 | Component | Requirement | Notes |
 | --- | --- | --- |
 | AstrBot | >= 4.30.0 | Runtime |
@@ -24,7 +26,7 @@
 
 The Python dependencies are declared in `requirements.txt` and installed by AstrBot.
 
-**AstrBot WebUI**
+### AstrBot WebUI
 
 Open **Plugins → Installed**, click **Install plugin (+)**, choose **Install from link**, and paste:
 
@@ -34,7 +36,7 @@ https://github.com/fenychn0206/schetifer
 
 AstrBot reads `metadata.yaml` and installs the Python dependencies declared in `requirements.txt`.
 
-**Manual**
+### Manual
 
 ```sh
 cd AstrBot/data/plugins
@@ -51,7 +53,7 @@ After installation, the AstrBot sidebar shows the **Server restart notification 
 
 Choose the group and private-chat sessions that should receive notices in the **Broadcast target sessions** card on the plugin page. The card supports search, platform / session-type / selection filters, **Select all filtered**, **Clear selection**, and **Refresh sessions**.
 
-Sessions are discovered from platform adapter caches, AstrBot's database (read-only), and, when you refresh, the aiocqhttp group and friend lists. The `webchat` and `unknown` platforms are never offered. Newly discovered sessions are not selected automatically; saved UMOs that cannot currently be discovered are shown as **Saved, not discovered** so they can be unchecked. Targets are stored as full UMOs. If you later change AstrBot's session isolation (`unique_session`), select the targets again.
+Sessions are discovered from platform adapter caches, AstrBot's database (read-only), and, when you refresh, the aiocqhttp group and friend lists.
 
 ### Servers and schedule windows
 
@@ -66,16 +68,16 @@ Add a server on the plugin page. Each server has:
 | Port | Required for GameDig and TCP Ping; unused by ICMP Ping. |
 | Game type | GameDig game id, for example `minecraft`, `teamfortress2`, `csgo`, or `rust`. |
 | Ping method | `ICMP` or `TCP` when the monitor mode is `Ping`. |
-| Schedule ranges | One or more restart windows. |
-| Message templates | Optional per-server overrides; leave empty to use the global templates. |
+| Schedule ranges | One or more scheduled restart windows. |
+| Message templates | Optional; leave empty to use the global templates. |
 
 Each schedule range has:
 
-- **Start / end** — `HH:MM` in the configured timezone. The start is inclusive and the end is exclusive.
-- **Frequency** — `daily`, `weekdays` (Monday–Friday), `weekends`, or `weekly` with selected weekdays.
-- **Enabled** — disabled ranges are ignored.
+- **Start / end**: `HH:MM` in the configured timezone. The start is inclusive and the end is exclusive.
+- **Frequency**: `daily`, `weekdays` (Monday–Friday), `weekends`, or `weekly` with selected weekdays.
 
-If the end time is earlier than the start time, the window crosses midnight; `end == start` means 24 hours. An overnight window belongs to the weekday on which it starts. A server with no enabled range never triggers a notification.
+> [!TIP]
+> If the end time is earlier than the start time, the window crosses midnight; `end == start` means 24 hours. An overnight window belongs to the weekday on which it starts. If the range is not enabled, monitoring and notifications do not occur during that window.
 
 ### Global settings
 
@@ -83,28 +85,28 @@ These settings are edited in the **Global settings** section of the plugin page 
 
 | Setting | Default | Description |
 | --- | --- | --- |
-| `target_groups` | `[]` | Session UMOs that receive notices; set in “Broadcast target sessions” on the plugin page. |
-| `timezone` | `Asia/Shanghai` | IANA timezone used to evaluate schedules and render message times, for example `Asia/Shanghai`, `Asia/Hong_Kong`, or `Asia/Taipei`. Leave empty to use the host timezone. |
-| `probe_interval` | `10` | Seconds between probes while a schedule window is active. |
-| `probe_timeout` | `5` | Timeout in seconds for a single probe. |
-| `failure_threshold` | `1` | Consecutive failed probes required before a server is treated as offline. |
-| `notify_on_down` | `true` | Send the “restart started” notice. When off, outages are not recorded or tracked, so no recovery notice is sent either. |
-| `notify_on_recovery` | `true` | Send the recovery notice after a restart notice, when the server comes back. |
-| `down_message` | built-in template | Global template for the “restart started” notice. |
-| `recovery_message` | built-in template | Global template for the recovery notice. |
+| Broadcast target sessions | N/A | Sessions that receive notices; select them on the plugin page in “Broadcast target sessions”. |
+| Timezone | `Asia/Shanghai` | IANA timezone used to evaluate schedules and broadcast times, for example `Asia/Shanghai`, `Asia/Hong_Kong`, or `Asia/Taipei`. Leave empty to use the host timezone. |
+| Probe interval (seconds) | `10` | Interval between two probes while a schedule window is active. |
+| Probe timeout (seconds) | `5` | Maximum time to wait for a single probe. |
+| Consecutive failures before marking offline | `1` | Consecutive failed probes required before a server is treated as offline. |
+| Send "restart started" notifications | On | Whether to send the “restart started” notice. When off, outages are not recorded or tracked, so no recovery notice is sent either. |
+| Send "server recovered" notifications | On | Whether to send a recovery notice after a restart notice, when the server comes back online. |
+| "Restart started" message template | See the control panel | Global template for the “restart started” notice. |
+| "Server recovered" message template | See the control panel | Global template for the recovery notice. |
 
-### Notification timing
+### Notification logic
 
-1. Only while at least one enabled range is active does the plugin probe each enabled server, every `probe_interval` seconds.
+1. Only while at least one enabled range is active does the plugin probe enabled servers according to the settings.
 2. A failed probe increments the server's consecutive failure count; a successful probe resets it. Probe errors do not affect the count.
-3. When the count reaches `failure_threshold` inside an active window and the server is not already marked offline, the server is considered offline. If `notify_on_down` is enabled, one “restart started” notice is sent to every selected target session. Each outage is announced once.
-4. After a restart notice is sent, the server keeps being probed even when its windows end. The next successful probe sends a recovery notice (if `notify_on_recovery` is enabled), clears the outage state, and returns to schedule-only probing.
+3. When the count reaches the value set in **Consecutive failures before marking offline** inside an active window and the server is not already marked offline, the server is considered offline (that is, the restart job has started). If **Send "restart started" notifications** is enabled, one “restart started” notice is sent to every selected target session.
+4. After a restart notice is sent, the server keeps being probed even when its windows end. The next successful probe sends a recovery notice (if **Send "server recovered" notifications** is enabled), clears the outage state, and returns to schedule-only probing.
 5. A server that has not been announced is not probed outside its windows. If it is already down when a window begins, the first failed probes of that window count toward the threshold.
-6. Probe errors — an unknown GameDig game id, a missing dependency, insufficient ICMP permissions, and similar configuration or environment problems — never send a notice and do not change the outage state.
+6. Probe errors caused by non-server factors — such as an unknown GameDig game id, a missing dependency, insufficient ICMP permissions, and similar configuration or environment problems — never send a notice and do not change the outage state.
 
 ### Notification templates
 
-Templates can be edited in the **Global notification templates** card on the plugin page. Each server can also define its own overrides. An empty server override falls back to the global template, and an empty global template falls back to the built-in default.
+Templates can be edited in the **Global notification templates** card on the plugin page. Each server can also define its own overrides in its section. An empty server override falls back to the global template, and an empty global template falls back to the built-in default.
 
 The built-in default templates and the text produced by placeholders such as `{status}`, `{mode}`, `{range}`, and `{error}` are in Simplified Chinese; customize the templates if you want notices in another language.
 
@@ -128,36 +130,22 @@ Unknown placeholders render as empty text. If a template cannot be formatted, th
 
 ### Testing
 
-- **Test probe** probes the server using the values currently in the form, without changing monitoring state.
-- **Test restart notice** and **Test recovery notice** send a rendered notice to the selected target sessions. Save the server first, and select at least one target session.
-
-## Plugin page
-
-The plugin page is used for day-to-day management:
-
-- **Broadcast target sessions** — search, filter, select, and refresh target sessions.
-- **Global notification templates** — edit the global restart and recovery templates.
-- **Servers** — add, edit, delete, enable, or disable servers; edit schedule ranges; run a test probe; and send test notices.
-- **Template placeholders** — reference list of supported placeholders.
-- **Global settings** — edit the timezone, probe interval, probe timeout, failure threshold, and notification switches.
-
-Changes are written only after you click **Save changes**. The page has its own language selector (简体中文 / 繁體中文 / English). It follows the AstrBot WebUI language until you pick one manually.
+- **Test probe**: probes the server using the values currently in the form, without changing monitoring state.
+- **Test restart notice**/**Test recovery notice**: send a rendered notice to the selected target sessions. Save the server first, and select at least one target session.
 
 ## Data and state
 
 Data is stored in AstrBot's plugin data directory, not inside the plugin source directory:
 
 - `data/plugin_data/astrbot_plugin_schetifer/servers.json` — servers and schedule ranges.
-- `data/plugin_data/astrbot_plugin_schetifer/state.json` — consecutive failures, announced outages, and the last probe result.
-- `data/plugin_data/astrbot_plugin_schetifer/settings.json` — global settings (target sessions, timezone, probing and notification switches, global notification templates).
+- `data/plugin_data/astrbot_plugin_schetifer/state.json` — latest probe data.
+- `data/plugin_data/astrbot_plugin_schetifer/settings.json` — global settings.
 
 The state file is what keeps a plugin reload from sending duplicate notices. Deleting `state.json` resets failure counts and outage tracking. If a data file cannot be parsed, it is moved aside as `.corrupt-<timestamp>` and the plugin starts with empty data for that file.
 
-When upgrading from an older version, global settings previously stored in the AstrBot plugin config are migrated to `settings.json` on first start; after that, all global settings are edited on the plugin page.
-
 ## Development
 
-The core logic lives in `astrbot_plugin_schetifer/` and does not import AstrBot, so the tests run without an AstrBot instance. The front end has no build step.
+The plugin's core logic lives in `astrbot_plugin_schetifer/` and does not need to import AstrBot, so the tests run without an AstrBot instance. The front end has no build step.
 
 ```sh
 python3 -m venv .venv
