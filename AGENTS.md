@@ -1,178 +1,179 @@
 # AGENTS.md
 
-本檔說明本倉庫的開發約定，供協作者與 AI Agent 快速上手。修改功能前請先讀完本檔。
+本文件说明本仓库的开发约定，供协作者与 AI Agent 快速上手。修改功能前请先读完本文件。
 
-## 專案定位
+## 项目定位
 
-`schetifer` 是一個 AstrBot 插件：在設定好的計劃時段內監控伺服器（Ping 或 GameDig），
-伺服器在那段時間內無法連線時，透過 AstrBot 向指定群組／會話發送可自訂內容的通知。
+`schetifer` 是一个 AstrBot 插件：在设置好的计划时段内监控服务器（Ping 或 GameDig），
+服务器在那段时间内无法连接时，通过 AstrBot 向指定群组／会话发送可自定义内容的通知。
 
-- 插件名稱（`metadata.yaml` 的 `name`）：`astrbot_plugin_schetifer`
-- 目標 AstrBot 版本：`>=4.30.0`（會使用 `astrbot.api.web` 與插件頁面 Views）
-- 開發分支：`dev`
-- 參考文件：<https://docs.astrbot.app/dev/star/plugin-new.html>
+- 插件名称（`metadata.yaml` 的 `name`）：`astrbot_plugin_schetifer`
+- 目标 AstrBot 版本：`>=4.30.0`（会使用 `astrbot.api.web` 与插件页面 Views）
+- 开发分支：`dev`
+- 参考文档：<https://docs.astrbot.app/dev/star/plugin-new.html>
 
-## 硬性規則
+## 硬性规则
 
-1. **先不要修改 `README.md`**，除非需求方明確要求；文件進度請寫在本檔。
-2. 網絡請求一律使用非同步程式庫（`aiohttp`、`httpx` 等），**不要用 `requests`**。
-3. 插件的持久化資料一律放在 AstrBot 的 plugin data 目錄
-   （`data/plugin_data/astrbot_plugin_schetifer/`），不要寫進插件原始碼目錄。
-4. 不要讓單一伺服器的錯誤拖垮整個監控循環；所有網絡／查詢例外都要捕捉並記日誌。
-5. 完成一個可獨立驗證的小部分就 `git commit` 一次，訊息使用 Conventional Commits
+1. **先不要修改 `README.md`**，除非需求方明确要求；文档进度请写在本文件。
+2. 网络请求一律使用异步库（`aiohttp`、`httpx` 等），**不要用 `requests`**。
+3. 插件的持久化数据一律放在 AstrBot 的 plugin data 目录
+   （`data/plugin_data/astrbot_plugin_schetifer/`），不要写进插件源码目录。
+4. 不要让单一服务器的错误拖垮整个监控循环；所有网络／查询异常都要捕获并记日志。
+5. 完成一个可独立验证的小部分就 `git commit` 一次，提交信息使用 Conventional Commits
    （`feat:`、`fix:`、`test:`、`docs:`、`chore:`、`refactor:`）。
-6. 提交前執行格式化與測試（見下方「開發指令」），不要提交未格式化或不通過測試的程式碼。
-7. 預設文案（`metadata.yaml`、`config.schema.json`、通知模板、後端訊息、頁面靜態 fallback）
-   使用簡體中文；英文與繁體中文由 `.astrbot-plugin/i18n/` 提供。程式碼註解可用繁體中文或英文。
+6. 提交前执行格式化与测试（见下方「开发指令」），不要提交未格式化或不通过测试的代码。
+7. 默认文案（`metadata.yaml`、`config.schema.json`、通知模板、后端消息、页面静态 fallback）
+   使用简体中文；英文与繁体中文由 `.astrbot-plugin/i18n/` 提供。代码注释可用繁体中文或英文。
 
-## 目錄結構
+## 目录结构
 
 ```text
 .
 ├─ AGENTS.md
+├─ CODE_OF_CONDUCT.md         # 行为准则（简体中文＋英文）
 ├─ LICENSE
-├─ README.md                  # 簡體中文 README（預設）
+├─ README.md                  # 简体中文 README（默认）
 ├─ README.en.md               # 英文 README
-├─ README.zh-TW.md            # 繁體中文 README
-├─ metadata.yaml              # AstrBot 插件元資料
-├─ requirements.txt           # 第三方 Python 依賴
-├─ pyproject.toml             # ruff / pytest 開發設定（不影響 AstrBot 加载）
-├─ config.schema.json         # AstrBot WebUI 插件配置表單
-├─ logo.png                   # 插件市場／插件頁 Logo（256×256）
-├─ main.py                    # AstrBot 插件入口（Star 子類別）
+├─ README.zh-TW.md            # 繁体中文 README
+├─ metadata.yaml              # AstrBot 插件元数据
+├─ requirements.txt           # 第三方 Python 依赖
+├─ pyproject.toml             # ruff / pytest 开发设置（不影响 AstrBot 加载）
+├─ config.schema.json         # AstrBot WebUI 插件配置表单
+├─ logo.png                   # 插件市场／插件页 Logo（256×256）
+├─ main.py                    # AstrBot 插件入口（Star 子类）
 ├─ .astrbot-plugin/i18n/      # zh-CN.json / zh-TW.json / en-US.json（metadata、config、views）
-├─ astrbot_plugin_schetifer/  # 可測試的核心邏輯（不依賴 AstrBot）
+├─ astrbot_plugin_schetifer/  # 可测试的核心逻辑（不依赖 AstrBot）
 │  ├─ __init__.py
-│  ├─ models.py               # 伺服器 / 計劃範圍資料模型與驗證
-│  ├─ settings.py             # 插件配置表單 → Settings
-│  ├─ schedule.py             # 計劃時段判斷
-│  ├─ monitor.py              # TCP / ICMP / GameDig 探測
-│  ├─ engine.py               # 探測結果 → 通知事件（狀態機）
-│  ├─ messages.py             # 通知文案渲染與佔位符
-│  ├─ session_directory.py    # 目標會話探索（平台快取／AstrBot DB／aiocqhttp）
+│  ├─ models.py               # 服务器 / 计划范围数据模型与验证
+│  ├─ settings.py             # 插件配置表单 → Settings
+│  ├─ schedule.py             # 计划时段判断
+│  ├─ monitor.py              # TCP / ICMP / GameDig 探测
+│  ├─ engine.py               # 探测结果 → 通知事件（状态机）
+│  ├─ messages.py             # 通知文案渲染与占位符
+│  ├─ session_directory.py    # 目标会话探索（平台缓存／AstrBot DB／aiocqhttp）
 │  └─ store.py                # servers.json / state.json 持久化
-├─ views/                     # 插件頁面（伺服器、目標會話與全局模板管理）
+├─ views/                     # 插件页面（服务器、目标会话与全局模板管理）
 │  └─ servers/
 │     ├─ index.html
 │     ├─ app.js
 │     ├─ style.css
 │     └─ icon.svg
-└─ tests/                     # pytest 測試（核心模組＋以 stub 測試 main.py）
+└─ tests/                     # pytest 测试（核心模块＋以 stub 测试 main.py）
 ```
 
-## AstrBot 介面備忘
+## AstrBot 接口备忘
 
-- 插件進入點：插件根目錄的 `main.py`，載入時提供 `Star` 子類別，建構子接受
+- 插件入口：插件根目录的 `main.py`，加载时提供 `Star` 子类，构造函数接受
   `(context: Context, config: AstrBotConfig)`。
-- 主動發送訊息：`await self.context.send_message(unified_msg_origin, message_chain)`。
-  目標是 `unified_msg_origin`（UMO），可由 `event.unified_msg_origin` 取得。
-- 配置表單：`config.schema.json`；`_special: "umo"` 的 `list` 欄位會渲染 AstrBot 內建的會話／群組選擇器，
-  儲存完整的 UMO 列表。
-- 插件頁面：`metadata.yaml` 的 `views` 宣告、`views/<name>/index.html` 進入點；
-  前端用 `window.AstrBotPluginView` bridge 呼叫後端 Web API；後端用
-  `context.register_web_api("/astrbot_plugin_schetifer/...", handler, ["GET"], "說明")` 註冊。
-  後端 handler 從 `astrbot.api.web` 取得 `request`、`json_response`、`error_response` 等。
-- 資料目錄：`from astrbot.api.util import get_astrbot_plugin_data_path`
-  （v4.30.0 之前是 `astrbot.core.utils.astrbot_path`，本插件不支援舊路徑）。
+- 主动发送消息：`await self.context.send_message(unified_msg_origin, message_chain)`。
+  目标是 `unified_msg_origin`（UMO），可由 `event.unified_msg_origin` 获取。
+- 配置表单：`config.schema.json`；`_special: "umo"` 的 `list` 字段会渲染 AstrBot 内置的会话／群组选择器，
+  保存完整的 UMO 列表。
+- 插件页面：`metadata.yaml` 的 `views` 声明、`views/<name>/index.html` 入口；
+  前端用 `window.AstrBotPluginView` bridge 调用后端 Web API；后端用
+  `context.register_web_api("/astrbot_plugin_schetifer/...", handler, ["GET"], "说明")` 注册。
+  后端 handler 从 `astrbot.api.web` 获取 `request`、`json_response`、`error_response` 等。
+- 数据目录：`from astrbot.api.util import get_astrbot_plugin_data_path`
+  （v4.30.0 之前是 `astrbot.core.utils.astrbot_path`，本插件不支持旧路径）。
 - AstrBot 版本：`from astrbot.api.util import get_astrbot_version`。
-- 目標會話探索：`SessionDirectory`（`astrbot_plugin_schetifer/session_directory.py`）會合併
-  平台 adapter 的 `_session_scene` 快取、AstrBot DB（`conversations_v3`／舊 `conversations`、
-  `umo_senders`、`umo_aliases`）與（按下刷新時）aiocqhttp 的群組／好友列表；全程唯讀。
-  `webchat` 與 `unknown` 平台不列入可選會話。
-- 插件國際化：`.astrbot-plugin/i18n/<locale>.json`，結構為 `metadata`、`config`、`views`；
-  插件頁面用自己的 `t()` 讀取 `bridge.ready()` 提供的 `context.i18n`，並提供頁面內建語言選擇器
-  （簡體中文／繁體中文／English），因此即使 AstrBot WebUI 目前沒有繁體中文 locale，也能切換繁體中文。
-  AstrBot WebUI 切換語言時，頁面會跟隨新的 locale（並清除頁面內手動選擇）。
+- 目标会话探索：`SessionDirectory`（`astrbot_plugin_schetifer/session_directory.py`）会合并
+  平台 adapter 的 `_session_scene` 缓存、AstrBot DB（`conversations_v3`／旧 `conversations`、
+  `umo_senders`、`umo_aliases`）与（按下刷新时）aiocqhttp 的群组／好友列表；全程只读。
+  `webchat` 与 `unknown` 平台不列入可选会话。
+- 插件国际化：`.astrbot-plugin/i18n/<locale>.json`，结构为 `metadata`、`config`、`views`；
+  插件页面用自己的 `t()` 读取 `bridge.ready()` 提供的 `context.i18n`，并提供页面内置语言选择器
+  （简体中文／繁體中文／English），因此即使 AstrBot WebUI 目前没有繁体中文 locale，也能切换繁体中文。
+  AstrBot WebUI 切换语言时，页面会跟随新的 locale（并清除页面内手动选择）。
 
-## 功能設計（目前版本）
+## 功能设计（当前版本）
 
-### 設定來源
+### 设置来源
 
-- **廣播目標會話**（`target_groups`）：可在插件頁的「廣播目標會話」卡片勾選，也可在
-  AstrBot 插件配置表單的 UMO 選擇器設定；兩者讀寫同一個配置欄位。頁面按「保存更改」時
-  會呼叫 `AstrBotConfig.save_config()` 寫回配置，並立即更新記憶體中的 `Settings`。
-  因為儲存的是完整 UMO，若日後更改 AstrBot 的會話隔離（`unique_session`）設定，需重新選擇。
-- **全域設定**（時區、探測逾時、連續失敗門檻、通知開關）：插件配置表單。
-- **全局通知模板**（`down_message`、`recovery_message`）：可在插件頁的「全局通知模板」卡片編輯，
-  也可在插件配置表單編輯；留空會回退到預設模板。
-- **伺服器與計劃範圍**：插件頁面「伺服器重啟通知設定」管理，存於
+- **广播目标会话**（`target_groups`）：可在插件页的「广播目标会话」卡片勾选，也可在
+  AstrBot 插件配置表单的 UMO 选择器设置；两者读写同一个配置字段。页面按「保存更改」时
+  会调用 `AstrBotConfig.save_config()` 写回配置，并立即更新内存中的 `Settings`。
+  因为保存的是完整 UMO，若日后更改 AstrBot 的会话隔离（`unique_session`）设置，需重新选择。
+- **全局设置**（时区、探测超时、连续失败门槛、通知开关）：插件配置表单。
+- **全局通知模板**（`down_message`、`recovery_message`）：可在插件页的「全局通知模板」卡片编辑，
+  也可在插件配置表单编辑；留空会回退到默认模板。
+- **服务器与计划范围**：插件页面「服务器重启通知配置」管理，保存于
   `data/plugin_data/astrbot_plugin_schetifer/servers.json`。
 
-### 廣播目標會話
+### 广播目标会话
 
-- 插件頁的「廣播目標會話」卡片列出可接收通知的會話，支援搜尋（群名／會話 ID／UMO）、
-  平台篩選、場景篩選（群組聊天／私人聊天）、狀態篩選（全部／已選／未選）、全選目前篩選、清空選擇
-  與「刷新會話列表」。
-- 會話來源（參考 `astrbot_plugin_broadcast`，MIT，TonyV2Intl）：
-  1. 平台 adapter 記憶體中的 `_session_scene`（群組聊天／私人聊天快取）；
-  2. AstrBot DB 中已知 UMO（`conversations_v3`、舊 `conversations`、`umo_senders`、
-     `umo_aliases`；`umo_aliases` 提供顯示名稱）；
-  3. 按下「刷新會話列表」時，額外向 aiocqhttp 查詢 `get_group_list`／`get_friend_list`。
-- **新發現的會話不會自動勾選**（與參考插件不同，避免在未確認的情況下把通知發到新群組）；
-  用戶需自行勾選並按頁面頂部的「保存更改」。
-- 已保存但目前探索不到的 UMO 會以虛線列、黃色「已保存但未發現」標籤顯示在最上方，可取消勾選。
-- 後端端點：`GET /astrbot_plugin_schetifer/sessions`（不遠端查詢）與
-  `POST /astrbot_plugin_schetifer/sessions/refresh`（可選 `{"refresh": true}`）。
-- 頁面保存端點仍是 `POST /astrbot_plugin_schetifer/servers`，但請求可一併帶上
-  `target_umos` 與 `templates`（`down_message`、`recovery_message`）；只有變更的欄位才會寫入配置。
+- 插件页的「广播目标会话」卡片列出可接收通知的会话，支持搜索（群名／会话 ID／UMO）、
+  平台筛选、场景筛选（群聊／私聊）、状态筛选（全部／已选／未选）、全选当前筛选、清空选择
+  与「刷新会话列表」。
+- 会话来源（参考 `astrbot_plugin_broadcast`，MIT，TonyV2Intl）：
+  1. 平台 adapter 内存中的 `_session_scene`（群聊／私聊缓存）；
+  2. AstrBot DB 中已知 UMO（`conversations_v3`、旧 `conversations`、`umo_senders`、
+     `umo_aliases`；`umo_aliases` 提供显示名称）；
+  3. 按下「刷新会话列表」时，额外向 aiocqhttp 查询 `get_group_list`／`get_friend_list`。
+- **新发现的会话不会自动勾选**（与参考插件不同，避免在未确认的情况下把通知发到新群组）；
+  用户需自行勾选并按页面顶部的「保存更改」。
+- 已保存但目前探索不到的 UMO 会以虚线列、黄色「已保存但未发现」标记显示在最上方，可取消勾选。
+- 后端端点：`GET /astrbot_plugin_schetifer/sessions`（不远程查询）与
+  `POST /astrbot_plugin_schetifer/sessions/refresh`（可选 `{"refresh": true}`）。
+- 页面保存端点仍是 `POST /astrbot_plugin_schetifer/servers`，但请求可一并带上
+  `target_umos` 与 `templates`（`down_message`、`recovery_message`）；只有变更的字段才会写入配置。
 
-### 語言與 UI
+### 语言与 UI
 
-- `metadata.yaml`、`config.schema.json` 的預設文案為簡體中文；`zh-TW`、`en-US` 由 i18n 覆蓋。
-- 頁面所有固定文案、按鈕、錯誤提示與狀態標籤都走 i18n；後端 Probe 錯誤以穩定 `error_code`
-  傳回，頁面再依目前語言顯示，避免英文介面出現中文錯誤訊息。後端仍保留簡體 `error` 文字供
-  通知模板與日誌使用。
-- 視覺風格採用 Material 改版前的自訂樣式（已依需求還原）：使用 AstrBot bridge 注入的顏色
-  token、細邊框、8–10px 控制項／卡片圓角、14px 面板圓角、舊版按鈕與輸入框、原生 checkbox
-  切換與星期勾選，以及 inline SVG 圖示。新增的「廣播目標會話」與「全局通知模板」沿用同一
-  套視覺語言；深色模式以 `html[data-theme="dark"]` 調整狀態色。
-- 主題色統一由 `--primary: var(--astrbot-color-primary, #3c96ca)` 提供（fallback 與預設
-  AstrBot PurpleTheme、插件 Logo 一致）；`--info` 也由 `--primary` 派生，不再使用額外的藍色。
-  成功／警告／危險等語意狀態色保持獨立。
-- 圖示統一 16px、與按鈕文字間距一致；中性按鈕圖示使用主題色，主要按鈕用 `on-primary`，
-  危險按鈕用危險色。測試探測／測試重啟通知／全選改用 wifi／bell／done_all 圖示。
+- `metadata.yaml`、`config.schema.json` 的默认文案为简体中文；`zh-TW`、`en-US` 由 i18n 覆盖。
+- 页面所有固定文案、按钮、错误提示与状态标签都走 i18n；后端 Probe 错误以稳定 `error_code`
+  返回，页面再按当前语言显示，避免英文界面出现中文错误消息。后端仍保留简体 `error` 文本供
+  通知模板与日志使用。
+- 视觉风格采用 Material 改版前的自定义样式（已按要求还原）：使用 AstrBot bridge 注入的颜色
+  token、细边框、8–10px 控件／卡片圆角、14px 面板圆角、旧版按钮与输入框、原生 checkbox
+  切换与星期勾选，以及 inline SVG 图标。新增的「广播目标会话」与「全局通知模板」沿用同一
+  套视觉语言；深色模式以 `html[data-theme="dark"]` 调整状态色。
+- 主题色统一由 `--primary: var(--astrbot-color-primary, #3c96ca)` 提供（fallback 与默认
+  AstrBot PurpleTheme、插件 Logo 一致）；`--info` 也由 `--primary` 派生，不再使用额外的蓝色。
+  成功／警告／危险等语义状态色保持独立。
+- 图标统一 16px、与按钮文字间距一致；中性按钮图标使用主题色，主要按钮用 `on-primary`，
+  危险按钮用危险色。测试探测／测试重启通知／全选改用 wifi／bell／done_all 图标。
 
-### 計劃範圍與頻率
+### 计划范围与频率
 
-- 每個伺服器可新增**多個計劃範圍**；每個範圍包含：
-  - `start` / `end`：當日開始與結束時間（`HH:MM`）。`end <= start` 視為跨午夜，
-    `end == start` 視為 24 小時。
-  - `frequency`（頻率）：`daily`（每天）、`weekdays`（工作日，星期一至星期五）、
-    `weekends`（週末）、`weekly`（每星期，使用 `days` 勾選星期）。
-- 只有在**任一啟用的計劃範圍生效中**時，才會因「伺服器離線」發送重啟通知。
-- 探測間隔與連續失敗門檻是全域設定（`probe_interval` 秒、`failure_threshold` 次）。
-  只有連續失敗達門檻才判定為離線，避免一次網絡抖動就誤報。
+- 每个服务器可新增**多个计划范围**；每个范围包含：
+  - `start` / `end`：当日开始与结束时间（`HH:MM`）。`end <= start` 视为跨午夜，
+    `end == start` 视为 24 小时。
+  - `frequency`（频率）：`daily`（每天）、`weekdays`（工作日，周一至周五）、
+    `weekends`（周末）、`weekly`（每周，使用 `days` 勾选星期）。
+- 只有在**任一启用的计划范围生效中**时，才会因「服务器离线」发送重启通知。
+- 探测间隔与连续失败门槛是全局设置（`probe_interval` 秒、`failure_threshold` 次）。
+  只有连续失败达到门槛才判定为离线，避免一次网络抖动就误报。
 
-### 通知時機與去重
+### 通知时机与去重
 
-- 計劃時段內，連續探測失敗達門檻後判定為離線：發送「開始重啟」通知，每次宕機只發一次。
-- 已發送過「開始重啟」的伺服器，即使計劃時段結束仍會繼續探測；一旦恢復上線，
-  發送「恢復」通知並重置狀態。
-- 由於要偵測恢復，**只發送過重啟通知的伺服器**才會在計劃時段外繼續探測。
-- 狀態（連續失敗次數、是否已通知本次宕機）會保存到
-  `data/plugin_data/astrbot_plugin_schetifer/state.json`，插件重載後不會重複通知。
-- 由於計劃時段外不探測（除非正在等待恢復），若伺服器在計劃時段開始前就離線，
-  會在時段開始後第一次判定離線時發送通知；這符合「處於計劃時間且宕機即通知」。
-- 計劃時段外不會對正常伺服器做任何網絡探測。
+- 计划时段内，连续探测失败达到门槛后判定为离线：发送「开始重启」通知，每次宕机只发一次。
+- 已发送过「开始重启」的服务器，即使计划时段结束仍会继续探测；一旦恢复上线，
+  发送「恢复」通知并重置状态。
+- 由于要检测恢复，**只发送过重启通知的服务器**才会在计划时段外继续探测。
+- 状态（连续失败次数、是否已通知本次宕机）会保存到
+  `data/plugin_data/astrbot_plugin_schetifer/state.json`，插件重载后不会重复通知。
+- 由于计划时段外不探测（除非正在等待恢复），若服务器在计划时段开始前就离线，
+  会在时段开始后第一次判定离线时发送通知；这符合「处于计划时间且宕机即通知」。
+- 计划时段外不会对正常服务器做任何网络探测。
 
-### 監控模式
+### 监控模式
 
-- `ping`：對 `host` 做連通性探測。可選 `tcp`（連線 `host:port`）或 `icmp`（icmplib）。
-- `gamedig`：使用 `gamedig`（Rust GameDig 的 Python 綁定）查詢遊戲伺服器，
-  需要 `host`、`port` 與 `game`（GameDig game id，例如 `minecraft`、`teamfortress2`、
-  `csgo`、`rust`）。查詢失敗視為離線；未知 game id 等設定錯誤視為 `error`，不會發送通知。
-  注意：Python 綁定的 `address` 必須是 IP 位址，`monitor.py` 會先用非同步 DNS
-  （透過執行緒呼叫 `socket.getaddrinfo`）解析主機名稱再查詢。
+- `ping`：对 `host` 做连通性探测。可选 `tcp`（连接 `host:port`）或 `icmp`（icmplib）。
+- `gamedig`：使用 `gamedig`（Rust GameDig 的 Python 绑定）查询游戏服务器，
+  需要 `host`、`port` 与 `game`（GameDig game id，例如 `minecraft`、`teamfortress2`、
+  `csgo`、`rust`）。查询失败视为离线；未知 game id 等配置错误视为 `error`，不会发送通知。
+  注意：Python 绑定的 `address` 必须是 IP 地址，`monitor.py` 会先用异步 DNS
+  （通过线程调用 `socket.getaddrinfo`）解析主机名再查询。
 
-### 通知內容
+### 通知内容
 
-- 發送到 `target_groups` 內所有已設定的 UMO（群組或私人聊天會話）。
-- 全域通知文案可在插件頁的「全局通知模板」或配置表單自訂（支援 `{server}`、`{time}`、
-  `{status}` 等佔位符）；也可在伺服器頁面為個別伺服器覆寫。
+- 发送到 `target_groups` 内所有已配置的 UMO（群组或私聊会话）。
+- 全局通知文案可在插件页的「全局通知模板」或配置表单自定义（支持 `{server}`、`{time}`、
+  `{status}` 等占位符）；也可在服务器页面为个别服务器覆盖。
 
-## 開發指令
+## 开发指令
 
-使用專案虛擬環境或系統 Python（需 Python >= 3.12；本插件依賴 `gamedig`）：
+使用项目虚拟环境或系统 Python（需 Python >= 3.12；本插件依赖 `gamedig`）：
 
 ```bash
 python3 -m venv .venv
@@ -181,55 +182,56 @@ python3 -m venv .venv
 .venv/bin/ruff check .
 .venv/bin/ruff format --check .
 .venv/bin/pytest -q
-node --check views/servers/app.js   # 前端語法檢查（需要 Node.js）
+node --check views/servers/app.js   # 前端语法检查（需要 Node.js）
 ```
 
-- 目前測試涵蓋：資料模型／驗證、計劃時段（含跨午夜）、探測結果分類（TCP / ICMP /
-  GameDig 以 monkeypatch 模擬）、通知文案、狀態機、持久化、目標會話探索（adapter 快取、DB、
-  aiocqhttp 刷新）、i18n 檔案的 key／placeholder 一致性與頁面使用到的 i18n key，以及用 stub
-  取代 AstrBot 的 `main.py` 整合測試（含背景監控迴圈、全域模板／目標會話保存與 Web API）。
-- 前端不依賴建置工具；修改 `views/servers/app.js` 後請至少執行 `node --check`。
-- 提交前請確認 `git status` 沒有意外修改 `README.md`。
-- 已用 AstrBot 4.30.5 的 `PluginManager` 實際載入與重載插件（設定表單預設值、Views 解析、
-  Web API 註冊、舊實例 terminate）；另以真實 AstrBot DB 驗證目標會話探索（`conversations_v3`、
-  `umo_senders`、`umo_aliases`）、aiocqhttp 刷新與頁面保存 `target_groups`／模板會寫入配置檔。
-  核心與頁面邏輯另有自動化測試。
-- 插件頁面的確認視窗使用自製 overlay，不依賴 `window.confirm`／`<dialog>.showModal`，
-  因為插件 iframe 的 sandbox 沒有 `allow-modals`。
+- 目前测试覆盖：数据模型／验证、计划时段（含跨午夜）、探测结果分类（TCP / ICMP /
+  GameDig 以 monkeypatch 模拟）、通知文案、状态机、持久化、目标会话探索（adapter 缓存、DB、
+  aiocqhttp 刷新）、i18n 文件的 key／placeholder 一致性与页面使用到的 i18n key，以及用 stub
+  替代 AstrBot 的 `main.py` 集成测试（含后台监控循环、全局模板／目标会话保存与 Web API）。
+- 前端不依赖构建工具；修改 `views/servers/app.js` 后请至少执行 `node --check`。
+- 提交前请确认 `git status` 没有意外修改 `README.md`。
+- 已用 AstrBot 4.30.5 的 `PluginManager` 实际加载与重载插件（设置表单默认值、Views 解析、
+  Web API 注册、旧实例 terminate）；另以真实 AstrBot DB 验证目标会话探索（`conversations_v3`、
+  `umo_senders`、`umo_aliases`）、aiocqhttp 刷新与页面保存 `target_groups`／模板会写入配置文件。
+  核心与页面逻辑另有自动化测试。
+- 插件页面的确认窗口使用自制 overlay，不依赖 `window.confirm`／`<dialog>.showModal`，
+  因为插件 iframe 的 sandbox 没有 `allow-modals`。
 
-## 變更紀錄（給接手的 Agent）
+## 变更记录（给接手的 Agent）
 
-- 2026-12-20：建立插件骨架、`AGENTS.md`、依賴與工具設定。
-- 2026-12-20：確認需求語意：範圍＝每日起止時間；頻率＝每天／每星期／工作日等重複規則；
-  宕機時通知「開始重啟」，恢復時通知「恢復」，每次宕機只通知一次。
-- 2026-12-20：完成核心監控／通知邏輯、AstrBot 入口與插件配置表單。
-- 2026-12-20：完成插件頁面「伺服器與重啟計劃」（每個伺服器一區、可新增多個範圍、
-  Ping/GameDig 模式切換、測試探測與測試通知）。
-- 2026-12-20：補齊 pytest 測試；README.md 仍未修改。
-- 2026-12-20：修正 GameDig 主機名稱解析、GameDig 重試次數、系統時區空值與
-  非整數連接埠驗證；插件頁面改為 sandbox-safe 確認視窗。
-- 2026-12-20：新增簡體中文（預設）／繁體中文／英文 i18n；頁面加入語言選擇器與完整翻譯。
-- 2026-12-20：後端探測錯誤加入 error_code 並在頁面本地化；UI 改為 Material Design／AstrBot 風格。
-- 2026-12-20：Logo 改為白底無邊框、藍色鈴鐺＋右下角時鐘徽章（純色前景，`logo.png` 與 `views/servers/icon.svg`）。
-- 2026-12-20：插件頁新增「廣播目標會話」與可編輯的「全局通知模板」；新增目標會話探索與
-  `/sessions`、`/sessions/refresh` API，保存時同步寫回 AstrBot 插件配置。
-- 2026-12-20：插件頁 UI 還原為 Material 改版前的自訂樣式（細邊框、舊版按鈕與原生 checkbox），
-  新功能區塊沿用同一視覺語言；深色模式仍以 AstrBot tokens 搭配狀態色覆寫。
-- 2026-12-20：統一頁面主題色（全部藍色強調改用 `--primary`，與 AstrBot 主題色及 Logo 一致）；
-  整理圖示（統一尺寸與顏色、語言圖示整合進選擇器、改用 wifi／bell／done_all 等語意圖示）。
-- 2026-12-20：新增簡體中文（預設）、英文與繁體中文 README（參考 hikyaku README 格式）。
-- 2026-12-20：倉庫轉移至 <https://github.com/fenychn0206/schetifer>，同步更新 git remote、
-  `metadata.yaml` 的 `author`／`repo` 與三語 README 的安裝、clone 連結及頁尾致謝。
-- 2026-12-20：下拉選單改用統一自訂箭頭，並移除語言選擇器旁的可見「語言」文字。
-- 2026-12-20：插件頁／側邊欄標題改為「伺服器重啟通知設定」（服务器重启通知配置／
-  Server restart notification settings），三語 README 同步。
-- 2026-12-20：三語 README 移除「致謝」／Credits 章節。
-- 2026-12-20：README 預設語言改為英文：`README.md` 改為英文，原簡體中文內容移至
-  `README.zh-CN.md`，移除 `README.en.md`，三語 README 的語言切換連結同步更新。
-- 2026-12-21：README 預設語言改回簡體中文：`README.md` 還原為簡體中文，恢復
-  `README.en.md`，移除 `README.zh-CN.md`，三語 README 的語言切換連結同步更新。
-- 2026-12-21：繁體中文文件與介面（`README.zh-TW.md`、`.astrbot-plugin/i18n/zh-TW.json`、
-  本檔）改用港式繁體中文用語（例如網絡、用戶、星期一、每星期、群組聊天／私人聊天、傳回）；
-  locale key 維持 `zh-TW` 以相容 AstrBot。
-- 2026-12-21：三語 README 底部作者資訊更新為 Frederick Chen，並加入 Blog、Portfolio、
-  Twitter 與 Sponsor（Afdian）連結。
+- 2026-12-20：创建插件骨架、`AGENTS.md`、依赖与工具设置。
+- 2026-12-20：确认需求语义：范围＝每日起止时间；频率＝每天／每周／工作日等重复规则；
+  宕机时通知「开始重启」，恢复时通知「恢复」，每次宕机只通知一次。
+- 2026-12-20：完成核心监控／通知逻辑、AstrBot 入口与插件配置表单。
+- 2026-12-20：完成插件页面「服务器与重启计划」（每台服务器一个区块、可新增多个范围、
+  Ping/GameDig 模式切换、测试探测与测试通知）。
+- 2026-12-20：补齐 pytest 测试；README.md 仍未修改。
+- 2026-12-20：修正 GameDig 主机名解析、GameDig 重试次数、系统时区空值与非整数端口校验；
+  插件页面改为 sandbox-safe 确认窗口。
+- 2026-12-20：新增简体中文（默认）／繁体中文／英文 i18n；页面加入语言选择器与完整翻译。
+- 2026-12-20：后端探测错误加入 error_code 并在页面本地化；UI 改为 Material Design／AstrBot 风格。
+- 2026-12-20：Logo 改为白底无边框、蓝色铃铛＋右下角时钟徽章（纯色前景，`logo.png` 与 `views/servers/icon.svg`）。
+- 2026-12-20：插件页新增「广播目标会话」与可编辑的「全局通知模板」；新增目标会话探索与
+  `/sessions`、`/sessions/refresh` API，保存时同步写回 AstrBot 插件配置。
+- 2026-12-20：插件页 UI 还原为 Material 改版前的自定义样式（细边框、旧版按钮与原生 checkbox），
+  新功能区块沿用同一视觉语言；深色模式仍以 AstrBot tokens 搭配状态色覆盖。
+- 2026-12-20：统一页面主题色（全部蓝色强调改用 `--primary`，与 AstrBot 主题色及 Logo 一致）；
+  整理图标（统一尺寸与颜色、语言图标整合进选择器、改用 wifi／bell／done_all 等语义图标）。
+- 2026-12-20：新增简体中文（默认）、英文与繁体中文 README（参考 hikyaku README 格式）。
+- 2026-12-20：仓库迁移至 <https://github.com/fenychn0206/schetifer>，同步更新 git remote、
+  `metadata.yaml` 的 `author`／`repo` 与三语 README 的安装、clone 链接及页脚致谢。
+- 2026-12-20：下拉菜单改用统一自定义箭头，并移除语言选择器旁可见的「语言」文本。
+- 2026-12-20：插件页／侧边栏标题改为「服务器重启通知配置」（Server restart notification settings），
+  三语 README 同步。
+- 2026-12-20：三语 README 移除「致谢」／Credits 章节。
+- 2026-12-20：README 默认语言改为英文：`README.md` 改为英文，原简体中文内容移至
+  `README.zh-CN.md`，移除 `README.en.md`，三语 README 的语言切换链接同步更新。
+- 2026-12-21：README 默认语言改回简体中文：`README.md` 还原为简体中文，恢复
+  `README.en.md`，移除 `README.zh-CN.md`，三语 README 的语言切换链接同步更新。
+- 2026-12-21：繁体中文文件与界面（`README.zh-TW.md`、`.astrbot-plugin/i18n/zh-TW.json`、
+  本文件）改用港式繁体中文用语（例如网络、用户、星期一、每星期、群组聊天／私人聊天、传回）；
+  locale key 维持 `zh-TW` 以兼容 AstrBot。
+- 2026-12-21：三语 README 底部作者信息更新为 Frederick Chen，并加入 Blog、Portfolio、
+  Twitter 与 Sponsor（Afdian）链接。
+- 2026-12-21：`AGENTS.md` 改用简体中文；`CODE_OF_CONDUCT.md` 改为简体中文在前、英文在后的双语版本。
