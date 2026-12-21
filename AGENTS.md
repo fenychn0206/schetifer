@@ -231,3 +231,5 @@ node --check views/servers/app.js   # 前端語法檢查（需要 Node.js）
 - 2026-12-21：繁體中文文件與介面（`README.zh-TW.md`、`.astrbot-plugin/i18n/zh-TW.json`、
   本檔）改用港式繁體中文用語（例如網絡、用戶、星期一、每星期、群組聊天／私人聊天、傳回）；
   locale key 維持 `zh-TW` 以相容 AstrBot。
+- 2026-12-21：三語 README 底部作者資訊更新為 Frederick Chen，並加入 Blog、Portfolio、
+  Twitter 與 Sponsor（Afdian）連結。

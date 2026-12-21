@@ -175,5 +175,5 @@ node --check views/servers/app.js
 
 更多開發約定見 [AGENTS.md](AGENTS.md)。
 
-> Made with ❤️ by [**fenychn0206**](https://github.com/fenychn0206).
+> Made with ❤️ by **Frederick Chen** ([@fenychn0206](https://github.com/fenychn0206)) | [Blog](https://www.ooowl.net) · [Portfolio](https://im.ooowl.net) · [Twitter](https://x.com/fenychn0206) · [Sponsor(Afdian)](https://afdian.com/a/fenychn0206)
 > <br>Licensed under [MIT LICENSE](LICENSE).
