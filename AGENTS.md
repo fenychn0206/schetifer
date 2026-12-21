@@ -274,3 +274,5 @@ node --check views/servers/app.js   # 前端语法检查（需要 Node.js）
   （状态、模式、计划范围、错误等）按所选语言显示；新增 `notification_i18n.py` 复用
   `.astrbot-plugin/i18n` 的文本。
 - 2026-12-22：三语 README 补充通知语言设置、占位符语言说明与相关表格行。
+- 2026-12-22：三语 README 调整特性列表顺序，将通知语言条目前置并改述为支持按所选语言显示
+  占位符内容。

@@ -11,8 +11,8 @@
 - **Two detection modes** — check connectivity with ICMP or TCP Ping, or query game server status with GameDig.
 - **Both start and recovery covered** — inside a scheduled window, a notice is sent both when a restart starts and when the service recovers.
 - **Quick target selection** — choose broadcast targets from AstrBot's platform caches and database, and refresh the session list from aiocqhttp.
+- **Notification language** — set it globally or per server; placeholder content can be displayed in the selected language.
 - **Your notices, your way** — customize notification templates with a rich set of placeholders.
-- **Notification language** — set it globally or per server; placeholder content follows the selected language.
 
 ## Install
 
