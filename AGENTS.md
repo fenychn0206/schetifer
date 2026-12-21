@@ -115,7 +115,7 @@
      `umo_aliases`；`umo_aliases` 提供显示名称）；
   3. 按下「刷新会话列表」时，额外向 aiocqhttp 查询 `get_group_list`／`get_friend_list`。
 - **新发现的会话不会自动勾选**（与参考插件不同，避免在未确认的情况下把通知发到新群组）；
-  用户需自行勾选并按页面顶部的「保存更改」。
+  用户需自行勾选并按页面右下角的保存按钮。
 - 已保存但目前探索不到的 UMO 会以虚线列、黄色「已保存但未发现」标记显示在最上方，可取消勾选。
 - 后端端点：`GET /astrbot_plugin_schetifer/sessions`（不远程查询）与
   `POST /astrbot_plugin_schetifer/sessions/refresh`（可选 `{"refresh": true}`）。
@@ -131,10 +131,15 @@
 - 页面所有固定文案、按钮、错误提示与状态标签都走 i18n；后端 Probe 错误以稳定 `error_code`
   返回，页面再按当前语言显示，避免英文界面出现中文错误消息。后端仍保留简体 `error` 文本供
   通知模板与日志使用。
-- 视觉风格采用 Material 改版前的自定义样式（已按要求还原）：使用 AstrBot bridge 注入的颜色
-  token、细边框、8–10px 控件／卡片圆角、14px 面板圆角、旧版按钮与输入框、原生 checkbox
-  切换与星期勾选，以及 inline SVG 图标。新增的「广播目标会话」与「全局通知模板」沿用同一
-  套视觉语言；深色模式以 `html[data-theme="dark"]` 调整状态色。
+- 前端视觉参考 AstrBot 管理面板的「配置文件」界面：居中 940px 工作区、左侧 126px 分区导航
+  （全局设置／通知目标／通知模板／服务器）与右侧 680px 内容区；配置卡片使用 1px 细边框与
+  卡片圆角，设置项按「标签／提示在左、控件在右」的 `config-row` 排列；保存按钮为右下角浮动
+  圆形按钮，未保存提示为左下角浮动 pill。继续使用 AstrBot bridge 注入的颜色 token
+  （`--primary` 等）、原生 checkbox 与 inline SVG 图标，深色模式以 `html[data-theme="dark"]`
+  调整状态色。
+- 字体直接采用 AstrBot 面板的同一套设置：页面载入相同的 Google Fonts 样式表
+  （Outfit／Noto Sans），`font-family` 使用 AstrBot 的 CJK fallback，不再声明页面专属字体；
+  模板编辑器与 UMO 等代码文本沿用 AstrBot 的 monospace fallback。
 - 主题色统一由 `--primary: var(--astrbot-color-primary, #3c96ca)` 提供（fallback 与默认
   AstrBot PurpleTheme、插件 Logo 一致）；`--info` 也由 `--primary` 派生，不再使用额外的蓝色。
   成功／警告／危险等语义状态色保持独立。
@@ -276,3 +281,8 @@ node --check views/servers/app.js   # 前端语法检查（需要 Node.js）
 - 2026-12-22：三语 README 补充通知语言设置、占位符语言说明与相关表格行。
 - 2026-12-22：三语 README 调整特性列表顺序，将通知语言条目前置并改述为支持按所选语言显示
   占位符内容。
+- 2026-12-22：前端 UI 参考 AstrBot 管理面板「配置文件」界面重构：新增左侧分区导航
+  （全局设置／通知目标／通知模板／服务器）、配置卡片与 `config-row` 标签／控件布局、
+  右下角浮动保存按钮和未保存提示 pill；保存位置相关文案同步更新。
+- 2026-12-22：修正配置页顶部工具栏与左侧导航／内容区的左边界对齐；页面字体改用
+  AstrBot 面板的 Outfit／Noto Sans 字体栈并载入相同字体样式表。
