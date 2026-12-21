@@ -4,368 +4,533 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>服务器重启通知配置</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Outfit&family=Noto+Sans:wght@100..900&display=swap"
+    />
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
-    <main class="page">
-      <header class="topbar">
-        <div class="topbar-title">
-          <h1 data-i18n="views.servers.title">服务器重启通知配置</h1>
-          <p class="subtitle" data-i18n="views.servers.page.subtitle">
-            在设定的计划时段内监控服务器。服务器离线时发送「开始重启」通知，恢复时发送「恢复」通知。
-          </p>
-        </div>
-        <div class="topbar-actions">
-          <span
-            id="dirty-indicator"
-            class="dirty"
-            hidden
-            data-i18n="views.servers.actions.dirty"
-            >有未保存的更改</span
-          >
-          <label class="language-field">
-            <span class="select-shell language-shell">
-              <span class="select-icon" data-icon="translate" aria-hidden="true"></span>
-              <select
-                id="language-select"
-                class="input language-select"
-                aria-label="语言"
-                data-i18n-aria-label="views.servers.language.label"
-              >
-                <option value="zh-CN">简体中文</option>
-                <option value="zh-TW">繁體中文</option>
-                <option value="en-US">English</option>
-              </select>
-            </span>
-          </label>
-          <button id="reload-button" class="btn" type="button">
-            <span class="btn-icon" data-icon="refresh" aria-hidden="true"></span>
-            <span class="btn-label" data-i18n="views.servers.actions.reload">重新载入</span>
-          </button>
-          <button id="save-button" class="btn primary" type="button" disabled>
-            <span class="btn-icon" data-icon="save" aria-hidden="true"></span>
-            <span class="btn-label" data-i18n="views.servers.actions.save">保存更改</span>
-          </button>
-        </div>
-      </header>
-
-      <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
-
-      <section class="panel">
-        <div class="panel-head">
-          <h2 data-i18n="views.servers.sections.global">全局设置</h2>
-          <span class="muted" data-i18n="views.servers.sections.globalHint"
-            >所有全局配置均可在此页编辑：目标会话、通知模板、时区、探测与通知开关。</span
-          >
-        </div>
-        <div class="settings-stack">
-          <div class="settings-card global-config-card">
-            <div class="settings-card-head">
-              <div>
-                <h3 data-i18n="views.servers.settings.generalTitle">探测与通知</h3>
-                <p class="field-hint" data-i18n="views.servers.settings.generalHint">
-                  这些设置对所有服务器生效；修改后请点击页面顶部的「保存更改」。
-                </p>
-              </div>
+    <div class="config-workspace-shell">
+      <header class="config-toolbar-header">
+        <div class="config-toolbar">
+          <div class="config-toolbar-controls">
+            <div class="config-page-heading">
+              <h1 data-i18n="views.servers.title">服务器重启通知配置</h1>
+              <p class="config-page-subtitle" data-i18n="views.servers.page.subtitle">
+                在设定的计划时段内监控服务器。服务器离线时发送「开始重启」通知，恢复时发送「恢复」通知。
+              </p>
             </div>
-            <div class="form-grid">
-              <div class="field wide">
-                <label
-                  class="field-label"
-                  for="setting-timezone"
-                  data-i18n="views.servers.settings.timezoneLabel"
-                  >时区</label
+          </div>
+          <div class="config-toolbar-actions">
+            <label class="language-field">
+              <span class="select-shell language-shell">
+                <span class="select-icon" data-icon="translate" aria-hidden="true"></span>
+                <select
+                  id="language-select"
+                  class="input language-select"
+                  aria-label="语言"
+                  data-i18n-aria-label="views.servers.language.label"
                 >
-                <input
-                  id="setting-timezone"
-                  class="input"
-                  type="text"
-                  autocomplete="off"
-                  spellcheck="false"
-                  placeholder="Asia/Shanghai"
-                />
-                <span class="field-hint" data-i18n="views.servers.settings.timezoneHint"
-                  >计划时间使用的 IANA 时区，例如 Asia/Shanghai、Asia/Hong_Kong、Asia/Taipei。留空使用主机时区。</span
-                >
-              </div>
-              <div class="field">
-                <label
-                  class="field-label"
-                  for="setting-notification-language"
-                  data-i18n="views.servers.settings.notificationLanguageLabel"
-                  >通知语言</label
-                >
-                <select id="setting-notification-language" class="input">
                   <option value="zh-CN">简体中文</option>
                   <option value="zh-TW">繁體中文</option>
                   <option value="en-US">English</option>
                 </select>
-                <span
-                  class="field-hint"
-                  data-i18n="views.servers.settings.notificationLanguageHint"
-                  >用于通知模板中占位符内容的显示语言；模板文字本身不会被翻译。</span
-                >
-              </div>
-              <div class="field">
-                <label
-                  class="field-label"
-                  for="setting-probe-interval"
-                  data-i18n="views.servers.settings.probeIntervalLabel"
-                  >探测间隔（秒）</label
-                >
-                <input
-                  id="setting-probe-interval"
-                  class="input"
-                  type="number"
-                  min="1"
-                  max="300"
-                  step="1"
-                  inputmode="numeric"
-                />
-                <span class="field-hint" data-i18n="views.servers.settings.probeIntervalHint"
-                  >计划范围生效时，每隔多少秒探测一次服务器。</span
-                >
-              </div>
-              <div class="field">
-                <label
-                  class="field-label"
-                  for="setting-probe-timeout"
-                  data-i18n="views.servers.settings.probeTimeoutLabel"
-                  >单次探测超时（秒）</label
-                >
-                <input
-                  id="setting-probe-timeout"
-                  class="input"
-                  type="number"
-                  min="1"
-                  max="30"
-                  step="1"
-                  inputmode="numeric"
-                />
-                <span class="field-hint" data-i18n="views.servers.settings.probeTimeoutHint"
-                  >Ping／GameDig 单次查询最多等待多久。</span
-                >
-              </div>
-              <div class="field">
-                <label
-                  class="field-label"
-                  for="setting-failure-threshold"
-                  data-i18n="views.servers.settings.failureThresholdLabel"
-                  >连续失败几次才判定离线</label
-                >
-                <input
-                  id="setting-failure-threshold"
-                  class="input"
-                  type="number"
-                  min="1"
-                  max="10"
-                  step="1"
-                  inputmode="numeric"
-                />
-                <span class="field-hint" data-i18n="views.servers.settings.failureThresholdHint"
-                  >默认 1 次；设为 2 以上可降低网络瞬断造成的误报，但通知会延后。</span
-                >
-              </div>
-              <div class="field">
-                <label class="switch-label" for="setting-notify-down">
-                  <input id="setting-notify-down" class="switch-input" type="checkbox" />
-                  <span class="switch-track" aria-hidden="true"></span>
-                  <span
-                    class="switch-text"
-                    data-i18n="views.servers.settings.notifyOnDownLabel"
-                    >发送「开始重启」通知</span
-                  >
-                </label>
-                <span class="field-hint" data-i18n="views.servers.settings.notifyOnDownHint"
-                  >计划范围内探测到服务器离线时发送通知。</span
-                >
-              </div>
-              <div class="field">
-                <label class="switch-label" for="setting-notify-recovery">
-                  <input
-                    id="setting-notify-recovery"
-                    class="switch-input"
-                    type="checkbox"
-                  />
-                  <span class="switch-track" aria-hidden="true"></span>
-                  <span
-                    class="switch-text"
-                    data-i18n="views.servers.settings.notifyOnRecoveryLabel"
-                    >发送「恢复上线」通知</span
-                  >
-                </label>
-                <span class="field-hint" data-i18n="views.servers.settings.notifyOnRecoveryHint"
-                  >已发送过重启通知的服务器恢复上线时发送通知。</span
-                >
-              </div>
-            </div>
-          </div>
-
-          <div class="settings-card target-card">
-            <div class="settings-card-head">
-              <div>
-                <h3 data-i18n="views.servers.targets.title">广播目标会话</h3>
-                <p class="field-hint" data-i18n="views.servers.targets.hint">
-                  勾选要接收重启／恢复通知的群聊或私聊会话。新发现的会话不会自动勾选。
-                </p>
-              </div>
-              <span id="target-count" class="badge muted">已选 0 / 0</span>
-            </div>
-
-            <div class="target-toolbar">
-              <input
-                id="session-search"
-                class="input target-search"
-                type="search"
-                placeholder="搜索群名、会话 ID 或 UMO"
-                data-i18n-placeholder="views.servers.targets.searchPlaceholder"
-                aria-label="搜索群名、会话 ID 或 UMO"
-                data-i18n-aria-label="views.servers.targets.searchPlaceholder"
-                autocomplete="off"
-              />
-              <select
-                id="session-platform"
-                class="input target-filter"
-                aria-label="全部平台"
-                data-i18n-aria-label="views.servers.targets.allPlatforms"
-              ></select>
-              <select
-                id="session-type"
-                class="input target-filter"
-                aria-label="全部场景"
-                data-i18n-aria-label="views.servers.targets.allTypes"
-              ></select>
-            </div>
-
-            <div class="target-toolbar target-toolbar-split">
-              <div class="target-tabs" id="session-status-tabs" role="tablist">
-                <button
-                  type="button"
-                  class="target-tab active"
-                  data-status="all"
-                  role="tab"
-                  aria-selected="true"
-                >
-                  <span data-i18n="views.servers.targets.allStatus">全部</span>
-                </button>
-                <button
-                  type="button"
-                  class="target-tab"
-                  data-status="selected"
-                  role="tab"
-                  aria-selected="false"
-                >
-                  <span data-i18n="views.servers.targets.selectedStatus">已选</span>
-                </button>
-                <button
-                  type="button"
-                  class="target-tab"
-                  data-status="unselected"
-                  role="tab"
-                  aria-selected="false"
-                >
-                  <span data-i18n="views.servers.targets.unselectedStatus">未选</span>
-                </button>
-              </div>
-              <div class="target-actions">
-                <button id="session-select-all" class="btn small" type="button">
-                  <span class="btn-icon" data-icon="done_all" aria-hidden="true"></span>
-                  <span class="btn-label" data-i18n="views.servers.targets.selectAll"
-                    >全选当前筛选</span
-                  >
-                </button>
-                <button id="session-clear" class="btn small" type="button">
-                  <span class="btn-icon" data-icon="close" aria-hidden="true"></span>
-                  <span class="btn-label" data-i18n="views.servers.targets.clear"
-                    >清空选择</span
-                  >
-                </button>
-                <button id="session-refresh" class="btn small" type="button">
-                  <span class="btn-icon" data-icon="refresh" aria-hidden="true"></span>
-                  <span class="btn-label" data-i18n="views.servers.targets.refresh"
-                    >刷新会话列表</span
-                  >
-                </button>
-              </div>
-            </div>
-
-            <span class="field-hint" id="session-refresh-hint"></span>
-            <div id="session-list" class="session-list"></div>
-            <div class="target-footer">
-              <span id="session-list-foot" class="field-hint"></span>
-              <span class="field-hint" data-i18n="views.servers.targets.foot">
-                勾选后会向这些会话发送通知；修改后请点击页面顶部的「保存更改」。
               </span>
-            </div>
-          </div>
-
-          <div class="settings-card templates-card">
-            <div class="settings-card-head">
-              <div>
-                <h3 data-i18n="views.servers.templates.title">全局通知模板</h3>
-                <p class="field-hint" data-i18n="views.servers.templates.hint">
-                  留空将使用默认模板；修改后请点击页面顶部的「保存更改」。
-                </p>
-              </div>
-            </div>
-            <div class="form-grid">
-              <div class="field wide">
-                <label class="field-label" for="template-down" data-i18n="views.servers.templates.down"
-                  >「开始重启」通知模板</label
-                >
-                <textarea
-                  id="template-down"
-                  class="input template-textarea"
-                  rows="4"
-                  spellcheck="false"
-                ></textarea>
-              </div>
-              <div class="field wide">
-                <label
-                  class="field-label"
-                  for="template-recovery"
-                  data-i18n="views.servers.templates.recovery"
-                  >「恢复上线」通知模板</label
-                >
-                <textarea
-                  id="template-recovery"
-                  class="input template-textarea"
-                  rows="4"
-                  spellcheck="false"
-                ></textarea>
-              </div>
-            </div>
-            <div class="field-hint" id="template-placeholder-hint"></div>
+            </label>
+            <button id="reload-button" class="btn" type="button">
+              <span class="btn-icon" data-icon="refresh" aria-hidden="true"></span>
+              <span class="btn-label" data-i18n="views.servers.actions.reload">重新载入</span>
+            </button>
           </div>
         </div>
-      </section>
+        <div class="config-toolbar-separator"></div>
+      </header>
 
-      <section class="panel">
-        <div class="panel-head">
-          <h2 data-i18n="views.servers.sections.servers">服务器</h2>
-          <button id="add-server-button" class="btn primary" type="button">
-            <span class="btn-icon" data-icon="plus" aria-hidden="true"></span>
-            <span class="btn-label" data-i18n="views.servers.actions.addServer">新增服务器</span>
-          </button>
+      <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+
+      <div class="config-page-shell">
+        <div class="config-panel">
+          <div class="config-workspace">
+            <nav
+              class="config-workspace__nav"
+              aria-label="配置分区"
+              data-i18n-aria-label="views.servers.nav.label"
+            >
+              <button
+                type="button"
+                class="config-workspace__nav-item active"
+                data-section="global"
+                aria-pressed="true"
+              >
+                <span
+                  class="nav-icon"
+                  data-icon="tune"
+                  data-icon-size="16"
+                  aria-hidden="true"
+                ></span>
+                <span data-i18n="views.servers.nav.global">全局设置</span>
+              </button>
+              <button
+                type="button"
+                class="config-workspace__nav-item"
+                data-section="targets"
+                aria-pressed="false"
+              >
+                <span
+                  class="nav-icon"
+                  data-icon="groups"
+                  data-icon-size="16"
+                  aria-hidden="true"
+                ></span>
+                <span data-i18n="views.servers.nav.targets">通知目标</span>
+              </button>
+              <button
+                type="button"
+                class="config-workspace__nav-item"
+                data-section="templates"
+                aria-pressed="false"
+              >
+                <span
+                  class="nav-icon"
+                  data-icon="article"
+                  data-icon-size="16"
+                  aria-hidden="true"
+                ></span>
+                <span data-i18n="views.servers.nav.templates">通知模板</span>
+              </button>
+              <button
+                type="button"
+                class="config-workspace__nav-item"
+                data-section="servers"
+                aria-pressed="false"
+              >
+                <span
+                  class="nav-icon"
+                  data-icon="dns"
+                  data-icon-size="16"
+                  aria-hidden="true"
+                ></span>
+                <span data-i18n="views.servers.nav.servers">服务器</span>
+              </button>
+            </nav>
+
+            <main class="config-workspace__main">
+              <section class="config-standard-section" data-section-panel="global">
+                <header class="config-section-heading">
+                  <div>
+                    <h2 class="config-section-title" data-i18n="views.servers.sections.global">
+                      全局设置
+                    </h2>
+                    <p class="config-section-hint" data-i18n="views.servers.sections.globalHint">
+                      时区、通知语言、探测与通知开关适用于所有服务器。
+                    </p>
+                  </div>
+                </header>
+
+                <div class="config-card">
+                  <div class="config-card-head">
+                    <div>
+                      <h3
+                        class="config-card-title"
+                        data-i18n="views.servers.settings.generalTitle"
+                      >
+                        探测与通知
+                      </h3>
+                      <p
+                        class="config-card-hint"
+                        data-i18n="views.servers.settings.generalHint"
+                      >
+                        这些设置对所有服务器生效；修改后请点击右下角的保存按钮。
+                      </p>
+                    </div>
+                  </div>
+                  <div class="config-rows">
+                    <div class="config-row">
+                      <div class="config-row-info">
+                        <label
+                          class="config-row-label"
+                          for="setting-timezone"
+                          data-i18n="views.servers.settings.timezoneLabel"
+                          >时区</label
+                        >
+                        <span
+                          class="config-row-hint"
+                          data-i18n="views.servers.settings.timezoneHint"
+                          >计划时间使用的 IANA 时区，例如 Asia/Shanghai、Asia/Hong_Kong、Asia/Taipei。留空使用主机时区。</span
+                        >
+                      </div>
+                      <div class="config-row-control">
+                        <input
+                          id="setting-timezone"
+                          class="input"
+                          type="text"
+                          autocomplete="off"
+                          spellcheck="false"
+                          placeholder="Asia/Shanghai"
+                        />
+                      </div>
+                    </div>
+                    <div class="config-row">
+                      <div class="config-row-info">
+                        <label
+                          class="config-row-label"
+                          for="setting-notification-language"
+                          data-i18n="views.servers.settings.notificationLanguageLabel"
+                          >通知语言</label
+                        >
+                        <span
+                          class="config-row-hint"
+                          data-i18n="views.servers.settings.notificationLanguageHint"
+                          >用于通知模板中占位符内容的显示语言；模板文字本身不会被翻译。</span
+                        >
+                      </div>
+                      <div class="config-row-control">
+                        <select id="setting-notification-language" class="input">
+                          <option value="zh-CN">简体中文</option>
+                          <option value="zh-TW">繁體中文</option>
+                          <option value="en-US">English</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div class="config-row">
+                      <div class="config-row-info">
+                        <label
+                          class="config-row-label"
+                          for="setting-probe-interval"
+                          data-i18n="views.servers.settings.probeIntervalLabel"
+                          >探测间隔（秒）</label
+                        >
+                        <span
+                          class="config-row-hint"
+                          data-i18n="views.servers.settings.probeIntervalHint"
+                          >计划范围生效时，每隔多少秒探测一次服务器。</span
+                        >
+                      </div>
+                      <div class="config-row-control">
+                        <input
+                          id="setting-probe-interval"
+                          class="input"
+                          type="number"
+                          min="1"
+                          max="300"
+                          step="1"
+                          inputmode="numeric"
+                        />
+                      </div>
+                    </div>
+                    <div class="config-row">
+                      <div class="config-row-info">
+                        <label
+                          class="config-row-label"
+                          for="setting-probe-timeout"
+                          data-i18n="views.servers.settings.probeTimeoutLabel"
+                          >单次探测超时（秒）</label
+                        >
+                        <span
+                          class="config-row-hint"
+                          data-i18n="views.servers.settings.probeTimeoutHint"
+                          >Ping／GameDig 单次查询最多等待多久。</span
+                        >
+                      </div>
+                      <div class="config-row-control">
+                        <input
+                          id="setting-probe-timeout"
+                          class="input"
+                          type="number"
+                          min="1"
+                          max="30"
+                          step="1"
+                          inputmode="numeric"
+                        />
+                      </div>
+                    </div>
+                    <div class="config-row">
+                      <div class="config-row-info">
+                        <label
+                          class="config-row-label"
+                          for="setting-failure-threshold"
+                          data-i18n="views.servers.settings.failureThresholdLabel"
+                          >连续失败几次才判定离线</label
+                        >
+                        <span
+                          class="config-row-hint"
+                          data-i18n="views.servers.settings.failureThresholdHint"
+                          >默认 1 次；设为 2 以上可降低网络瞬断造成的误报，但通知会延后。</span
+                        >
+                      </div>
+                      <div class="config-row-control">
+                        <input
+                          id="setting-failure-threshold"
+                          class="input"
+                          type="number"
+                          min="1"
+                          max="10"
+                          step="1"
+                          inputmode="numeric"
+                        />
+                      </div>
+                    </div>
+                    <div class="config-row">
+                      <div class="config-row-info">
+                        <label
+                          class="config-row-label"
+                          for="setting-notify-down"
+                          data-i18n="views.servers.settings.notifyOnDownLabel"
+                          >发送「开始重启」通知</label
+                        >
+                        <span
+                          class="config-row-hint"
+                          data-i18n="views.servers.settings.notifyOnDownHint"
+                          >计划范围内探测到服务器离线时发送通知。</span
+                        >
+                      </div>
+                      <div class="config-row-control">
+                        <input
+                          id="setting-notify-down"
+                          class="switch-input"
+                          type="checkbox"
+                          aria-label="发送「开始重启」通知"
+                        />
+                      </div>
+                    </div>
+                    <div class="config-row">
+                      <div class="config-row-info">
+                        <label
+                          class="config-row-label"
+                          for="setting-notify-recovery"
+                          data-i18n="views.servers.settings.notifyOnRecoveryLabel"
+                          >发送「恢复上线」通知</label
+                        >
+                        <span
+                          class="config-row-hint"
+                          data-i18n="views.servers.settings.notifyOnRecoveryHint"
+                          >已发送过重启通知的服务器恢复上线时发送通知。</span
+                        >
+                      </div>
+                      <div class="config-row-control">
+                        <input
+                          id="setting-notify-recovery"
+                          class="switch-input"
+                          type="checkbox"
+                          aria-label="发送「恢复上线」通知"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <section class="config-standard-section" data-section-panel="targets" hidden>
+                <header class="config-section-heading">
+                  <div>
+                    <h2 class="config-section-title" data-i18n="views.servers.targets.title">
+                      广播目标会话
+                    </h2>
+                    <p class="config-section-hint" data-i18n="views.servers.targets.hint">
+                      勾选要接收重启／恢复通知的群聊或私聊会话。新发现的会话不会自动勾选。
+                    </p>
+                  </div>
+                  <span id="target-count" class="badge muted">已选 0 / 0</span>
+                </header>
+
+                <div class="config-card target-card">
+                  <div class="target-toolbar">
+                    <input
+                      id="session-search"
+                      class="input target-search"
+                      type="search"
+                      placeholder="搜索群名、会话 ID 或 UMO"
+                      data-i18n-placeholder="views.servers.targets.searchPlaceholder"
+                      aria-label="搜索群名、会话 ID 或 UMO"
+                      data-i18n-aria-label="views.servers.targets.searchPlaceholder"
+                      autocomplete="off"
+                    />
+                    <select
+                      id="session-platform"
+                      class="input target-filter"
+                      aria-label="全部平台"
+                      data-i18n-aria-label="views.servers.targets.allPlatforms"
+                    ></select>
+                    <select
+                      id="session-type"
+                      class="input target-filter"
+                      aria-label="全部场景"
+                      data-i18n-aria-label="views.servers.targets.allTypes"
+                    ></select>
+                  </div>
+
+                  <div class="target-toolbar target-toolbar-split">
+                    <div class="target-tabs" id="session-status-tabs" role="tablist">
+                      <button
+                        type="button"
+                        class="target-tab active"
+                        data-status="all"
+                        role="tab"
+                        aria-selected="true"
+                      >
+                        <span data-i18n="views.servers.targets.allStatus">全部</span>
+                      </button>
+                      <button
+                        type="button"
+                        class="target-tab"
+                        data-status="selected"
+                        role="tab"
+                        aria-selected="false"
+                      >
+                        <span data-i18n="views.servers.targets.selectedStatus">已选</span>
+                      </button>
+                      <button
+                        type="button"
+                        class="target-tab"
+                        data-status="unselected"
+                        role="tab"
+                        aria-selected="false"
+                      >
+                        <span data-i18n="views.servers.targets.unselectedStatus">未选</span>
+                      </button>
+                    </div>
+                    <div class="target-actions">
+                      <button id="session-select-all" class="btn small" type="button">
+                        <span class="btn-icon" data-icon="done_all" aria-hidden="true"></span>
+                        <span class="btn-label" data-i18n="views.servers.targets.selectAll"
+                          >全选当前筛选</span
+                        >
+                      </button>
+                      <button id="session-clear" class="btn small" type="button">
+                        <span class="btn-icon" data-icon="close" aria-hidden="true"></span>
+                        <span class="btn-label" data-i18n="views.servers.targets.clear"
+                          >清空选择</span
+                        >
+                      </button>
+                      <button id="session-refresh" class="btn small" type="button">
+                        <span class="btn-icon" data-icon="refresh" aria-hidden="true"></span>
+                        <span class="btn-label" data-i18n="views.servers.targets.refresh"
+                          >刷新会话列表</span
+                        >
+                      </button>
+                    </div>
+                  </div>
+
+                  <span class="field-hint" id="session-refresh-hint"></span>
+                  <div id="session-list" class="session-list"></div>
+                  <div class="target-footer">
+                    <span id="session-list-foot" class="field-hint"></span>
+                    <span class="field-hint" data-i18n="views.servers.targets.foot">
+                      勾选后会向这些会话发送通知；修改后请点击右下角的保存按钮。
+                    </span>
+                  </div>
+                </div>
+              </section>
+
+              <section class="config-standard-section" data-section-panel="templates" hidden>
+                <header class="config-section-heading">
+                  <div>
+                    <h2 class="config-section-title" data-i18n="views.servers.templates.title">
+                      全局通知模板
+                    </h2>
+                    <p class="config-section-hint" data-i18n="views.servers.templates.hint">
+                      留空将使用默认模板；修改后请点击右下角的保存按钮。
+                    </p>
+                  </div>
+                </header>
+
+                <div class="config-card templates-card">
+                  <div class="config-rows">
+                    <div class="config-row config-row--stack">
+                      <div class="config-row-info">
+                        <label
+                          class="config-row-label"
+                          for="template-down"
+                          data-i18n="views.servers.templates.down"
+                          >「开始重启」通知模板</label
+                        >
+                      </div>
+                      <div class="config-row-control">
+                        <textarea
+                          id="template-down"
+                          class="input template-textarea"
+                          rows="4"
+                          spellcheck="false"
+                        ></textarea>
+                      </div>
+                    </div>
+                    <div class="config-row config-row--stack">
+                      <div class="config-row-info">
+                        <label
+                          class="config-row-label"
+                          for="template-recovery"
+                          data-i18n="views.servers.templates.recovery"
+                          >「恢复上线」通知模板</label
+                        >
+                      </div>
+                      <div class="config-row-control">
+                        <textarea
+                          id="template-recovery"
+                          class="input template-textarea"
+                          rows="4"
+                          spellcheck="false"
+                        ></textarea>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="field-hint config-card-foot" id="template-placeholder-hint"></div>
+                </div>
+
+                <details id="placeholder-details" class="config-card placeholder-card">
+                  <summary data-i18n="views.servers.sections.placeholders">
+                    通知模板占位符
+                  </summary>
+                  <p class="config-card-hint" data-i18n="views.servers.sections.placeholdersHint">
+                    以下占位符可用于全局模板或个别服务器的自定义文案。未知的占位符会显示为空白。
+                  </p>
+                  <div id="placeholder-list" class="placeholder-list"></div>
+                </details>
+              </section>
+
+              <section class="config-standard-section" data-section-panel="servers" hidden>
+                <header class="config-section-heading">
+                  <div>
+                    <h2 class="config-section-title" data-i18n="views.servers.sections.servers">
+                      服务器
+                    </h2>
+                    <p class="config-section-hint" data-i18n="views.servers.sections.serversHint">
+                      每个服务器各为一个区块。可设置 Ping 或 GameDig 监控，并新增多个计划范围（每日起止时间 +
+                      每天／每周／工作日／周末）。
+                    </p>
+                  </div>
+                  <button id="add-server-button" class="btn primary" type="button">
+                    <span class="btn-icon" data-icon="plus" aria-hidden="true"></span>
+                    <span class="btn-label" data-i18n="views.servers.actions.addServer"
+                      >新增服务器</span
+                    >
+                  </button>
+                </header>
+                <div id="servers" class="server-list"></div>
+                <div id="empty-state" class="empty">正在加载服务器设置…</div>
+              </section>
+            </main>
+          </div>
         </div>
-        <p class="hint" data-i18n="views.servers.sections.serversHint">
-          每个服务器各为一个区块。可设置 Ping 或 GameDig 监控，并新增多个计划范围（每日起止时间 +
-          每天／每周／工作日／周末）。
-        </p>
-        <div id="servers" class="server-list"></div>
-        <div id="empty-state" class="empty">正在加载服务器设置…</div>
-      </section>
+      </div>
 
-      <section class="panel help-panel">
-        <details id="placeholder-details">
-          <summary data-i18n="views.servers.sections.placeholders">通知模板占位符</summary>
-          <p class="hint" data-i18n="views.servers.sections.placeholdersHint">
-            以下占位符可用于全局模板或个别服务器的自定义文案。未知的占位符会显示为空白。
-          </p>
-          <div id="placeholder-list" class="placeholder-list"></div>
-        </details>
-      </section>
-    </main>
+      <button
+        id="save-button"
+        class="fab primary"
+        type="button"
+        disabled
+        title="保存更改"
+        aria-label="保存更改"
+      >
+        <span class="btn-icon" data-icon="save" data-icon-size="24" aria-hidden="true"></span>
+        <span class="btn-label sr-only" data-i18n="views.servers.actions.save">保存更改</span>
+      </button>
+      <div id="dirty-indicator" class="unsaved-changes-pill" hidden role="status" aria-live="polite">
+        <span data-i18n="views.servers.actions.dirty">有未保存的更改</span>
+      </div>
+    </div>
 
     <div id="confirm-overlay" class="confirm-overlay" hidden>
       <div

@@ -85,6 +85,12 @@ const ICON_PATHS = {
     "M18 7l-1.41-1.41-6.34 6.34 1.41 1.41L18 7zm4.24-1.41L11.66 16.17 7.48 12l-1.42 1.42L11.66 19l12-12-1.42-1.41zM.41 13.41L6 19l1.41-1.41L1.83 12 .41 13.41z",
   close:
     "M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z",
+  tune: "M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z",
+  groups:
+    "M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z",
+  article:
+    "M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z",
+  dns: "M20 13H4c-.55 0-1 .45-1 1v6c0 .55.45 1 1 1h16c.55 0 1-.45 1-1v-6c0-.55-.45-1-1-1zM7 19c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zM20 3H4c-.55 0-1 .45-1 1v6c0 .55.45 1 1 1h16c.55 0 1-.45 1-1V4c0-.55-.45-1-1-1zM7 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z",
   translate:
     "M12.87 15.07l-2.54-2.51.03-.03A17.52 17.52 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11.76-2.04zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2l-4.5-12zm-2.62 7l1.62-4.33L19.12 17h-3.24z",
 };
@@ -106,6 +112,7 @@ const state = {
   loading: true,
   saving: false,
   loadError: "",
+  activeSection: "global",
   language: DEFAULT_LOCALE,
   i18n: {},
   i18nSignature: "",
@@ -464,12 +471,15 @@ function showNotice(message, kind = "info", autoHide = true) {
 function updateSaveButton() {
   if (!els.saveButton) return;
   els.saveButton.disabled = state.saving || state.loading || !state.dirty;
+  const labelText = state.saving
+    ? t("views.servers.actions.saving", {}, "正在保存…")
+    : t("views.servers.actions.save", {}, "保存更改");
   const label = els.saveButton.querySelector(".btn-label");
   if (label) {
-    label.textContent = state.saving
-      ? t("views.servers.actions.saving", {}, "正在保存…")
-      : t("views.servers.actions.save", {}, "保存更改");
+    label.textContent = labelText;
   }
+  els.saveButton.title = labelText;
+  els.saveButton.setAttribute("aria-label", labelText);
   if (els.dirtyIndicator) els.dirtyIndicator.hidden = !state.dirty;
 }
 
@@ -478,6 +488,18 @@ function markDirty() {
     state.dirty = true;
     updateSaveButton();
   }
+}
+
+function setActiveSection(section) {
+  state.activeSection = section;
+  document.querySelectorAll(".config-workspace__nav-item").forEach((button) => {
+    const active = button.dataset.section === section;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-pressed", String(active));
+  });
+  document.querySelectorAll("[data-section-panel]").forEach((panel) => {
+    panel.hidden = panel.dataset.sectionPanel !== section;
+  });
 }
 
 /* ------------------------------------------------------------------ */
@@ -1212,16 +1234,25 @@ async function loadSessions(refresh = false) {
   }
 }
 
-function field(name, labelText, control, hint) {
-  const attrs = { class: "field" };
-  if (name) attrs.dataset = { field: name };
+function configRow(labelText, control, hint, options = {}) {
+  const { fieldName = null, stacked = false } = options;
+  const attrs = { class: `config-row${stacked ? " config-row--stack" : ""}` };
+  if (fieldName) attrs.dataset = { field: fieldName };
   return el(
     "label",
     attrs,
-    el("span", { class: "field-label", text: labelText }),
-    control,
-    hint ? el("span", { class: "field-hint", text: hint }) : null,
+    el(
+      "span",
+      { class: "config-row-info" },
+      el("span", { class: "config-row-label", text: labelText }),
+      hint ? el("span", { class: "config-row-hint", text: hint }) : null,
+    ),
+    el("span", { class: "config-row-control" }, control),
   );
+}
+
+function field(name, labelText, control, hint) {
+  return configRow(labelText, control, hint, { fieldName: name });
 }
 
 function renderRanges(container, server) {
@@ -1288,7 +1319,7 @@ function createRangeRow(range, index, server, listContainer) {
   const dayGroup = el("div", { class: "range-days" });
   if (range.frequency === "weekly") {
     dayGroup.appendChild(
-      el("span", { class: "field-label", text: t("views.servers.ranges.weekday") }),
+      el("span", { class: "config-row-label", text: t("views.servers.ranges.weekday") }),
     );
     for (const day of [0, 1, 2, 3, 4, 5, 6]) {
       const checkbox = el("input", {
@@ -1325,16 +1356,24 @@ function createRangeRow(range, index, server, listContainer) {
       field(null, t("views.servers.ranges.frequency"), freqSelect),
       el(
         "div",
-        { class: "field switch-field" },
-        el("span", {
-          class: "field-label",
-          text: t("views.servers.ranges.enabled"),
-        }),
+        { class: "config-row range-enabled" },
         el(
-          "label",
-          { class: "switch-label" },
-          enabledInput,
-          el("span", { class: "switch-track", "aria-hidden": "true" }),
+          "span",
+          { class: "config-row-info" },
+          el("span", {
+            class: "config-row-label",
+            text: t("views.servers.ranges.enabled"),
+          }),
+        ),
+        el(
+          "span",
+          { class: "config-row-control" },
+          el(
+            "label",
+            { class: "switch-label" },
+            enabledInput,
+            el("span", { class: "switch-track", "aria-hidden": "true" }),
+          ),
         ),
       ),
     ),
@@ -1622,7 +1661,7 @@ function createServerCard(server, index) {
 
   const form = el(
     "div",
-    { class: "form-grid" },
+    { class: "config-rows" },
     field(null, t("views.servers.server.name"), nameInput),
     field(null, t("views.servers.server.host"), hostInput),
     field("mode", t("views.servers.server.mode"), modeSelect),
@@ -1687,19 +1726,9 @@ function createServerCard(server, index) {
     el("summary", { text: t("views.servers.custom.details") }),
     el(
       "div",
-      { class: "form-grid" },
-      el(
-        "div",
-        { class: "field wide" },
-        el("span", { class: "field-label", text: t("views.servers.custom.down") }),
-        downTextArea,
-      ),
-      el(
-        "div",
-        { class: "field wide" },
-        el("span", { class: "field-label", text: t("views.servers.custom.recovery") }),
-        recoveryTextArea,
-      ),
+      { class: "config-rows" },
+      configRow(t("views.servers.custom.down"), downTextArea, "", { stacked: true }),
+      configRow(t("views.servers.custom.recovery"), recoveryTextArea, "", { stacked: true }),
     ),
     el("div", { class: "field-hint", text: placeholderHint }),
   );
@@ -1974,6 +2003,14 @@ function bindStaticHandlers() {
   els.languageSelect.addEventListener("change", () => {
     setPageLanguage(els.languageSelect.value, true);
   });
+  document.querySelectorAll(".config-workspace__nav-item").forEach((button) => {
+    button.addEventListener("click", () => {
+      const section = button.dataset.section || "global";
+      setActiveSection(section);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  });
+  setActiveSection(state.activeSection || "global");
   els.addServerButton.addEventListener("click", () => {
     if (state.loading) return;
     state.servers.push(newServer());
