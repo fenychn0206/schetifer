@@ -15,10 +15,10 @@
 ## 硬性規則
 
 1. **先不要修改 `README.md`**，除非需求方明確要求；文件進度請寫在本檔。
-2. 網路請求一律使用非同步函式庫（`aiohttp`、`httpx` 等），**不要用 `requests`**。
+2. 網絡請求一律使用非同步程式庫（`aiohttp`、`httpx` 等），**不要用 `requests`**。
 3. 插件的持久化資料一律放在 AstrBot 的 plugin data 目錄
    （`data/plugin_data/astrbot_plugin_schetifer/`），不要寫進插件原始碼目錄。
-4. 不要讓單一伺服器的錯誤拖垮整個監控循環；所有網路／查詢例外都要捕捉並記日誌。
+4. 不要讓單一伺服器的錯誤拖垮整個監控循環；所有網絡／查詢例外都要捕捉並記日誌。
 5. 完成一個可獨立驗證的小部分就 `git commit` 一次，訊息使用 Conventional Commits
    （`feat:`、`fix:`、`test:`、`docs:`、`chore:`、`refactor:`）。
 6. 提交前執行格式化與測試（見下方「開發指令」），不要提交未格式化或不通過測試的程式碼。
@@ -101,15 +101,15 @@
 ### 廣播目標會話
 
 - 插件頁的「廣播目標會話」卡片列出可接收通知的會話，支援搜尋（群名／會話 ID／UMO）、
-  平台篩選、場景篩選（群聊／私聊）、狀態篩選（全部／已選／未選）、全選目前篩選、清空選擇
+  平台篩選、場景篩選（群組聊天／私人聊天）、狀態篩選（全部／已選／未選）、全選目前篩選、清空選擇
   與「刷新會話列表」。
 - 會話來源（參考 `astrbot_plugin_broadcast`，MIT，TonyV2Intl）：
-  1. 平台 adapter 記憶體中的 `_session_scene`（群聊／私聊快取）；
+  1. 平台 adapter 記憶體中的 `_session_scene`（群組聊天／私人聊天快取）；
   2. AstrBot DB 中已知 UMO（`conversations_v3`、舊 `conversations`、`umo_senders`、
      `umo_aliases`；`umo_aliases` 提供顯示名稱）；
   3. 按下「刷新會話列表」時，額外向 aiocqhttp 查詢 `get_group_list`／`get_friend_list`。
 - **新發現的會話不會自動勾選**（與參考插件不同，避免在未確認的情況下把通知發到新群組）；
-  使用者需自行勾選並按頁面頂部的「保存更改」。
+  用戶需自行勾選並按頁面頂部的「保存更改」。
 - 已保存但目前探索不到的 UMO 會以虛線列、黃色「已保存但未發現」標籤顯示在最上方，可取消勾選。
 - 後端端點：`GET /astrbot_plugin_schetifer/sessions`（不遠端查詢）與
   `POST /astrbot_plugin_schetifer/sessions/refresh`（可選 `{"refresh": true}`）。
@@ -120,7 +120,7 @@
 
 - `metadata.yaml`、`config.schema.json` 的預設文案為簡體中文；`zh-TW`、`en-US` 由 i18n 覆蓋。
 - 頁面所有固定文案、按鈕、錯誤提示與狀態標籤都走 i18n；後端 Probe 錯誤以穩定 `error_code`
-  回傳，頁面再依目前語言顯示，避免英文介面出現中文錯誤訊息。後端仍保留簡體 `error` 文字供
+  傳回，頁面再依目前語言顯示，避免英文介面出現中文錯誤訊息。後端仍保留簡體 `error` 文字供
   通知模板與日誌使用。
 - 視覺風格採用 Material 改版前的自訂樣式（已依需求還原）：使用 AstrBot bridge 注入的顏色
   token、細邊框、8–10px 控制項／卡片圓角、14px 面板圓角、舊版按鈕與輸入框、原生 checkbox
@@ -137,11 +137,11 @@
 - 每個伺服器可新增**多個計劃範圍**；每個範圍包含：
   - `start` / `end`：當日開始與結束時間（`HH:MM`）。`end <= start` 視為跨午夜，
     `end == start` 視為 24 小時。
-  - `frequency`（頻率）：`daily`（每天）、`weekdays`（工作日，週一至週五）、
-    `weekends`（週末）、`weekly`（每週，使用 `days` 勾選星期）。
+  - `frequency`（頻率）：`daily`（每天）、`weekdays`（工作日，星期一至星期五）、
+    `weekends`（週末）、`weekly`（每星期，使用 `days` 勾選星期）。
 - 只有在**任一啟用的計劃範圍生效中**時，才會因「伺服器離線」發送重啟通知。
 - 探測間隔與連續失敗門檻是全域設定（`probe_interval` 秒、`failure_threshold` 次）。
-  只有連續失敗達門檻才判定為離線，避免一次網路抖動就誤報。
+  只有連續失敗達門檻才判定為離線，避免一次網絡抖動就誤報。
 
 ### 通知時機與去重
 
@@ -153,7 +153,7 @@
   `data/plugin_data/astrbot_plugin_schetifer/state.json`，插件重載後不會重複通知。
 - 由於計劃時段外不探測（除非正在等待恢復），若伺服器在計劃時段開始前就離線，
   會在時段開始後第一次判定離線時發送通知；這符合「處於計劃時間且宕機即通知」。
-- 計劃時段外不會對正常伺服器做任何網路探測。
+- 計劃時段外不會對正常伺服器做任何網絡探測。
 
 ### 監控模式
 
@@ -166,7 +166,7 @@
 
 ### 通知內容
 
-- 發送到 `target_groups` 內所有已設定的 UMO（群組或私聊會話）。
+- 發送到 `target_groups` 內所有已設定的 UMO（群組或私人聊天會話）。
 - 全域通知文案可在插件頁的「全局通知模板」或配置表單自訂（支援 `{server}`、`{time}`、
   `{status}` 等佔位符）；也可在伺服器頁面為個別伺服器覆寫。
 
@@ -200,7 +200,7 @@ node --check views/servers/app.js   # 前端語法檢查（需要 Node.js）
 ## 變更紀錄（給接手的 Agent）
 
 - 2026-12-20：建立插件骨架、`AGENTS.md`、依賴與工具設定。
-- 2026-12-20：確認需求語意：範圍＝每日起止時間；頻率＝每天／每週／工作日等重複規則；
+- 2026-12-20：確認需求語意：範圍＝每日起止時間；頻率＝每天／每星期／工作日等重複規則；
   宕機時通知「開始重啟」，恢復時通知「恢復」，每次宕機只通知一次。
 - 2026-12-20：完成核心監控／通知邏輯、AstrBot 入口與插件配置表單。
 - 2026-12-20：完成插件頁面「伺服器與重啟計劃」（每個伺服器一區、可新增多個範圍、
@@ -228,3 +228,6 @@ node --check views/servers/app.js   # 前端語法檢查（需要 Node.js）
   `README.zh-CN.md`，移除 `README.en.md`，三語 README 的語言切換連結同步更新。
 - 2026-12-21：README 預設語言改回簡體中文：`README.md` 還原為簡體中文，恢復
   `README.en.md`，移除 `README.zh-CN.md`，三語 README 的語言切換連結同步更新。
+- 2026-12-21：繁體中文文件與介面（`README.zh-TW.md`、`.astrbot-plugin/i18n/zh-TW.json`、
+  本檔）改用港式繁體中文用語（例如網絡、用戶、星期一、每星期、群組聊天／私人聊天、傳回）；
+  locale key 維持 `zh-TW` 以相容 AstrBot。

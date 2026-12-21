@@ -7,7 +7,7 @@
   "config": {
     "target_groups": {
       "description": "通知目標會話",
-      "hint": "用下方選擇器挑選要接收通知的群組或私聊會話。儲存的是完整的 UMO；也可以在插件頁的「廣播目標會話」中勾選已知會話。若之後更改 AstrBot 的會話隔離（unique_session）設定，請重新選擇。"
+      "hint": "用下方選擇器挑選要接收通知的群組或私人聊天會話。儲存的是完整的 UMO；也可以在插件頁的「廣播目標會話」中勾選已知會話。若之後更改 AstrBot 的會話隔離（unique_session）設定，請重新選擇。"
     },
     "timezone": {
       "description": "時區",
@@ -23,7 +23,7 @@
     },
     "failure_threshold": {
       "description": "連續失敗幾次才判定離線",
-      "hint": "預設 1 次；設為 2 以上可降低網路瞬斷造成的誤報，但通知會延後。"
+      "hint": "預設 1 次；設為 2 以上可降低網絡瞬斷造成的誤報，但通知會延後。"
     },
     "notify_on_down": {
       "description": "發送「開始重啟」通知",
@@ -73,7 +73,7 @@
         "global": "全域設定",
         "globalHint": "目標會話與通知模板可在本頁編輯；時區、探測間隔、失敗門檻與通知開關仍在 AstrBot 插件配置中。",
         "servers": "伺服器",
-        "serversHint": "每個伺服器各為一個區塊。可設定 Ping 或 GameDig 監控，並新增多個計劃範圍（每日起止時間 + 每天／每週／工作日／週末）。",
+        "serversHint": "每個伺服器各為一個區塊。可設定 Ping 或 GameDig 監控，並新增多個計劃範圍（每日起止時間 + 每天／每星期／工作日／週末）。",
         "placeholders": "通知模板佔位符",
         "placeholdersHint": "以下佔位符可用於全域模板或個別伺服器的自訂文案。未知的佔位符會顯示為空白。"
       },
@@ -120,19 +120,19 @@
         "tcp": "TCP 連接埠探測"
       },
       "weekdays": {
-        "mon": "週一",
-        "tue": "週二",
-        "wed": "週三",
-        "thu": "週四",
-        "fri": "週五",
-        "sat": "週六",
-        "sun": "週日"
+        "mon": "星期一",
+        "tue": "星期二",
+        "wed": "星期三",
+        "thu": "星期四",
+        "fri": "星期五",
+        "sat": "星期六",
+        "sun": "星期日"
       },
       "frequencies": {
         "daily": "每天",
         "weekdays": "工作日",
         "weekends": "週末",
-        "weekly": "每週"
+        "weekly": "每星期"
       },
       "common": {
         "listSeparator": "、"
@@ -154,7 +154,7 @@
       },
       "ranges": {
         "heading": "重啟計劃範圍",
-        "hint": "頻率可用每天／工作日／週末，或每週並勾選星期。結束時間早於或等於開始時間會視為跨午夜／24 小時。",
+        "hint": "頻率可用每天／工作日／週末，或每星期並勾選星期。結束時間早於或等於開始時間會視為跨午夜／24 小時。",
         "empty": "尚未新增計劃範圍；這個伺服器不會觸發通知。",
         "start": "開始時間",
         "end": "結束時間",
@@ -163,7 +163,7 @@
         "weekday": "星期",
         "pickOneDay": "至少選擇一天",
         "summary": "範圍 {index}：{summary}",
-        "weeklyWithDays": "每週（{days}）",
+        "weeklyWithDays": "每星期（{days}）",
         "overnightSuffix": "（跨午夜）",
         "fullDaySuffix": "（24 小時）",
         "timeRange": "{start}–{end}"
@@ -190,7 +190,7 @@
         "portRequired": "第 {index} 個伺服器：需要 1–65535 的連接埠",
         "gameRequired": "第 {index} 個伺服器：GameDig 模式需要遊戲類型",
         "rangeTimeRequired": "第 {index} 個伺服器的範圍 {range}：需要開始與結束時間",
-        "weeklyDayRequired": "第 {index} 個伺服器的範圍 {range}：每週模式至少需要選擇一天"
+        "weeklyDayRequired": "第 {index} 個伺服器的範圍 {range}：每星期模式至少需要選擇一天"
       },
       "notices": {
         "saved": "設定已儲存。",
@@ -233,7 +233,7 @@
           "gamedig_timeout": "GameDig 查詢逾時",
           "gamedig_config": "GameDig 設定錯誤（請檢查 game id）",
           "gamedig_failed": "GameDig 查詢失敗",
-          "gamedig_bad_response": "GameDig 回傳了無法解析的回應",
+          "gamedig_bad_response": "GameDig 傳回了無法解析的回應",
           "gamedig_missing_config": "GameDig 模式缺少遊戲類型或連接埠",
           "unknown_mode": "不支援的監控模式",
           "unexpected": "探測發生未預期錯誤"
@@ -241,7 +241,7 @@
       },
       "targets": {
         "title": "廣播目標會話",
-        "hint": "勾選要接收重啟／恢復通知的群聊或私聊會話。新發現的會話不會自動勾選。",
+        "hint": "勾選要接收重啟／恢復通知的群組聊天或私人聊天會話。新發現的會話不會自動勾選。",
         "count": "已選 {selected} / {total}",
         "searchPlaceholder": "搜尋群名、會話 ID 或 UMO",
         "allPlatforms": "全部平台",
@@ -249,15 +249,15 @@
         "allStatus": "全部",
         "selectedStatus": "已選",
         "unselectedStatus": "未選",
-        "typeGroup": "群聊",
-        "typePrivate": "私聊",
+        "typeGroup": "群組聊天",
+        "typePrivate": "私人聊天",
         "typeOther": "其他",
         "selectAll": "全選目前篩選",
         "clear": "清空選擇",
         "refresh": "重新整理會話列表",
         "refreshDone": "已重新整理：{count} 個會話",
         "loading": "正在載入會話列表…",
-        "empty": "尚未發現任何會話。請先讓機器人在目標群或私聊中收到一則訊息，或接入 aiocqhttp 後點擊「重新整理會話列表」。",
+        "empty": "尚未發現任何會話。請先讓機器人在目標群組或私人聊天中收到一則訊息，或接入 aiocqhttp 後點擊「重新整理會話列表」。",
         "emptyFiltered": "沒有符合篩選條件的會話。",
         "error": "載入會話列表失敗：{error}",
         "missing": "已儲存但未發現",
