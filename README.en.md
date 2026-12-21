@@ -12,6 +12,7 @@
 - **Both start and recovery covered** — inside a scheduled window, a notice is sent both when a restart starts and when the service recovers.
 - **Quick target selection** — choose broadcast targets from AstrBot's platform caches and database, and refresh the session list from aiocqhttp.
 - **Your notices, your way** — customize notification templates with a rich set of placeholders.
+- **Notification language** — set it globally or per server; placeholder content follows the selected language.
 
 ## Install
 
@@ -59,7 +60,7 @@ Sessions are discovered from platform adapter caches, AstrBot's database (read-o
 
 Add a server on the plugin page. Each server has:
 
-| Field | Description |
+| Setting | Description |
 | --- | --- |
 | Name | Display name used in notifications. |
 | Enabled | Whether this server is monitored. |
@@ -70,6 +71,7 @@ Add a server on the plugin page. Each server has:
 | Ping method | `ICMP` or `TCP` when the monitor mode is `Ping`. |
 | Schedule ranges | One or more scheduled restart windows. |
 | Message templates | Optional; leave empty to use the global templates. |
+| Notification language | Display language for placeholder content; choose “Use global setting” to follow the global setting. |
 
 Each schedule range has:
 
@@ -87,6 +89,7 @@ These settings are edited in the **Global settings** section of the plugin page 
 | --- | --- | --- |
 | Broadcast target sessions | N/A | Sessions that receive notices; select them on the plugin page in “Broadcast target sessions”. |
 | Timezone | `Asia/Shanghai` | IANA timezone used to evaluate schedules and broadcast times, for example `Asia/Shanghai`, `Asia/Hong_Kong`, or `Asia/Taipei`. Leave empty to use the host timezone. |
+| Notification language | 简体中文 | Display language for placeholder content in notification templates (status, mode, schedule range, errors, etc.); the template text itself is not translated. |
 | Probe interval (seconds) | `10` | Interval between two probes while a schedule window is active. |
 | Probe timeout (seconds) | `5` | Maximum time to wait for a single probe. |
 | Consecutive failures before marking offline | `1` | Consecutive failed probes required before a server is treated as offline. |
@@ -108,7 +111,7 @@ These settings are edited in the **Global settings** section of the plugin page 
 
 Templates can be edited in the **Global notification templates** card on the plugin page. Each server can also define its own overrides in its section. An empty server override falls back to the global template, and an empty global template falls back to the built-in default.
 
-The built-in default templates and the text produced by placeholders such as `{status}`, `{mode}`, `{range}`, and `{error}` are in Simplified Chinese; customize the templates if you want notices in another language.
+The built-in default template text remains in Simplified Chinese; the content produced by placeholders such as `{status}`, `{mode}`, `{range}`, and `{error}` follows the notification language setting (global or per-server). Customize the template text if you want notices in another language.
 
 | Placeholder | Value |
 | --- | --- |
