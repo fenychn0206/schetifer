@@ -5,22 +5,27 @@
    * AstrBot PurpleTheme and the plugin logo (#3c96ca). */
   --primary: var(--astrbot-color-primary, #3c96ca);
   --primary-soft: color-mix(in srgb, var(--primary) 12%, transparent);
-  --primary-soft-strong: color-mix(in srgb, var(--primary) 20%, transparent);
   --on-primary: var(--astrbot-color-on-primary, #ffffff);
   --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%236b7280' d='M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z'/%3E%3C/svg%3E");
   --ok: #15803d;
   --ok-soft: rgba(21, 128, 61, 0.12);
   --warn: #b45309;
   --warn-soft: rgba(180, 83, 9, 0.13);
-  --danger: #b91c1c;
-  --danger-soft: rgba(185, 28, 28, 0.12);
+  --danger: var(--astrbot-color-error, #b91c1c);
+  --danger-soft: color-mix(in srgb, var(--danger) 12%, transparent);
   --info: var(--primary);
   --info-soft: var(--primary-soft);
   --config-text: var(--astrbot-color-text, #111827);
   --config-muted: var(--astrbot-color-text-secondary, #6b7280);
   --config-surface: var(--astrbot-color-surface, #ffffff);
+  --config-surface-bright: color-mix(in srgb, var(--config-surface) 86%, white);
   --config-border: color-mix(in srgb, var(--config-text) 13%, transparent);
   --config-divider: color-mix(in srgb, var(--config-text) 9%, transparent);
+  --config-control-border: color-mix(in srgb, var(--config-text) 38%, transparent);
+  --config-control-border-hover: color-mix(in srgb, var(--config-text) 87%, transparent);
+  --config-radius-control: var(--astrbot-radius-control, 12px);
+  --config-radius-card: var(--astrbot-radius-card, 20px);
+  --config-radius-dialog: var(--astrbot-radius-dialog, 28px);
 }
 
 * {
@@ -142,7 +147,7 @@ textarea {
   width: 100%;
   height: 1px;
   margin-top: 12px;
-  background: var(--config-divider);
+  background: color-mix(in srgb, var(--config-text) 10%, transparent);
 }
 
 .config-page-shell {
@@ -190,7 +195,7 @@ textarea {
   min-height: 34px;
   padding: 6px 9px 6px 12px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--config-radius-control);
   background: transparent;
   color: color-mix(in srgb, var(--config-text) 64%, transparent);
   cursor: pointer;
@@ -280,10 +285,10 @@ textarea {
   margin-bottom: 28px;
   overflow: hidden;
   border: 1px solid var(--config-border);
-  border-radius: var(--astrbot-radius-card, 12px);
+  border-radius: var(--config-radius-card);
   background: var(--config-surface);
   box-shadow: none;
-  padding: 16px;
+  padding: 0 0 8px;
 }
 
 .config-card-head {
@@ -292,7 +297,8 @@ textarea {
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
-  margin-bottom: 10px;
+  margin: 0;
+  padding: 16px 16px 8px;
 }
 
 .config-card-title {
@@ -318,17 +324,18 @@ textarea {
 
 .config-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 16px;
+  grid-template-columns: minmax(0, 1fr) minmax(180px, 34%);
+  gap: 18px;
   align-items: center;
   min-width: 0;
   min-height: 60px;
   margin: 0;
-  padding: 12px 0;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--config-divider);
 }
 
-.config-row + .config-row {
-  border-top: 1px solid var(--config-divider);
+.config-row:last-child {
+  border-bottom: 0;
 }
 
 .config-row-info {
@@ -357,7 +364,10 @@ textarea {
   display: flex;
   align-items: center;
   justify-content: flex-end;
+  width: 100%;
+  max-width: 270px;
   min-width: 0;
+  justify-self: end;
 }
 
 .config-row-control > .input,
@@ -368,13 +378,18 @@ textarea {
 }
 
 .config-row--stack {
-  grid-template-columns: 1fr;
-  gap: 8px;
-  align-items: stretch;
+  display: block;
+}
+
+.config-row--stack .config-row-info {
+  margin-bottom: 14px;
 }
 
 .config-row--stack .config-row-control {
+  width: 100%;
+  max-width: none;
   justify-content: stretch;
+  justify-self: auto;
 }
 
 .config-row--stack .config-row-control > .input,
@@ -384,6 +399,7 @@ textarea {
 
 .config-card-foot {
   margin-top: 8px;
+  padding: 0 16px;
 }
 
 /* --------------------------------------------------------------------------
@@ -395,45 +411,54 @@ select.input,
 textarea.input {
   width: 100%;
   min-width: 0;
-  border: 1px solid var(--config-border);
-  border-radius: 8px;
+  min-height: 40px;
+  border: 1px solid var(--config-control-border);
+  border-radius: var(--config-radius-control);
   background-color: transparent;
   color: var(--config-text);
-  padding: 8px 10px;
+  padding: 0 16px;
   outline: none;
+  font-size: 14px;
   transition:
-    border-color 0.15s ease,
+    border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1),
     background-color 0.15s ease,
-    box-shadow 0.15s ease;
+    box-shadow 0.2s cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 0.15s ease;
+}
+
+input.input,
+select.input {
+  height: 40px;
 }
 
 .input::placeholder,
 textarea.input::placeholder {
-  color: color-mix(in srgb, var(--config-text) 45%, transparent);
+  color: color-mix(in srgb, var(--config-text) 38%, transparent);
 }
 
-.input:hover,
-select.input:hover,
-textarea.input:hover {
-  border-color: color-mix(in srgb, var(--config-text) 24%, transparent);
+.input:not(:disabled):hover,
+select.input:not(:disabled):hover,
+textarea.input:not(:disabled):hover {
+  border-color: var(--config-control-border-hover);
 }
 
 .input:focus,
 select.input:focus,
 textarea.input:focus {
   border-color: var(--primary);
-  box-shadow: 0 0 0 2px var(--primary-soft);
+  box-shadow: inset 0 0 0 1px var(--primary);
 }
 
 .input:disabled,
 select.input:disabled,
 textarea.input:disabled {
-  opacity: 0.6;
+  opacity: 0.38;
   cursor: not-allowed;
 }
 
 textarea.input {
   min-height: 72px;
+  padding: 8px 16px;
   resize: vertical;
   line-height: 1.5;
 }
@@ -443,7 +468,8 @@ textarea.input {
 select.input {
   -webkit-appearance: none;
   appearance: none;
-  padding-right: 30px;
+  height: 40px;
+  padding-right: 36px;
   background-image: var(--select-arrow);
   background-repeat: no-repeat;
   background-position: right 8px center;
@@ -451,19 +477,34 @@ select.input {
   cursor: pointer;
 }
 
+input.input[type="number"]::-webkit-inner-spin-button,
+input.input[type="number"]::-webkit-outer-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+}
+
+input.input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 8px;
+  min-height: 36px;
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: var(--config-radius-control);
   background: transparent;
   color: var(--config-text);
-  padding: 7px 12px;
+  padding: 0 16px;
   cursor: pointer;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
+  font-weight: 400;
+  letter-spacing: 0;
   line-height: 1.25;
+  text-transform: capitalize;
   white-space: nowrap;
   transition:
     background 0.15s ease,
@@ -473,37 +514,39 @@ select.input {
 }
 
 .btn:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--config-text) 5%, transparent);
+  background: color-mix(in srgb, var(--config-text) 8%, transparent);
 }
 
 .btn:disabled {
   cursor: not-allowed;
-  opacity: 0.5;
+  opacity: 0.38;
 }
 
 .btn.primary {
-  border-color: color-mix(in srgb, var(--primary) 30%, transparent);
-  background: var(--primary-soft);
+  border-color: transparent;
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
   color: var(--primary);
 }
 
 .btn.primary:hover:not(:disabled) {
-  background: var(--primary-soft-strong);
+  background: color-mix(in srgb, var(--primary) 18%, transparent);
 }
 
 .btn.small {
-  gap: 6px;
-  padding: 5px 9px;
+  gap: 4px;
+  min-height: 28px;
+  padding: 0 12px;
   font-size: 0.75rem;
 }
 
 .btn.danger {
-  border-color: color-mix(in srgb, var(--danger) 35%, transparent);
+  border-color: transparent;
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
   color: var(--danger);
 }
 
 .btn.danger:hover:not(:disabled) {
-  background: var(--danger-soft);
+  background: color-mix(in srgb, var(--danger) 18%, transparent);
 }
 
 .btn.ghost {
@@ -526,8 +569,8 @@ select.input {
 
 .btn-icon .material-icon,
 .select-icon .material-icon {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
 }
 
 /* Neutral and secondary buttons use the theme color for their icon while
@@ -538,10 +581,7 @@ select.input {
 
 .btn:focus-visible,
 .config-workspace__nav-item:focus-visible,
-.target-tab:focus-visible,
-.input:focus-visible,
-select.input:focus-visible,
-textarea.input:focus-visible {
+.target-tab:focus-visible {
   outline: 2px solid color-mix(in srgb, var(--primary) 55%, transparent);
   outline-offset: 2px;
 }
@@ -560,7 +600,7 @@ textarea.input:focus-visible {
 
 .select-icon {
   position: absolute;
-  left: 8px;
+  left: 10px;
   z-index: 1;
   color: var(--primary);
   pointer-events: none;
@@ -569,7 +609,7 @@ textarea.input:focus-visible {
 .input.language-select {
   width: auto;
   min-width: 132px;
-  padding: 7px 30px 7px 28px;
+  padding: 0 36px;
 }
 
 .config-toolbar-actions .btn {
@@ -579,7 +619,7 @@ textarea.input:focus-visible {
 }
 
 .config-toolbar-actions .btn:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--config-text) 5%, transparent);
+  background: color-mix(in srgb, var(--config-text) 8%, transparent);
   color: var(--config-text);
 }
 
@@ -596,7 +636,7 @@ textarea.input:focus-visible {
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: var(--primary);
+  background: var(--astrbot-color-darkprimary, var(--primary));
   color: var(--on-primary);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
   cursor: pointer;
@@ -606,7 +646,7 @@ textarea.input:focus-visible {
 }
 
 .fab:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--primary) 88%, black);
+  background: color-mix(in srgb, var(--astrbot-color-darkprimary, var(--primary)) 88%, black);
 }
 
 .fab:disabled {
@@ -657,17 +697,35 @@ textarea.input:focus-visible {
   pointer-events: none;
 }
 
+.unsaved-changes-pill__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  line-height: 0;
+}
+
+.unsaved-changes-pill__icon .material-icon {
+  width: 18px;
+  height: 18px;
+}
+
 .notice {
   position: fixed;
   left: 50%;
   bottom: 120px;
   z-index: 1100;
+  display: flex;
+  align-items: center;
   max-width: min(720px, calc(100vw - 32px));
+  min-height: 52px;
   margin: 0;
-  padding: 10px 14px;
+  padding: 14px 18px;
   border: 1px solid transparent;
   border-radius: 8px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  box-shadow: 0 10px 24px rgba(16, 24, 40, 0.16);
+  font-weight: 600;
+  line-height: 1.35;
   white-space: pre-line;
   word-break: break-word;
   transform: translateX(-50%);
@@ -694,34 +752,79 @@ textarea.input:focus-visible {
 }
 
 /* --------------------------------------------------------------------------
- * Native checkbox toggles and weekday chips.
+ * Inset switches and weekday checkboxes, matching AstrBot's Vuetify controls.
  * -------------------------------------------------------------------------- */
 
 .switch-label,
 .chip-check {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  position: relative;
   cursor: pointer;
 }
 
 .switch-label {
+  gap: 10px;
   font-size: 0.75rem;
   white-space: nowrap;
 }
 
-.switch-input,
-.chip-input {
-  width: 14px;
-  height: 14px;
+.switch-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
   margin: 0;
-  flex: none;
-  accent-color: var(--primary);
-  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .switch-track {
-  display: none;
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: 52px;
+  height: 32px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--config-text) 38%, transparent);
+  transition: background-color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.switch-track::after {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--config-surface-bright);
+  content: "";
+  transform: scale(0.6667);
+  transition:
+    background-color 0.2s cubic-bezier(0.4, 0, 0.2, 1),
+    left 0.15s 0.05s cubic-bezier(0, 0, 0.2, 1),
+    transform 0.15s 0.05s cubic-bezier(0, 0, 0.2, 1);
+}
+
+.switch-input:checked + .switch-track {
+  background: color-mix(in srgb, var(--primary) 60%, transparent);
+}
+
+.switch-input:checked + .switch-track::after {
+  left: 24px;
+  transform: none;
+}
+
+.switch-input:focus-visible + .switch-track {
+  outline: 2px solid color-mix(in srgb, var(--primary) 55%, transparent);
+  outline-offset: 2px;
+}
+
+.switch-input:disabled + .switch-track {
+  opacity: 0.38;
+}
+
+.switch-label:has(.switch-input:disabled) {
+  cursor: not-allowed;
 }
 
 .switch-text {
@@ -729,13 +832,22 @@ textarea.input:focus-visible {
   font-size: 0.75rem;
 }
 
+.chip-input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  flex: none;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
 .chip-check {
+  gap: 6px;
   color: var(--config-muted);
-  font-size: 0.75rem;
+  font-size: 0.9rem;
   white-space: nowrap;
 }
 
-.switch-input:focus-visible,
 .chip-input:focus-visible,
 .session-row input[type="checkbox"]:focus-visible {
   outline: 2px solid color-mix(in srgb, var(--primary) 55%, transparent);
@@ -748,15 +860,12 @@ textarea.input:focus-visible {
 
 .template-textarea {
   min-height: 86px;
-  font-family:
-    ui-monospace, SFMono-Regular, Menlo, Monaco, "Roboto Mono",
-    "Helvetica Neue", monospace;
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.55;
 }
 
 .templates-card .config-card-foot {
-  color: var(--config-muted);
+  color: color-mix(in srgb, var(--config-text) 76%, transparent);
   font-size: 0.78rem;
   line-height: 1.45;
 }
@@ -766,9 +875,9 @@ details summary {
   align-items: center;
   gap: 8px;
   cursor: pointer;
-  color: var(--config-text);
-  font-size: 0.92rem;
-  font-weight: 700;
+  color: var(--primary);
+  font-size: 0.84rem;
+  font-weight: 650;
   list-style: none;
 }
 
@@ -781,7 +890,7 @@ details summary::before {
   height: 0;
   border-top: 5px solid transparent;
   border-bottom: 5px solid transparent;
-  border-left: 6px solid var(--config-muted);
+  border-left: 6px solid currentColor;
   content: "";
   transform: rotate(0deg);
   transition: transform 0.15s ease;
@@ -818,7 +927,7 @@ details[open] summary {
  * -------------------------------------------------------------------------- */
 
 .target-card {
-  padding-bottom: 16px;
+  padding: 16px;
 }
 
 .target-toolbar {
@@ -849,18 +958,20 @@ details[open] summary {
   align-items: center;
   overflow: hidden;
   border: 1px solid var(--config-border);
-  border-radius: 8px;
+  border-radius: var(--config-radius-control);
   background: var(--config-surface);
 }
 
 .target-tab {
-  padding: 5px 10px;
+  min-height: 28px;
+  padding: 0 10px;
   border: 0;
   border-right: 1px solid var(--config-divider);
   background: transparent;
   color: var(--config-muted);
-  font-size: 12px;
+  font-size: 0.75rem;
   cursor: pointer;
+  text-transform: capitalize;
 }
 
 .target-tab:last-child {
@@ -868,13 +979,14 @@ details[open] summary {
 }
 
 .target-tab:hover {
-  background: var(--primary-soft);
+  background: color-mix(in srgb, var(--config-text) 8%, transparent);
   color: var(--config-text);
 }
 
 .target-tab.active {
-  background: var(--primary);
-  color: var(--on-primary);
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+  color: var(--primary);
+  font-weight: 600;
 }
 
 .target-tab:focus-visible {
@@ -897,7 +1009,7 @@ details[open] summary {
 .session-list {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 10px;
   max-height: 340px;
   overflow-y: auto;
   padding-right: 2px;
@@ -906,41 +1018,42 @@ details[open] summary {
 
 .session-row {
   display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  padding: 7px 10px;
-  border: 1px solid var(--config-border);
-  border-radius: 8px;
-  background: transparent;
+  align-items: center;
+  gap: 18px;
+  min-height: 70px;
+  padding: 13px 14px 13px 16px;
+  border: 1px solid transparent;
+  border-radius: var(--config-radius-control);
+  background: color-mix(in srgb, var(--config-text) 4.5%, transparent);
   cursor: pointer;
-  transition:
-    border-color 0.15s ease,
-    background 0.15s ease;
+  transition: background-color 0.12s ease;
 }
 
 .session-row:hover {
-  border-color: var(--primary);
+  background: color-mix(in srgb, var(--config-text) 6.5%, transparent);
 }
 
 .session-row.selected {
-  border-color: color-mix(in srgb, var(--primary) 55%, var(--config-border));
   background: color-mix(in srgb, var(--primary) 6%, transparent);
 }
 
 .session-row.missing {
-  border-style: dashed;
+  border-color: color-mix(in srgb, var(--warn) 35%, transparent);
+  background: color-mix(in srgb, var(--warn) 6%, transparent);
 }
 
 .session-row input[type="checkbox"] {
-  width: 15px;
-  height: 15px;
-  margin: 2px 0 0;
+  order: 3;
+  width: 18px;
+  height: 18px;
+  margin: 0 0 0 auto;
   flex: none;
   accent-color: var(--primary);
   cursor: pointer;
 }
 
 .session-main {
+  order: 1;
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
@@ -949,8 +1062,9 @@ details[open] summary {
 }
 
 .session-name {
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 0.94rem;
+  font-weight: 740;
+  line-height: 1.35;
   color: var(--config-text);
   overflow-wrap: anywhere;
 }
@@ -959,12 +1073,14 @@ details[open] summary {
   font-family:
     ui-monospace, SFMono-Regular, Menlo, Monaco, "Roboto Mono",
     "Helvetica Neue", monospace;
-  font-size: 11px;
-  color: var(--config-muted);
+  font-size: 0.76rem;
+  line-height: 1.4;
+  color: color-mix(in srgb, var(--config-text) 54%, transparent);
   overflow-wrap: anywhere;
 }
 
 .session-badges {
+  order: 2;
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -977,7 +1093,7 @@ details[open] summary {
 .session-empty {
   padding: 16px 12px;
   border: 1px dashed var(--config-border);
-  border-radius: 10px;
+  border-radius: var(--config-radius-control);
   color: var(--config-muted);
   font-size: 12px;
   text-align: center;
@@ -986,7 +1102,7 @@ details[open] summary {
 .session-error {
   padding: 8px 10px;
   border: 1px solid color-mix(in srgb, var(--danger) 30%, transparent);
-  border-radius: 8px;
+  border-radius: var(--config-radius-control);
   background: var(--danger-soft);
   color: var(--danger);
   font-size: 12px;
@@ -995,7 +1111,7 @@ details[open] summary {
 
 .session-limit {
   padding: 6px 8px;
-  border-radius: 8px;
+  border-radius: var(--config-radius-control);
   background: var(--warn-soft);
   color: var(--warn);
   font-size: 11px;
@@ -1019,7 +1135,7 @@ details[open] summary {
 }
 
 .field-hint {
-  color: var(--config-muted);
+  color: color-mix(in srgb, var(--config-text) 76%, transparent);
   font-size: 0.78rem;
   line-height: 1.45;
   overflow-wrap: anywhere;
@@ -1049,7 +1165,8 @@ details[open] summary {
   justify-content: space-between;
   gap: 10px;
   flex-wrap: wrap;
-  margin-bottom: 12px;
+  margin: 0;
+  padding: 16px 16px 8px;
 }
 
 .card-title {
@@ -1116,11 +1233,11 @@ details[open] summary {
 }
 
 .server-status {
-  margin: 12px 0 4px;
+  margin: 12px 16px 4px;
   padding: 10px 12px;
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--astrbot-color-background, #f4f6fa) 65%, transparent);
-  border: 1px dashed var(--config-border);
+  border: 1px solid var(--config-border);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--astrbot-color-background, #f4f6fa) 45%, transparent);
 }
 
 .status-line {
@@ -1133,14 +1250,14 @@ details[open] summary {
 .status-details {
   margin-top: 6px;
   font-size: 12px;
-  color: var(--config-muted);
+  color: color-mix(in srgb, var(--config-text) 76%, transparent);
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
 
 .ranges-section {
-  margin-top: 14px;
+  margin: 14px 16px 0;
   padding-top: 12px;
   border-top: 1px solid var(--config-divider);
 }
@@ -1167,8 +1284,8 @@ details[open] summary {
 
 .range-row {
   border: 1px solid var(--config-border);
-  border-radius: 10px;
-  padding: 10px;
+  border-radius: 8px;
+  padding: 12px;
   background: color-mix(in srgb, var(--astrbot-color-background, #f4f6fa) 45%, transparent);
 }
 
@@ -1186,6 +1303,7 @@ details[open] summary {
   gap: 4px;
   min-height: 0;
   padding: 0;
+  border-bottom: 0;
 }
 
 .range-grid .config-row + .config-row {
@@ -1193,7 +1311,10 @@ details[open] summary {
 }
 
 .range-grid .config-row-control {
+  width: 100%;
+  max-width: none;
   justify-content: flex-start;
+  justify-self: auto;
 }
 
 .range-grid .config-row-control > .input,
@@ -1237,14 +1358,14 @@ details[open] summary {
 
 .empty {
   border: 1px dashed var(--config-border);
-  border-radius: 10px;
+  border-radius: var(--config-radius-control);
   padding: 20px;
   text-align: center;
   color: var(--config-muted);
 }
 
 .card-extra {
-  margin-top: 12px;
+  margin: 12px 16px 0;
   padding-top: 10px;
   border-top: 1px solid var(--config-divider);
 }
@@ -1255,7 +1376,8 @@ details[open] summary {
 
 .card-extra .config-row {
   min-height: 0;
-  padding: 8px 0;
+  padding: 10px 0;
+  border-bottom: 0;
 }
 
 .card-extra .field-hint {
@@ -1263,7 +1385,7 @@ details[open] summary {
 }
 
 .test-result {
-  margin-top: 10px;
+  margin: 10px 16px 0;
   padding: 8px 10px;
   border-radius: 8px;
   font-size: 12px;
@@ -1305,19 +1427,23 @@ details[open] summary {
 
 .confirm-dialog {
   width: min(440px, 100%);
-  padding: 18px;
-  border: 1px solid var(--config-border);
-  border-radius: 14px;
+  padding: 24px;
+  border: 0;
+  border-radius: var(--config-radius-dialog);
   background: var(--config-surface);
   color: var(--config-text);
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
 }
 
 .dialog-actions {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
-  margin-top: 16px;
+  margin-top: 24px;
+}
+
+.dialog-actions .btn {
+  border-radius: 999px;
 }
 
 html[data-theme="dark"] {
@@ -1326,8 +1452,8 @@ html[data-theme="dark"] {
   --ok-soft: rgba(74, 222, 128, 0.14);
   --warn: #fbbf24;
   --warn-soft: rgba(251, 191, 36, 0.15);
-  --danger: #f87171;
-  --danger-soft: rgba(248, 113, 113, 0.14);
+  --danger: var(--astrbot-color-error, #f87171);
+  --danger-soft: color-mix(in srgb, var(--danger) 14%, transparent);
 }
 
 @media (max-width: 720px) {
@@ -1347,20 +1473,40 @@ html[data-theme="dark"] {
 
   .config-workspace__nav {
     position: static;
-    flex-direction: row;
+    flex-flow: row wrap;
     gap: 6px;
-    overflow-x: auto;
+    overflow-y: hidden;
     padding-bottom: 2px;
   }
 
   .config-workspace__nav-item {
     flex: 0 0 auto;
     width: auto;
+    white-space: nowrap;
     border: 1px solid var(--config-border);
     background: var(--config-surface);
   }
 
   .config-workspace__main {
+    max-width: none;
+  }
+
+  .config-row {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    align-items: stretch;
+    padding: 14px 16px;
+  }
+
+  .config-row-control {
+    width: 100%;
+    max-width: none;
+    justify-self: stretch;
+  }
+
+  .config-row-control > .input,
+  .config-row-control > select,
+  .config-row-control > textarea {
     max-width: none;
   }
 
@@ -1409,22 +1555,6 @@ html[data-theme="dark"] {
 }
 
 @media (max-width: 600px) {
-  .config-row {
-    grid-template-columns: 1fr;
-    gap: 8px;
-    padding: 14px 0;
-  }
-
-  .config-row-control {
-    justify-content: stretch;
-  }
-
-  .config-row-control > .input,
-  .config-row-control > select,
-  .config-row-control > textarea {
-    max-width: none;
-  }
-
   .target-filter {
     flex: 1 1 120px;
   }
@@ -1436,6 +1566,6 @@ html[data-theme="dark"] {
   .session-badges {
     max-width: 100%;
     justify-content: flex-start;
-    padding-left: 23px;
+    padding-left: 0;
   }
 }

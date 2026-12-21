@@ -288,12 +288,15 @@
                         >
                       </div>
                       <div class="config-row-control">
-                        <input
-                          id="setting-notify-down"
-                          class="switch-input"
-                          type="checkbox"
-                          aria-label="发送「开始重启」通知"
-                        />
+                        <label class="switch-label">
+                          <input
+                            id="setting-notify-down"
+                            class="switch-input"
+                            type="checkbox"
+                            aria-label="发送「开始重启」通知"
+                          />
+                          <span class="switch-track" aria-hidden="true"></span>
+                        </label>
                       </div>
                     </div>
                     <div class="config-row">
@@ -311,12 +314,15 @@
                         >
                       </div>
                       <div class="config-row-control">
-                        <input
-                          id="setting-notify-recovery"
-                          class="switch-input"
-                          type="checkbox"
-                          aria-label="发送「恢复上线」通知"
-                        />
+                        <label class="switch-label">
+                          <input
+                            id="setting-notify-recovery"
+                            class="switch-input"
+                            type="checkbox"
+                            aria-label="发送「恢复上线」通知"
+                          />
+                          <span class="switch-track" aria-hidden="true"></span>
+                        </label>
                       </div>
                     </div>
                   </div>
@@ -528,6 +534,12 @@
         <span class="btn-label sr-only" data-i18n="views.servers.actions.save">保存更改</span>
       </button>
       <div id="dirty-indicator" class="unsaved-changes-pill" hidden role="status" aria-live="polite">
+        <span
+          class="unsaved-changes-pill__icon"
+          data-icon="alert-circle-outline"
+          data-icon-size="18"
+          aria-hidden="true"
+        ></span>
         <span data-i18n="views.servers.actions.dirty">有未保存的更改</span>
       </div>
     </div>

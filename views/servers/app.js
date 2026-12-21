@@ -91,6 +91,8 @@ const ICON_PATHS = {
   article:
     "M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z",
   dns: "M20 13H4c-.55 0-1 .45-1 1v6c0 .55.45 1 1 1h16c.55 0 1-.45 1-1v-6c0-.55-.45-1-1-1zM7 19c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zM20 3H4c-.55 0-1 .45-1 1v6c0 .55.45 1 1 1h16c.55 0 1-.45 1-1V4c0-.55-.45-1-1-1zM7 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z",
+  "alert-circle-outline":
+    "M11 15h2v2h-2zm0-8h2v6h-2zm.99-5C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8z",
   translate:
     "M12.87 15.07l-2.54-2.51.03-.03A17.52 17.52 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11.76-2.04zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2l-4.5-12zm-2.62 7l1.62-4.33L19.12 17h-3.24z",
 };
@@ -305,6 +307,18 @@ function setPageLanguage(locale, manual = false) {
 
 function applyBridgeContext(context, { force = false } = {}) {
   if (!context) return;
+  const themeColors =
+    context.themeColors && typeof context.themeColors === "object"
+      ? context.themeColors
+      : null;
+  if (themeColors && typeof themeColors.darkprimary === "string" && themeColors.darkprimary) {
+    document.documentElement.style.setProperty(
+      "--astrbot-color-darkprimary",
+      themeColors.darkprimary,
+    );
+  } else {
+    document.documentElement.style.removeProperty("--astrbot-color-darkprimary");
+  }
   const rawI18n = context.i18n && typeof context.i18n === "object" ? context.i18n : {};
   const pageTranslations = {};
   for (const locale of SUPPORTED_LOCALES) {
@@ -500,6 +514,12 @@ function setActiveSection(section) {
   document.querySelectorAll("[data-section-panel]").forEach((panel) => {
     panel.hidden = panel.dataset.sectionPanel !== section;
   });
+  const activeButton = document.querySelector(
+    `.config-workspace__nav-item[data-section="${section}"]`,
+  );
+  if (activeButton) {
+    activeButton.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }
 }
 
 /* ------------------------------------------------------------------ */
