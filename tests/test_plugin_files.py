@@ -137,3 +137,44 @@ def test_language_selector_has_no_visible_label_and_selects_share_arrow() -> Non
     assert "appearance: none;" in css
     assert "background-position: right 8px center;" in css
     assert "background-size: 16px 16px;" in css
+
+
+def test_view_uses_astrbot_config_workspace_layout() -> None:
+    html = (ROOT / "views" / "servers" / "index.html").read_text(encoding="utf-8")
+    for needle in (
+        "config-workspace-shell",
+        "config-workspace__nav",
+        'data-section="global"',
+        'data-section-panel="global"',
+        'class="fab primary"',
+    ):
+        assert needle in html
+
+    css = (ROOT / "views" / "servers" / "style.css").read_text(encoding="utf-8")
+    for needle in (
+        ".config-workspace {",
+        "grid-template-columns: 126px minmax(0, 1fr);",
+        ".config-row {",
+        ".config-row-control",
+        ".unsaved-changes-pill",
+    ):
+        assert needle in css
+
+    app = (ROOT / "views" / "servers" / "app.js").read_text(encoding="utf-8")
+    assert "setActiveSection" in app
+    assert "config-row" in app
+
+
+def test_view_uses_astrbot_panel_fonts() -> None:
+    html = (ROOT / "views" / "servers" / "index.html").read_text(encoding="utf-8")
+    assert (
+        "https://fonts.googleapis.com/css2?family=Outfit&family=Noto+Sans:wght@100..900&display=swap"
+        in html
+    )
+
+    css = (ROOT / "views" / "servers" / "style.css").read_text(encoding="utf-8")
+    assert '"Outfit", "Noto Sans"' in css
+    assert "--astrbot-font-cjk-sans" in css
+    assert '"Noto Sans TC"' not in css
+    assert '"PingFang TC"' not in css
+    assert '"Microsoft JhengHei"' not in css
