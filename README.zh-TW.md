@@ -15,6 +15,15 @@
 
 ## 安裝
 
+| 項目 | 要求 | 說明 |
+| --- | --- | --- |
+| AstrBot | >= 4.30.0 | 執行環境 |
+| Python | >= 3.12 | 執行環境 |
+| gamedig | >= 0.10.0 | 用於 GameDig 模式查詢遊戲伺服器 |
+| icmplib | >= 3.0.4 | 用於 ICMP Ping；可能需要主機權限，不可用時請改用 TCP Ping 或 GameDig |
+
+Python 依賴已宣告於 `requirements.txt`，由 AstrBot 安裝。
+
 **AstrBot WebUI**
 
 打開 **插件 → 已安裝**，點擊 **安裝插件（+）**，選擇 **從連結安裝**，填入：
@@ -27,21 +36,12 @@ AstrBot 會讀取 `metadata.yaml`，並依 `requirements.txt` 安裝所需的 Py
 
 **手動安裝**
 
-需要 AstrBot 4.30.0 或更新版本、Python 3.12 或更新版本。
-
 ```sh
 cd AstrBot/data/plugins
 git clone https://github.com/fenychn0206/schetifer astrbot_plugin_schetifer
 ```
 
 然後在 AstrBot WebUI 中重新載入插件。
-
-**依賴套件**
-
-- `gamedig>=0.10.0`——用於 GameDig 模式查詢遊戲伺服器。
-- `icmplib>=3.0.4`——用於 ICMP Ping。依主機權限而定，ICMP Ping 可能需要額外權限；不可使用時請改用 TCP Ping 或 GameDig。
-
-這些依賴已宣告於 `requirements.txt`，由 AstrBot 安裝。
 
 ## 使用
 

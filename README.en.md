@@ -15,6 +15,15 @@
 
 ## Install
 
+| Component | Requirement | Notes |
+| --- | --- | --- |
+| AstrBot | >= 4.30.0 | Runtime |
+| Python | >= 3.12 | Runtime |
+| gamedig | >= 0.10.0 | Queries game servers in GameDig mode |
+| icmplib | >= 3.0.4 | Performs ICMP Ping; may need host privileges—use TCP Ping or GameDig when it is unavailable |
+
+The Python dependencies are declared in `requirements.txt` and installed by AstrBot.
+
 **AstrBot WebUI**
 
 Open **Plugins → Installed**, click **Install plugin (+)**, choose **Install from link**, and paste:
@@ -27,21 +36,12 @@ AstrBot reads `metadata.yaml` and installs the Python dependencies declared in `
 
 **Manual**
 
-Requires AstrBot 4.30.0 or later and Python 3.12 or later.
-
 ```sh
 cd AstrBot/data/plugins
 git clone https://github.com/fenychn0206/schetifer astrbot_plugin_schetifer
 ```
 
 Then reload the plugin in the AstrBot WebUI.
-
-**Dependencies**
-
-- `gamedig>=0.10.0` — queries game servers in GameDig mode.
-- `icmplib>=3.0.4` — performs ICMP Ping. Depending on host permissions, ICMP Ping may need extra privileges; use TCP Ping or GameDig when it is unavailable.
-
-Both are declared in `requirements.txt` and installed by AstrBot.
 
 ## Usage
 

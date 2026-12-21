@@ -250,3 +250,5 @@ node --check views/servers/app.js   # 前端语法检查（需要 Node.js）
   插件页新增可编辑的时区、探测间隔／超时、连续失败门槛与通知开关；i18n 移除 `config` 段。
 - 2026-12-21：三语 README 同步：特性区块改用新的文案，使用说明改为插件页一站式配置，
   补充 `settings.json` 与旧版配置迁移说明。
+- 2026-12-21：三语 README 在「安装」标题下新增安装要求表格（AstrBot、Python、gamedig、
+  icmplib），并移除重复的依赖说明。
