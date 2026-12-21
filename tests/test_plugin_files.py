@@ -178,3 +178,25 @@ def test_view_uses_astrbot_panel_fonts() -> None:
     assert '"Noto Sans TC"' not in css
     assert '"PingFang TC"' not in css
     assert '"Microsoft JhengHei"' not in css
+
+
+def test_view_uses_astrbot_panel_control_details() -> None:
+    html = (ROOT / "views" / "servers" / "index.html").read_text(encoding="utf-8")
+    assert 'class="switch-track"' in html
+    assert 'data-icon="alert-circle-outline"' in html
+
+    css = (ROOT / "views" / "servers" / "style.css").read_text(encoding="utf-8")
+    for needle in (
+        "--config-radius-control: var(--astrbot-radius-control, 12px);",
+        "--config-radius-card: var(--astrbot-radius-card, 20px);",
+        "grid-template-columns: minmax(0, 1fr) minmax(180px, 34%);",
+        "--danger: var(--astrbot-color-error, #b91c1c);",
+        "var(--astrbot-color-darkprimary",
+        ".switch-track::after",
+        "background: color-mix(in srgb, var(--primary) 12%, transparent);",
+        "flex-flow: row wrap;",
+    ):
+        assert needle in css
+
+    app = (ROOT / "views" / "servers" / "app.js").read_text(encoding="utf-8")
+    assert "themeColors.darkprimary" in app
