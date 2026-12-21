@@ -33,7 +33,7 @@
       },
       "sections": {
         "global": "全域設定",
-        "globalHint": "所有全域設定均可在此頁編輯：目標會話、通知模板、時區、探測與通知開關。",
+        "globalHint": "時區、通知語言、探測與通知開關適用於所有伺服器。",
         "servers": "伺服器",
         "serversHint": "每個伺服器各為一個區塊。可設定 Ping 或 GameDig 監控，並新增多個計劃範圍（每日起止時間 + 每天／每星期／工作日／週末）。",
         "placeholders": "通知模板佔位符",
@@ -41,7 +41,7 @@
       },
       "settings": {
         "generalTitle": "探測與通知",
-        "generalHint": "這些設定對所有伺服器生效；修改後請點擊頁面頂部的「儲存變更」。",
+        "generalHint": "這些設定對所有伺服器生效；修改後請點擊右下角的儲存按鈕。",
         "timezoneLabel": "時區",
         "timezoneHint": "計劃時間使用的 IANA 時區，例如 Asia/Shanghai、Asia/Hong_Kong、Asia/Taipei。留空會使用系統時區。",
         "probeIntervalLabel": "探測間隔（秒）",
@@ -231,15 +231,22 @@
         "error": "載入會話列表失敗：{error}",
         "missing": "已儲存但未發現",
         "limit": "僅顯示前 {limit} 個會話；請使用搜尋或篩選縮小範圍。",
-        "foot": "勾選後會向這些會話發送通知；修改後請點擊頁面頂部的「儲存變更」。",
+        "foot": "勾選後會向這些會話發送通知；修改後請點擊右下角的儲存按鈕。",
         "listCount": "顯示 {shown} / 篩選 {filtered} / 全部 {total}"
       },
       "templates": {
         "title": "全域通知模板",
-        "hint": "留空會使用預設模板；修改後請點擊頁面頂部的「儲存變更」。",
+        "hint": "留空會使用預設模板；修改後請點擊右下角的儲存按鈕。",
         "down": "「開始重啟」通知模板",
         "recovery": "「恢復上線」通知模板",
         "placeholders": "可用佔位符：{placeholders}"
+      },
+      "nav": {
+        "label": "設定分區",
+        "global": "全域設定",
+        "targets": "通知目標",
+        "templates": "通知模板",
+        "servers": "伺服器"
       }
     }
   }

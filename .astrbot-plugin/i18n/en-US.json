@@ -33,7 +33,7 @@
       },
       "sections": {
         "global": "Global settings",
-        "globalHint": "All global settings can be edited on this page: target sessions, notification templates, timezone, probing, and notification switches.",
+        "globalHint": "Timezone, notification language, probing, and notification switches apply to all servers.",
         "servers": "Servers",
         "serversHint": "Each server is its own section. Configure Ping or GameDig monitoring and add multiple schedule ranges (daily start/end time + daily, weekly, weekdays, or weekends).",
         "placeholders": "Template placeholders",
@@ -41,7 +41,7 @@
       },
       "settings": {
         "generalTitle": "Probing and notifications",
-        "generalHint": "These settings apply to all servers. Click Save changes at the top after editing.",
+        "generalHint": "These settings apply to all servers. Click the save button at the bottom right after editing.",
         "timezoneLabel": "Timezone",
         "timezoneHint": "IANA timezone used for schedules, e.g. Asia/Shanghai, Asia/Hong_Kong, or Asia/Taipei. Leave empty to use the host timezone.",
         "probeIntervalLabel": "Probe interval (seconds)",
@@ -231,15 +231,22 @@
         "error": "Failed to load sessions: {error}",
         "missing": "Saved, not discovered",
         "limit": "Showing the first {limit} sessions; narrow the list with search or filters.",
-        "foot": "Notifications are sent to selected sessions; click “Save changes” at the top after editing.",
+        "foot": "Notifications are sent to selected sessions; click the save button at the bottom right after editing.",
         "listCount": "Showing {shown} / filtered {filtered} / total {total}"
       },
       "templates": {
         "title": "Global notification templates",
-        "hint": "Leave empty to use the defaults; click “Save changes” at the top after editing.",
+        "hint": "Leave empty to use the defaults; click the save button at the bottom right after editing.",
         "down": "\"Restart started\" message template",
         "recovery": "\"Server recovered\" message template",
         "placeholders": "Available placeholders: {placeholders}"
+      },
+      "nav": {
+        "label": "Configuration sections",
+        "global": "General",
+        "targets": "Targets",
+        "templates": "Templates",
+        "servers": "Servers"
       }
     }
   }
