@@ -1,167 +1,167 @@
 <p align="right">
-  <b>English</b> · <a href="./README.zh-CN.md">简体中文</a> · <a href="./README.zh-TW.md">繁體中文</a>
+  <a href="./README.en.md">English</a> · <b>简体中文</b> · <a href="./README.zh-TW.md">繁體中文</a>
 </p>
 
 <h1 align="center">shetifer</h1>
-<p align="center">AstrBot message notification tool for scheduled server restart jobs</p>
+<p align="center">适用于服务器的计划重启作业 Astrbot 消息提示工具</p>
 
-- With **scheduled windows**, a server is only probed while at least one enabled window is active, so there is no traffic outside your restart plans.
-- With **multiple windows per server**, each window pairs a daily start and end time with a daily, weekday, weekend, or selected-weekday recurrence; overnight and 24-hour windows are supported.
-- With **Ping or GameDig**, check reachability with ICMP or TCP, or query a game server for players, map, and latency.
-- With a **failure threshold**, a single dropped packet is not a restart; a server is treated as offline only after consecutive failed probes.
-- With **one notice per outage**, the “restart started” message is sent once, however long the server stays down.
-- With **recovery tracking**, probing continues after the window ends once a downtime has been announced, until the server answers again.
-- **Reload-safe state** remembers failures and announced outages, so reloading the plugin does not send duplicate notices.
-- **Target discovery** pulls selectable sessions from AstrBot's platform caches and database, and can refresh them from aiocqhttp.
-- **Editable messages** allow global templates and per-server overrides, with the available placeholders listed in the plugin page.
-- **Three UI languages** — Simplified Chinese, Traditional Chinese, and English — following AstrBot's locale by default.
+- 借助**计划时段**，只有在至少一个启用的时段生效时才会探测服务器，计划之外没有多余流量。
+- 每台服务器支持**多个时段**：每个时段将一个每日起止时间与每天、工作日、周末或指定星期的重复规则组合在一起，并支持跨午夜和 24 小时时段。
+- 支持 **Ping 与 GameDig**：可用 ICMP 或 TCP 检查可达性，或用 GameDig 查询游戏服务器的玩家数、地图与延迟。
+- 设置**连续失败门槛**后，单次掉包不会被当作服务器重启；只有连续探测失败达到门槛才判定离线。
+- **每次离线只通知一次**：无论服务器离线多久，「开始重启」消息都不会重复发送。
+- 发出重启通知后会**继续追踪恢复**：即使计划时段已经结束，也会继续探测，直到服务器重新响应。
+- **状态可跨重载保存**：失败计数与已通知的离线状态会持久化，重载插件不会发送重复通知。
+- **发现目标会话**：可从 AstrBot 的平台缓存与数据库中选择广播目标，并可向 aiocqhttp 刷新会话列表。
+- **通知模板可编辑**：支持全局模板与单台服务器覆盖，插件页会列出可用占位符。
+- 插件页提供**简体中文、繁體中文与 English** 界面，默认跟随 AstrBot 的界面语言。
 
 > [!NOTE]
-> shetifer is a notification tool, not a process manager. It never starts, stops, or restarts a server; it reports the state your restart job is expected to produce. Notices are sent only to the sessions you selected, and newly discovered sessions are never selected automatically.
+> shetifer 是通知工具，不是进程管理工具。它不会启动、停止或重启任何服务器，只负责报告「你的重启作业应该处于什么状态」。通知只会发送到已选择的会话，新发现的会话不会被自动选中。
 
-## Install
+## 安装
 
 **AstrBot WebUI**
 
-Open **Plugins → Installed**, click **Install plugin (+)**, choose **Install from link**, and paste:
+打开 **插件 → 已安装**，点击 **安装插件（+）**，选择 **从链接安装**，填入：
 
 ```text
 https://github.com/fenychn0206/schetifer
 ```
 
-AstrBot reads `metadata.yaml` and installs the Python dependencies declared in `requirements.txt`.
+AstrBot 会读取 `metadata.yaml`，并按 `requirements.txt` 安装所需的 Python 依赖。
 
-**Manual**
+**手动安装**
 
-Requires AstrBot 4.30.0 or later and Python 3.12 or later.
+需要 AstrBot 4.30.0 或更高版本、Python 3.12 或更高版本。
 
 ```sh
 cd AstrBot/data/plugins
 git clone https://github.com/fenychn0206/schetifer astrbot_plugin_schetifer
 ```
 
-Then reload the plugin in the AstrBot WebUI.
+然后在 AstrBot WebUI 中重载插件。
 
-**Dependencies**
+**依赖项**
 
-- `gamedig>=0.10.0` — queries game servers in GameDig mode.
-- `icmplib>=3.0.4` — performs ICMP Ping. Depending on host permissions, ICMP Ping may need extra privileges; use TCP Ping or GameDig when it is unavailable.
+- `gamedig>=0.10.0`——用于 GameDig 模式查询游戏服务器。
+- `icmplib>=3.0.4`——用于 ICMP Ping。取决于主机权限，ICMP Ping 可能需要额外权限；不可用时请改用 TCP Ping 或 GameDig。
 
-Both are declared in `requirements.txt` and installed by AstrBot.
+这些依赖已声明在 `requirements.txt` 中，由 AstrBot 安装。
 
-## Usage
+## 使用
 
-There are two configuration surfaces: the **AstrBot plugin config** for global switches, and the **plugin page** (titled **Server restart notification settings**) for servers, schedule windows, target sessions, and templates.
+插件有两处配置入口：**AstrBot 插件配置**（全局开关）和标题为 **服务器重启通知配置** 的**插件页**（服务器、计划时段、目标会话与模板）。
 
-### Notification targets
+### 通知目标会话
 
-Choose the group and private-chat sessions that should receive notices, either:
+选择接收通知的群组或私聊会话，有两种方式：
 
-- in the plugin config, with the **Notification target sessions** UMO selector; or
-- on the plugin page, in the **Broadcast target sessions** card, which supports search, platform / session-type / selection filters, **Select all filtered**, **Clear selection**, and **Refresh sessions**.
+- 在 AstrBot 插件配置的「通知目标会话」UMO 选择器中设置；
+- 在插件页的「广播目标会话」卡片中勾选，支持搜索，按平台、会话类型与选中状态筛选，并支持**全选当前筛选**、**清空选择**与**刷新会话列表**。
 
-Sessions are discovered from platform adapter caches, AstrBot's database (read-only), and, when you refresh, the aiocqhttp group and friend lists. The `webchat` and `unknown` platforms are never offered. Newly discovered sessions are not selected automatically; saved UMOs that cannot currently be discovered are shown as **Saved, not discovered** so they can be unchecked. Targets are stored as full UMOs, and the plugin page and the plugin config write the same fields. If you later change AstrBot's session isolation (`unique_session`), select the targets again.
+会话来源包括平台适配器缓存、AstrBot 数据库（只读），以及刷新时向 aiocqhttp 查询的群组／好友列表。`webchat` 与 `unknown` 平台不会出现在可选项中。**新发现的会话不会被自动勾选**；已保存但暂时探索不到的 UMO 会以「已保存但未发现」标记显示，便于取消勾选。保存的是完整 UMO，插件页与插件配置读写同一组字段。若之后更改 AstrBot 的会话隔离（`unique_session`）设置，请重新选择。
 
-### Servers and schedule windows
+### 服务器与计划时段
 
-Add a server on the plugin page. Each server has:
+在插件页中添加服务器。每台服务器包含：
 
-| Field | Description |
+| 字段 | 说明 |
 | --- | --- |
-| Name | Display name used in notifications. |
-| Enabled | Whether this server is monitored. |
-| Monitor mode | `Ping` or `GameDig`. |
-| Host | Hostname or IP address. |
-| Port | Required for GameDig and TCP Ping; unused by ICMP Ping. |
-| Game type | GameDig game id, for example `minecraft`, `teamfortress2`, `csgo`, or `rust`. |
-| Ping method | `ICMP` or `TCP` when the monitor mode is `Ping`. |
-| Schedule ranges | One or more restart windows. |
-| Message templates | Optional per-server overrides; leave empty to use the global templates. |
+| 名称 | 通知中显示的服务器名称。 |
+| 启用 | 是否监控这台服务器。 |
+| 监控模式 | `Ping` 或 `GameDig`。 |
+| 主机地址 | 主机名或 IP 地址。 |
+| 端口 | GameDig 与 TCP Ping 必填；ICMP Ping 不使用。 |
+| 游戏类型 | GameDig game id，例如 `minecraft`、`teamfortress2`、`csgo`、`rust`。 |
+| Ping 方式 | 监控模式为 `Ping` 时可选 `ICMP` 或 `TCP`。 |
+| 计划范围 | 一个或多个重启时段。 |
+| 通知模板 | 可选的单台服务器覆盖模板；留空则使用全局模板。 |
 
-Each schedule range has:
+每个计划范围包含：
 
-- **Start / end** — `HH:MM` in the configured timezone. The start is inclusive and the end is exclusive.
-- **Frequency** — `daily`, `weekdays` (Monday–Friday), `weekends`, or `weekly` with selected weekdays.
-- **Enabled** — disabled ranges are ignored.
+- **开始／结束时间**——配置时区下的 `HH:MM`。包含开始时间，不包含结束时间。
+- **频率**——`daily`（每天）、`weekdays`（工作日，周一至周五）、`weekends`（周末），或使用 `weekly` 并选择星期。
+- **启用**——未启用的范围会被忽略。
 
-If the end time is earlier than the start time, the window crosses midnight; `end == start` means 24 hours. An overnight window belongs to the weekday on which it starts. A server with no enabled range never triggers a notification.
+结束时间早于开始时间时视为跨午夜；两者相等（`end == start`）表示 24 小时。跨午夜的时段归属于开始的那一天。没有启用范围的服务器不会触发任何通知。
 
-### Global settings
+### 全局设置
 
-| Setting | Default | Description |
+| 设置 | 默认值 | 说明 |
 | --- | --- | --- |
-| `target_groups` | `[]` | Session UMOs that receive notices; set with the UMO selector in the plugin config or in “Broadcast target sessions” on the plugin page. |
-| `timezone` | `Asia/Shanghai` | IANA timezone used to evaluate schedules and render message times, for example `Asia/Shanghai`, `Asia/Hong_Kong`, or `Asia/Taipei`. Leave empty to use the host timezone. |
-| `probe_interval` | `10` | Seconds between probes while a schedule window is active. |
-| `probe_timeout` | `5` | Timeout in seconds for a single probe. |
-| `failure_threshold` | `1` | Consecutive failed probes required before a server is treated as offline. |
-| `notify_on_down` | `true` | Send the “restart started” notice. When off, outages are not recorded or tracked, so no recovery notice is sent either. |
-| `notify_on_recovery` | `true` | Send the recovery notice after a restart notice, when the server comes back. |
-| `down_message` | built-in template | Global template for the “restart started” notice. |
-| `recovery_message` | built-in template | Global template for the recovery notice. |
+| `target_groups` | `[]` | 接收通知的会话 UMO 列表；可在插件配置的 UMO 选择器或插件页的「广播目标会话」中设置。 |
+| `timezone` | `Asia/Shanghai` | 用于判断计划时段与生成消息时间的 IANA 时区，例如 `Asia/Shanghai`、`Asia/Hong_Kong`、`Asia/Taipei`。留空则使用主机时区。 |
+| `probe_interval` | `10` | 计划时段生效时，两次探测之间的间隔（秒）。 |
+| `probe_timeout` | `5` | 单次探测的超时时间（秒）。 |
+| `failure_threshold` | `1` | 判定离线所需的连续失败次数。 |
+| `notify_on_down` | `true` | 是否发送「开始重启」通知。关闭后不会记录或追踪离线，因此也不会发送恢复通知。 |
+| `notify_on_recovery` | `true` | 在已经发送重启通知后，服务器恢复上线时是否发送恢复通知。 |
+| `down_message` | 内置模板 | 全局「开始重启」通知模板。 |
+| `recovery_message` | 内置模板 | 全局「恢复上线」通知模板。 |
 
-### Notification timing
+### 通知时机
 
-1. Only while at least one enabled range is active does the plugin probe each enabled server, every `probe_interval` seconds.
-2. A failed probe increments the server's consecutive failure count; a successful probe resets it. Probe errors do not affect the count.
-3. When the count reaches `failure_threshold` inside an active window and the server is not already marked offline, the server is considered offline. If `notify_on_down` is enabled, one “restart started” notice is sent to every selected target session. Each outage is announced once.
-4. After a restart notice is sent, the server keeps being probed even when its windows end. The next successful probe sends a recovery notice (if `notify_on_recovery` is enabled), clears the outage state, and returns to schedule-only probing.
-5. A server that has not been announced is not probed outside its windows. If it is already down when a window begins, the first failed probes of that window count toward the threshold.
-6. Probe errors — an unknown GameDig game id, a missing dependency, insufficient ICMP permissions, and similar configuration or environment problems — never send a notice and do not change the outage state.
+1. 只有在至少一个启用的计划范围生效时，插件才会每隔 `probe_interval` 秒探测启用的服务器。
+2. 每次探测失败会增加该服务器的连续失败计数；探测成功会将其清零。探测错误不会影响计数。
+3. 在生效的时段内，当连续失败次数达到 `failure_threshold`，且服务器尚未被标记为离线时，服务器即被判定为离线；如果启用了 `notify_on_down`，会向每个已选目标会话发送一条「开始重启」通知。每次离线只通知一次。
+4. 发出重启通知后，即使计划时段结束，插件也会继续探测该服务器。下一次探测成功时会发送恢复通知（如果启用了 `notify_on_recovery`），重置离线状态，并恢复为只在计划时段内探测。
+5. 尚未发出通知的服务器不会在计划时段外被探测。如果服务器在时段开始前就已经离线，时段开始后的首次失败探测会正常计入门槛。
+6. 探测错误——例如未知的 GameDig game id、缺少依赖、ICMP 权限不足等配置或环境问题——不会发送通知，也不会改变离线状态。
 
-### Notification templates
+### 通知模板
 
-Templates can be edited in the **Global notification templates** card on the plugin page or in the plugin config. Each server can also define its own overrides. An empty server override falls back to the global template, and an empty global template falls back to the built-in default.
+通知模板可在插件页的「全局通知模板」卡片或插件配置中修改；单台服务器可以在服务器区块中填写自己的覆盖模板。单台服务器的覆盖模板留空时会使用全局模板，全局模板留空时则使用内置默认模板。
 
-The built-in default templates and the text produced by placeholders such as `{status}`, `{mode}`, `{range}`, and `{error}` are in Simplified Chinese; customize the templates if you want notices in another language.
+内置默认模板，以及 `{status}`、`{mode}`、`{range}`、`{error}` 等占位符生成的文本目前为简体中文；如需其他语言，请自定义模板。
 
-| Placeholder | Value |
+| 占位符 | 值 |
 | --- | --- |
-| `{server}` | Server name, or the host if the server is unnamed. |
-| `{time}` | Time in the configured timezone (`YYYY-MM-DD HH:MM:SS`). |
-| `{date}` | Date (`YYYY-MM-DD`). |
-| `{clock}` | Time of day (`HH:MM:SS`). |
-| `{range}` | Description of the active schedule window(s). |
-| `{mode}` | Monitoring mode, including the game id for GameDig. |
-| `{host}` | Hostname or IP address. |
-| `{port}` | Port, or empty if none is set. |
-| `{status}` | Status line: the offline or error reason, or online details such as players, map, and latency. |
-| `{players}`, `{max_players}` | Player counts, when reported by the probe. |
-| `{map}` | Map name, when reported by the probe. |
-| `{latency}` | Probe latency, when available. |
-| `{error}` | Probe error text, when present. |
+| `{server}` | 服务器名称；未命名时使用主机地址。 |
+| `{time}` | 配置时区下的时间（`YYYY-MM-DD HH:MM:SS`）。 |
+| `{date}` | 日期（`YYYY-MM-DD`）。 |
+| `{clock}` | 时间（`HH:MM:SS`）。 |
+| `{range}` | 当前生效的计划范围描述。 |
+| `{mode}` | 监控模式；GameDig 模式包含游戏类型。 |
+| `{host}` | 主机名或 IP 地址。 |
+| `{port}` | 端口；未设置时为空。 |
+| `{status}` | 状态行：离线或错误原因，或在线时的玩家数、地图与延迟等信息。 |
+| `{players}`、`{max_players}` | 玩家数，探测返回时可用。 |
+| `{map}` | 地图名称，探测返回时可用。 |
+| `{latency}` | 探测延迟，可用时显示。 |
+| `{error}` | 探测错误文本，存在时显示。 |
 
-Unknown placeholders render as empty text. If a template cannot be formatted, the built-in default template for that event is used.
+未知占位符会渲染为空字符串。模板格式有误时，会回退到对应事件的内置默认模板。
 
-### Testing
+### 测试
 
-- **Test probe** probes the server using the values currently in the form, without changing monitoring state.
-- **Test restart notice** and **Test recovery notice** send a rendered notice to the selected target sessions. Save the server first, and select at least one target session.
+- **测试探测**使用表单中当前的服务器值进行探测，不会改变监控状态。
+- **测试重启通知**／**测试恢复通知**会向已选目标会话发送渲染后的通知。使用前请先保存服务器，并且至少选择一个目标会话。
 
-## Plugin page
+## 插件页
 
-The plugin page is used for day-to-day management:
+插件页用于日常管理：
 
-- **Broadcast target sessions** — search, filter, select, and refresh target sessions.
-- **Global notification templates** — edit the global restart and recovery templates.
-- **Servers** — add, edit, delete, enable, or disable servers; edit schedule ranges; run a test probe; and send test notices.
-- **Template placeholders** — reference list of supported placeholders.
-- **Global settings** — read-only summary of the timezone, probe, threshold, and notification settings from the plugin config.
+- **广播目标会话**——搜索、筛选、勾选并刷新目标会话。
+- **全局通知模板**——编辑全局的「开始重启」与「恢复上线」模板。
+- **服务器**——新增、编辑、删除、启用或停用服务器，编辑计划范围，测试探测，并发送测试通知。
+- **通知模板占位符**——支持的占位符参考。
+- **全局设置**——只读展示插件配置中的时区、探测、门槛与通知设置。
 
-Changes are written only after you click **Save changes**. The page has its own language selector (简体中文 / 繁體中文 / English). It follows the AstrBot WebUI language until you pick one manually.
+修改后需点击 **保存更改** 才会写入。页面自带语言选择器（简体中文／繁體中文／English）；在手动选择之前，它会跟随 AstrBot WebUI 的语言。
 
-## Data and state
+## 数据与状态
 
-Data is stored in AstrBot's plugin data directory, not inside the plugin source directory:
+数据保存在 AstrBot 插件数据目录，而不是插件源码目录：
 
-- `data/plugin_data/astrbot_plugin_schetifer/servers.json` — servers and schedule ranges.
-- `data/plugin_data/astrbot_plugin_schetifer/state.json` — consecutive failures, announced outages, and the last probe result.
+- `data/plugin_data/astrbot_plugin_schetifer/servers.json`——服务器与计划范围。
+- `data/plugin_data/astrbot_plugin_schetifer/state.json`——连续失败次数、已通知的离线与最近探测结果。
 
-The state file is what keeps a plugin reload from sending duplicate notices. Deleting `state.json` resets failure counts and outage tracking. If a data file cannot be parsed, it is moved aside as `.corrupt-<timestamp>` and the plugin starts with empty data for that file.
+状态文件是重载插件不重复通知的关键。删除 `state.json` 会清空失败计数与离线状态。如果数据文件无法解析，插件会将其改名为 `.corrupt-<timestamp>` 备份后，以空数据启动。
 
-## Development
+## 开发
 
-The core logic lives in `astrbot_plugin_schetifer/` and does not import AstrBot, so the tests run without an AstrBot instance. The front end has no build step.
+核心逻辑位于 `astrbot_plugin_schetifer/`，不导入 AstrBot，因此测试无需启动 AstrBot 实例。前端没有构建步骤。
 
 ```sh
 python3 -m venv .venv
@@ -173,7 +173,7 @@ python3 -m venv .venv
 node --check views/servers/app.js
 ```
 
-See [AGENTS.md](AGENTS.md) for development conventions.
+更多开发约定见 [AGENTS.md](AGENTS.md)。
 
 > Made with ❤️ by [**fenychn0206**](https://github.com/fenychn0206).
 > <br>Licensed under [MIT LICENSE](LICENSE).
