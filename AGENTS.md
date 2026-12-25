@@ -51,8 +51,9 @@
 │  ├─ messages.py             # 通知文案渲染与占位符
 │  ├─ notification_i18n.py    # 通知占位符的多语言文本（复用 .astrbot-plugin/i18n）
 │  ├─ session_directory.py    # 目标会话探索（平台缓存／AstrBot DB／aiocqhttp）
-│  └─ store.py                # servers.json / state.json / settings.json 持久化
-├─ views/                     # 插件页面（全局设置、服务器、目标会话与通知模板管理）
+│  ├─ activity_log.py         # 活动日志记录、保留上限与 logs.json 持久化
+│  └─ store.py                # JSON 读写／隔离与 servers.json / state.json / settings.json
+├─ views/                     # 插件页面（全局设置、服务器、目标会话、通知模板与日志）
 │  └─ servers/
 │     ├─ index.html
 │     ├─ app.js
@@ -75,7 +76,7 @@
   后端 handler 从 `astrbot.api.web` 获取 `request`、`json_response`、`error_response` 等。
 - 数据目录：`from astrbot.api.util import get_astrbot_plugin_data_path`
   （v4.30.0 之前是 `astrbot.core.utils.astrbot_path`，本插件不支持旧路径）；插件数据保存在其下的
-  `astrbot_plugin_schetifer/`（`servers.json`、`state.json`、`settings.json`）。
+  `astrbot_plugin_schetifer/`（`servers.json`、`state.json`、`settings.json`、`logs.json`）。
 - AstrBot 版本：`from astrbot.api.util import get_astrbot_version`。
 - 目标会话探索：`SessionDirectory`（`astrbot_plugin_schetifer/session_directory.py`）会合并
   平台 adapter 的 `_session_scene` 缓存、AstrBot DB（`conversations_v3`／旧 `conversations`、
@@ -130,9 +131,9 @@
   `metadata` 与 `views` 提供。
 - 页面所有固定文案、按钮、错误提示与状态标签都走 i18n；后端 Probe 错误以稳定 `error_code`
   返回，页面再按当前语言显示，避免英文界面出现中文错误消息。后端仍保留简体 `error` 文本供
-  通知模板与日志使用。
+  通知模板与后端日志使用。
 - 前端视觉严格参考 AstrBot 管理面板的「配置文件」与「系统设置」面板：居中 940px 工作区、
-  左侧 126px 分区导航（全局设置／通知目标／通知模板／服务器）与右侧 680px 内容区；配置卡片
+  左侧 126px 分区导航（全局设置／通知目标／通知模板／服务器／日志）与右侧 680px 内容区；配置卡片
   使用 1px 细边框与 `--astrbot-radius-card` fallback 20px，设置项按 `config-row`
   （`minmax(0, 1fr) minmax(180px, 34%)`、18px gap、12px 16px padding、底部分隔线）排列。
   表单控件使用 `--astrbot-radius-control` fallback 12px 的 outlined compact 样式（38% 边框、
@@ -206,6 +207,25 @@
 - 插件页面：全局「探测与通知」卡片有「通知语言」选择器；单台服务器的服务器表单有
   「通知语言」选择器（可选择「跟随全局设置」）。
 
+### 活动日志
+
+- 插件数据目录保存 `logs.json`，最多保留最近 500 条；每条记录包含 UTC 时间、级别
+  （`info`／`warning`／`error`）、稳定事件代码、可选的服务器 ID／名称、可选的通知目标 UMO，
+  以及少量参数。记录中不落盘翻译后的文案，页面按当前语言用
+  `views.servers.logs.events.*` 渲染，历史记录会随语言切换重新显示。
+- `ActivityLog`（`astrbot_plugin_schetifer/activity_log.py`）负责追加、按上限裁剪、原子写入
+  与损坏文件隔离；持久化失败不会影响监控循环。事件包括：插件启动／停止、设置保存、监控
+  循环／状态保存异常、服务器探测状态变化（在线／离线／错误，只在状态变化时记录，避免每次
+  探测刷屏）、探测异常、每个目标会话的通知成功／失败（含测试通知），以及未设置目标、
+  找不到目标平台等失败情况。
+- 后端端点：`GET /astrbot_plugin_schetifer/logs`，返回最新在前的记录、总数与保留上限。
+  页面在打开「日志」分区时拉取，并提供「刷新日志」按钮；读取日志不会修改
+  `servers.json`／`settings.json`。
+- 左侧新增独立的「日志」分区（选项卡）：范围为「插件日志／服务器／群组／会话」，并可
+  按级别筛选。服务器与群组选项由当前配置和日志中出现过的 ID 合并，因此已删除服务器的
+  历史记录仍可查看；群组名称优先使用会话探索结果，找不到时回退 UMO。筛选在浏览器端完成，
+  单台服务器／单个群组视图分别按记录中的 `server_id`／`target_umo` 过滤。
+
 ## 开发指令
 
 使用项目虚拟环境或系统 Python（需 Python >= 3.12；本插件依赖 `gamedig`）：
@@ -222,9 +242,10 @@ node --check views/servers/app.js   # 前端语法检查（需要 Node.js）
 
 - 目前测试覆盖：数据模型／验证、计划时段（含跨午夜）、探测结果分类（TCP / ICMP /
   GameDig 以 monkeypatch 模拟）、通知文案与占位符多语言、状态机、持久化（含全局设置）、
-  目标会话探索（adapter 缓存、DB、aiocqhttp 刷新）、i18n 文件的 key／placeholder 一致性与
-  页面使用到的 i18n key，以及用 stub 替代 AstrBot 的 `main.py` 集成测试（含后台监控循环、
-  全局设置／服务器保存、旧版配置迁移与 Web API）。
+  目标会话探索（adapter 缓存、DB、aiocqhttp 刷新）、活动日志（持久化／上限／参数清理／
+  Web API 与事件记录）、i18n 文件的 key／placeholder 一致性与页面使用到的 i18n key，以及
+  用 stub 替代 AstrBot 的 `main.py` 集成测试（含后台监控循环、全局设置／服务器保存、
+  旧版配置迁移与 Web API）。
 - 前端不依赖构建工具；修改 `views/servers/app.js` 后请至少执行 `node --check`。
 - 提交前请确认 `git status` 没有意外修改 `README.md`。
 - 已用 AstrBot 4.30.5 的 `PluginManager` 实际加载与重载插件（无插件配置表单、Views 解析、
@@ -301,3 +322,9 @@ node --check views/servers/app.js   # 前端语法检查（需要 Node.js）
   设置项单列铺满，危险色改用 bridge 的 `error` token。
 - 2026-12-22：同步三语 README 特性列表：按简体 README 的调整，将通知语言并入
   「你的通知，你来定义」条目，并更新英文与港繁版本。
+- 2026-12-25：同步 `astrbot_plugin_schetifer/__init__.py` 与 `pyproject.toml` 的版本号为
+  `metadata.yaml` 的 `0.1.1-alpha`，修复版本一致性测试。
+- 2026-12-25：新增活动日志功能：`activity_log.py` 在插件数据目录维护 `logs.json`，
+  记录启动／停止、设置保存、探测状态变化、通知逐目标结果与异常；新增
+  `GET /astrbot_plugin_schetifer/logs` API 与插件页独立的「日志」分区，支持插件整体、
+  单台服务器、单个群组／会话及级别筛选，事件文案复用三语 i18n。
