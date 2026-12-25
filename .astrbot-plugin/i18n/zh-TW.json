@@ -241,12 +241,65 @@
         "recovery": "「恢復上線」通知模板",
         "placeholders": "可用佔位符：{placeholders}"
       },
+      "logs": {
+        "title": "日誌",
+        "hint": "檢視插件執行日誌，可按伺服器或群組／會話篩選。",
+        "scopeLabel": "日誌範圍",
+        "scopes": {
+          "all": "插件日誌",
+          "server": "伺服器",
+          "group": "群組／會話"
+        },
+        "serverLabel": "伺服器",
+        "groupLabel": "群組／會話",
+        "levelLabel": "等級",
+        "levels": {
+          "all": "全部等級",
+          "info": "資訊",
+          "warning": "警告",
+          "error": "錯誤"
+        },
+        "refresh": "重新整理日誌",
+        "listLabel": "日誌列表",
+        "loading": "正在載入日誌…",
+        "empty": "尚無日誌。",
+        "emptyFiltered": "沒有符合篩選條件的日誌。",
+        "selectServer": "請選擇一個伺服器。",
+        "selectGroup": "請選擇一個群組／會話。",
+        "error": "載入日誌失敗：{error}",
+        "count": "顯示 {shown} / {total} 條，最多保留最近 {max} 條",
+        "deletedServer": "已刪除",
+        "unknownEvent": "未知事件：{event}",
+        "kinds": {
+          "down": "「開始重啟」",
+          "recovery": "「恢復上線」",
+          "test": "測試"
+        },
+        "events": {
+          "plugin_started": "插件已啟動，正在監控 {servers} 個伺服器，通知目標 {targets} 個會話。",
+          "plugin_started_without_targets": "插件已啟動，正在監控 {servers} 個伺服器，但尚未設定通知目標會話。",
+          "plugin_stopped": "插件已停止。",
+          "config_saved": "設定已儲存：{servers} 個伺服器，{targets} 個通知目標會話。",
+          "monitor_loop_error": "監控循環發生錯誤：{error}",
+          "state_save_error": "儲存執行狀態失敗：{error}",
+          "server_online": "伺服器 {server} 探測正常（線上）。",
+          "server_offline": "伺服器 {server} 無法連線：{error}",
+          "server_error": "伺服器 {server} 探測出錯：{error}",
+          "probe_exception": "探測伺服器 {server} 時發生錯誤：{error}",
+          "notification_sent": "已向 {group} 發送伺服器 {server} 的{kind}通知。",
+          "notification_failed": "向 {group} 發送伺服器 {server} 的{kind}通知失敗：{error}",
+          "notification_target_missing": "找不到目標 {group} 對應的平台，無法發送伺服器 {server} 的{kind}通知。",
+          "notification_no_targets": "尚未設定通知目標會話，無法發送伺服器 {server} 的{kind}通知。",
+          "notification_dispatch_failed": "發送伺服器 {server} 的通知時發生錯誤：{error}"
+        }
+      },
       "nav": {
         "label": "設定分區",
         "global": "全域設定",
         "targets": "通知目標",
         "templates": "通知模板",
-        "servers": "伺服器"
+        "servers": "伺服器",
+        "logs": "日誌"
       }
     }
   }

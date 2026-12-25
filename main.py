@@ -16,6 +16,7 @@ from astrbot.api.star import Context, Star
 from astrbot.api.util import get_astrbot_data_path, get_astrbot_plugin_data_path
 from astrbot.api.web import error_response, json_response, request
 
+from .astrbot_plugin_schetifer import activity_log
 from .astrbot_plugin_schetifer.engine import (
     EVENT_DOWN,
     EVENT_RECOVERY,
@@ -109,6 +110,7 @@ class SchetiferPlugin(Star):
         self.server_store = ServerStore(data_dir / "servers.json")
         self.state_store = StateStore(data_dir / "state.json")
         self.settings_store = SettingsStore(data_dir / "settings.json")
+        self.activity_log = activity_log.ActivityLog(data_dir / "logs.json")
 
         self.settings = self._load_settings()
         servers = self.server_store.load()
@@ -175,16 +177,29 @@ class SchetiferPlugin(Star):
                 self._monitor_loop(),
                 name=f"{PLUGIN_NAME}-monitor",
             )
-        if self.settings.target_groups:
-            logger.info(
-                "schetifer 已启动：%s 个服务器，通知 %s 个会话",
-                len(self.engine.servers),
-                len(self.settings.target_groups),
-            )
-        else:
-            logger.warning(
-                "schetifer 已启动，但尚未选择通知目标会话；服务器仍会被监控，但通知不会发送。"
-            )
+            if self.settings.target_groups:
+                logger.info(
+                    "schetifer 已启动：%s 个服务器，通知 %s 个会话",
+                    len(self.engine.servers),
+                    len(self.settings.target_groups),
+                )
+                self._record_log(
+                    activity_log.LOG_LEVEL_INFO,
+                    activity_log.LOG_EVENT_PLUGIN_STARTED,
+                    params={
+                        "servers": len(self.engine.servers),
+                        "targets": len(self.settings.target_groups),
+                    },
+                )
+            else:
+                logger.warning(
+                    "schetifer 已启动，但尚未选择通知目标会话；服务器仍会被监控，但通知不会发送。"
+                )
+                self._record_log(
+                    activity_log.LOG_LEVEL_WARNING,
+                    activity_log.LOG_EVENT_PLUGIN_STARTED_WITHOUT_TARGETS,
+                    params={"servers": len(self.engine.servers)},
+                )
 
     async def terminate(self) -> None:
         if self._loop_task is not None:
@@ -199,6 +214,32 @@ class SchetiferPlugin(Star):
             await asyncio.gather(*tasks, return_exceptions=True)
         self._probe_tasks.clear()
         self._save_state()
+        self._record_log(
+            activity_log.LOG_LEVEL_INFO,
+            activity_log.LOG_EVENT_PLUGIN_STOPPED,
+        )
+
+    def _record_log(
+        self,
+        level: str,
+        event: str,
+        *,
+        server: Server | None = None,
+        target_umo: str | None = None,
+        params: dict[str, Any] | None = None,
+    ) -> None:
+        """Write an activity log entry without letting logging break monitoring."""
+        try:
+            self.activity_log.record(
+                level,
+                event,
+                server_id=server.id if server is not None else None,
+                server_name=server.label if server is not None else None,
+                target_umo=target_umo,
+                params=params,
+            )
+        except Exception:
+            logger.exception("schetifer 写入活动日志失败")
 
     # ------------------------------------------------------------------
     # Monitoring loop
@@ -224,13 +265,19 @@ class SchetiferPlugin(Star):
                 await asyncio.sleep(self._tick_seconds)
             except asyncio.CancelledError:
                 raise
-            except Exception:
+            except Exception as exc:
                 logger.exception("schetifer 监控循环发生错误，5 秒后重试")
+                self._record_log(
+                    activity_log.LOG_LEVEL_ERROR,
+                    activity_log.LOG_EVENT_MONITOR_LOOP_ERROR,
+                    params={"error": str(exc)},
+                )
                 await asyncio.sleep(5)
 
     async def _run_probe(self, server: Server) -> None:
         try:
             result = await probe(server, float(self.settings.probe_timeout))
+            transition: tuple[Server, str] | None = None
             async with self._state_lock:
                 current = next(
                     (item for item in self.engine.servers if item.id == server.id),
@@ -238,25 +285,83 @@ class SchetiferPlugin(Star):
                 )
                 if current is None or not current.enabled:
                     return
+                state = self.engine.state_for(current)
+                previous = state.last_result
                 now = datetime.now(self.settings.timezone)
                 events = self.engine.process_result(current, result, now)
                 self.engine.mark_probed(current.id, time.monotonic())
                 self._save_state()
+                if previous != result.state:
+                    transition = (current, result.state)
+            if transition is not None:
+                current, current_state = transition
+                self._log_probe_transition(current, result, current_state)
             for event in events:
                 try:
                     await self._dispatch(event)
-                except Exception:
+                except Exception as exc:
                     logger.exception("schetifer 发送通知时发生错误")
+                    self._record_log(
+                        activity_log.LOG_LEVEL_ERROR,
+                        activity_log.LOG_EVENT_NOTIFICATION_DISPATCH_FAILED,
+                        server=event.server,
+                        params={"error": str(exc)},
+                    )
         except asyncio.CancelledError:
             raise
-        except Exception:
+        except Exception as exc:
             logger.exception("schetifer 探测服务器 %s 时发生错误", server.label)
+            self._record_log(
+                activity_log.LOG_LEVEL_ERROR,
+                activity_log.LOG_EVENT_PROBE_EXCEPTION,
+                server=server,
+                params={"error": str(exc)},
+            )
+
+    def _log_probe_transition(
+        self,
+        server: Server,
+        result: MonitorResult,
+        state: str,
+    ) -> None:
+        """Record a probe state change, but not every repeated probe result."""
+        if state == STATE_ONLINE:
+            self._record_log(
+                activity_log.LOG_LEVEL_INFO,
+                activity_log.LOG_EVENT_SERVER_ONLINE,
+                server=server,
+            )
+        elif state == STATE_OFFLINE:
+            self._record_log(
+                activity_log.LOG_LEVEL_WARNING,
+                activity_log.LOG_EVENT_SERVER_OFFLINE,
+                server=server,
+                params={
+                    "error": result.error or "",
+                    "error_code": result.error_code or "",
+                },
+            )
+        else:
+            self._record_log(
+                activity_log.LOG_LEVEL_ERROR,
+                activity_log.LOG_EVENT_SERVER_ERROR,
+                server=server,
+                params={
+                    "error": result.error or "",
+                    "error_code": result.error_code or "",
+                },
+            )
 
     def _save_state(self) -> None:
         try:
             self.state_store.save(self.engine.states)
-        except Exception:
+        except Exception as exc:
             logger.exception("schetifer 保存运行状态失败")
+            self._record_log(
+                activity_log.LOG_LEVEL_ERROR,
+                activity_log.LOG_EVENT_STATE_SAVE_ERROR,
+                params={"error": str(exc)},
+            )
 
     async def _dispatch(self, event: NotificationEvent) -> None:
         language = resolve_notification_language(
@@ -283,7 +388,11 @@ class SchetiferPlugin(Star):
             )
         else:  # pragma: no cover - only known event kinds are produced
             return
-        sent, failed = await self._send_to_groups(text)
+        sent, failed = await self._send_to_groups(
+            text,
+            server=event.server,
+            kind=event.kind,
+        )
         logger.info(
             "schetifer 已处理服务器 %s 的 %s 通知：成功 %s，失败 %s",
             event.server.label,
@@ -292,10 +401,23 @@ class SchetiferPlugin(Star):
             failed,
         )
 
-    async def _send_to_groups(self, text: str) -> tuple[int, int]:
+    async def _send_to_groups(
+        self,
+        text: str,
+        *,
+        server: Server | None = None,
+        kind: str = EVENT_DOWN,
+    ) -> tuple[int, int]:
         groups = self.settings.target_groups
         if not groups:
             logger.warning("schetifer 尚未设置通知目标会话，通知内容：%s", text)
+            if server is not None:
+                self._record_log(
+                    activity_log.LOG_LEVEL_WARNING,
+                    activity_log.LOG_EVENT_NOTIFICATION_NO_TARGETS,
+                    server=server,
+                    params={"kind": kind},
+                )
             return 0, 0
         sent = 0
         failed = 0
@@ -305,12 +427,36 @@ class SchetiferPlugin(Star):
                 matched = await self.context.send_message(umo, chain)
                 if matched:
                     sent += 1
+                    if server is not None:
+                        self._record_log(
+                            activity_log.LOG_LEVEL_INFO,
+                            activity_log.LOG_EVENT_NOTIFICATION_SENT,
+                            server=server,
+                            target_umo=umo,
+                            params={"kind": kind},
+                        )
                 else:
                     failed += 1
                     logger.warning("schetifer 找不到 UMO %s 对应的平台", umo)
-            except Exception:
+                    if server is not None:
+                        self._record_log(
+                            activity_log.LOG_LEVEL_WARNING,
+                            activity_log.LOG_EVENT_NOTIFICATION_TARGET_MISSING,
+                            server=server,
+                            target_umo=umo,
+                            params={"kind": kind},
+                        )
+            except Exception as exc:
                 failed += 1
                 logger.exception("schetifer 发送通知到 %s 失败", umo)
+                if server is not None:
+                    self._record_log(
+                        activity_log.LOG_LEVEL_ERROR,
+                        activity_log.LOG_EVENT_NOTIFICATION_FAILED,
+                        server=server,
+                        target_umo=umo,
+                        params={"kind": kind, "error": str(exc)},
+                    )
         return sent, failed
 
     # ------------------------------------------------------------------
@@ -322,6 +468,12 @@ class SchetiferPlugin(Star):
             self.api_get_snapshot,
             ["GET"],
             "获取服务器、运行状态与全局设置",
+        )
+        self.context.register_web_api(
+            f"/{PLUGIN_NAME}/logs",
+            self.api_get_logs,
+            ["GET"],
+            "获取插件活动日志",
         )
         self.context.register_web_api(
             f"/{PLUGIN_NAME}/servers",
@@ -416,6 +568,17 @@ class SchetiferPlugin(Star):
     async def api_get_snapshot(self):
         return json_response(self._build_snapshot())
 
+    def _build_logs_payload(self) -> dict[str, Any]:
+        entries = self.activity_log.entries()
+        return {
+            "entries": [entry.to_dict() for entry in reversed(entries)],
+            "total": len(entries),
+            "max_entries": self.activity_log.max_entries,
+        }
+
+    async def api_get_logs(self):
+        return json_response(self._build_logs_payload())
+
     async def api_save_servers(self):
         """Save servers together with the plugin page's global settings."""
         try:
@@ -482,6 +645,14 @@ class SchetiferPlugin(Star):
             async with self._state_lock:
                 self.engine.set_servers(servers)
                 self._save_state()
+            self._record_log(
+                activity_log.LOG_LEVEL_INFO,
+                activity_log.LOG_EVENT_CONFIG_SAVED,
+                params={
+                    "servers": len(servers),
+                    "targets": len(self.settings.target_groups),
+                },
+            )
             return json_response(
                 {
                     "saved": True,
@@ -594,7 +765,11 @@ class SchetiferPlugin(Star):
                     default_template=self.settings.down_message,
                     language=language,
                 )
-            sent, failed = await self._send_to_groups(text)
+            sent, failed = await self._send_to_groups(
+                text,
+                server=server,
+                kind="test",
+            )
             return json_response(
                 {
                     "text": text,

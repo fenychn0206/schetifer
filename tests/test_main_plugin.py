@@ -219,12 +219,14 @@ def test_routes_registered(plugin_env) -> None:
     assert ("/astrbot_plugin_schetifer/test-notification", ("POST",)) in routes
     assert ("/astrbot_plugin_schetifer/sessions", ("GET",)) in routes
     assert ("/astrbot_plugin_schetifer/sessions/refresh", ("POST",)) in routes
+    assert ("/astrbot_plugin_schetifer/logs", ("GET",)) in routes
 
 
 def test_server_store_uses_plugin_data_dir(plugin_env) -> None:
     assert plugin_env.plugin.server_store.path == plugin_env.data_dir / "servers.json"
     assert plugin_env.plugin.state_store.path == plugin_env.data_dir / "state.json"
     assert plugin_env.plugin.settings_store.path == plugin_env.data_dir / "settings.json"
+    assert plugin_env.plugin.activity_log.path == plugin_env.data_dir / "logs.json"
 
 
 @pytest.mark.asyncio
@@ -317,6 +319,90 @@ async def test_monitor_loop_sends_down_and_recovery(plugin_env, monkeypatch) -> 
     assert state.outage is False
     assert state.last_result == "online"
     assert plugin.state_store.path.exists()
+
+
+@pytest.mark.asyncio
+async def test_logs_endpoint_starts_empty_and_records_save(plugin_env) -> None:
+    plugin = plugin_env.plugin
+    response = await plugin.api_get_logs()
+    assert response["__json__"] is True
+    assert response["data"]["entries"] == []
+    assert response["data"]["total"] == 0
+    assert response["data"]["max_entries"] == 500
+
+    plugin_env.request.payload = {"servers": [server_payload()]}
+    await plugin.api_save_servers()
+    entries = (await plugin.api_get_logs())["data"]["entries"]
+    assert entries[0]["event"] == "config_saved"
+    assert entries[0]["params"] == {"servers": 1, "targets": 1}
+
+
+@pytest.mark.asyncio
+async def test_activity_log_records_server_and_group_events(plugin_env, monkeypatch) -> None:
+    plugin = plugin_env.plugin
+    plugin_env.request.payload = {"servers": [server_payload()]}
+    await plugin.api_save_servers()
+
+    results = iter(
+        [
+            MonitorResult(state="offline", error="TCP 连接超时", error_code="tcp_timeout"),
+            MonitorResult(state="online", latency_ms=5.0),
+        ]
+    )
+
+    async def fake_probe(server, timeout):
+        return next(results)
+
+    monkeypatch.setattr(plugin_env.module, "probe", fake_probe)
+    server = plugin.engine.servers[0]
+    await plugin._run_probe(server)
+    await plugin._run_probe(server)
+
+    payload = (await plugin.api_get_logs())["data"]
+    entries = payload["entries"]
+    assert payload["total"] == len(entries)
+    events = [entry["event"] for entry in entries]
+    assert "config_saved" in events
+    assert "server_offline" in events
+    assert "server_online" in events
+
+    offline = next(entry for entry in entries if entry["event"] == "server_offline")
+    assert offline["level"] == "warning"
+    assert offline["server_id"] == "srv1"
+    assert offline["server_name"] == "生存服"
+    assert offline["params"]["error_code"] == "tcp_timeout"
+
+    notifications = [entry for entry in entries if entry["event"] == "notification_sent"]
+    assert {entry["params"]["kind"] for entry in notifications} == {"down", "recovery"}
+    assert {entry["target_umo"] for entry in notifications} == {"test:GroupMessage:123"}
+    assert all(entry["server_id"] == "srv1" for entry in notifications)
+
+
+@pytest.mark.asyncio
+async def test_activity_log_records_missing_target_platform(plugin_env) -> None:
+    plugin = plugin_env.plugin
+    plugin_env.request.payload = {"servers": [server_payload()]}
+    await plugin.api_save_servers()
+    plugin_env.context.send_ok = False
+    plugin_env.request.payload = {"server_id": "srv1", "kind": "down"}
+    response = await plugin.api_test_notification()
+    assert response["data"]["failed"] == 1
+
+    entries = (await plugin.api_get_logs())["data"]["entries"]
+    entry = next(item for item in entries if item["event"] == "notification_target_missing")
+    assert entry["level"] == "warning"
+    assert entry["server_id"] == "srv1"
+    assert entry["target_umo"] == "test:GroupMessage:123"
+    assert entry["params"]["kind"] == "test"
+
+
+@pytest.mark.asyncio
+async def test_activity_log_records_plugin_lifecycle(plugin_env) -> None:
+    plugin = plugin_env.plugin
+    await plugin.initialize()
+    await plugin.terminate()
+    events = [entry.event for entry in plugin.activity_log.entries()]
+    assert events == ["plugin_started", "plugin_stopped"]
 
 
 @pytest.mark.asyncio

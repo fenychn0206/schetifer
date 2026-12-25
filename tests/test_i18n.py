@@ -5,6 +5,8 @@ import re
 from pathlib import Path
 from typing import Any
 
+from astrbot_plugin_schetifer import activity_log as activity_log_module
+
 ROOT = Path(__file__).resolve().parents[1]
 I18N_DIR = ROOT / ".astrbot-plugin" / "i18n"
 LOCALES = ("zh-CN", "zh-TW", "en-US")
@@ -167,3 +169,27 @@ def test_probe_error_codes_have_translations() -> None:
         key = f"views.servers.probe.errors.{code}"
         for locale in LOCALES:
             assert key in flat[locale], f"missing probe error translation {key} in {locale}"
+
+
+def test_activity_log_events_and_levels_have_translations() -> None:
+    flat = {locale: flatten(load_locale(locale)) for locale in LOCALES}
+    events = {
+        value
+        for name, value in vars(activity_log_module).items()
+        if name.startswith("LOG_EVENT_") and isinstance(value, str)
+    }
+    levels = {
+        value
+        for name, value in vars(activity_log_module).items()
+        if name.startswith("LOG_LEVEL_") and isinstance(value, str)
+    }
+    assert events
+    assert levels == {"info", "warning", "error"}
+    for event in events:
+        key = f"views.servers.logs.events.{event}"
+        for locale in LOCALES:
+            assert key in flat[locale], f"missing activity log translation {key} in {locale}"
+    for level in levels:
+        key = f"views.servers.logs.levels.{level}"
+        for locale in LOCALES:
+            assert key in flat[locale], f"missing activity log level translation {key} in {locale}"

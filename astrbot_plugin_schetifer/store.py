@@ -16,7 +16,7 @@ from .models import Server, validate_servers_payload
 logger = logging.getLogger(__name__)
 
 
-def _read_json(path: Path) -> Any:
+def read_json(path: Path) -> Any:
     """Read JSON from ``path``; return ``None`` when it does not exist."""
     if not path.exists():
         return None
@@ -24,7 +24,7 @@ def _read_json(path: Path) -> Any:
         return json.load(handle)
 
 
-def _atomic_write_json(path: Path, payload: Any) -> None:
+def atomic_write_json(path: Path, payload: Any) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, temp_name = tempfile.mkstemp(
         dir=path.parent,
@@ -44,7 +44,7 @@ def _atomic_write_json(path: Path, payload: Any) -> None:
             temp_path.unlink(missing_ok=True)
 
 
-def _quarantine(path: Path, reason: str) -> None:
+def quarantine(path: Path, reason: str) -> None:
     """Keep a broken file around for debugging instead of silently overwriting it."""
     suffix = datetime.now().strftime("%Y%m%d-%H%M%S")
     target = path.with_name(f"{path.name}.corrupt-{suffix}")
@@ -63,11 +63,11 @@ class ServerStore:
 
     def load(self) -> list[Server]:
         try:
-            raw = _read_json(self.path)
+            raw = read_json(self.path)
         except (OSError, json.JSONDecodeError) as exc:
             logger.error("读取服务器保存失败：%s", exc)
             if self.path.exists():
-                _quarantine(self.path, "无法解析")
+                quarantine(self.path, "无法解析")
             return []
         if raw is None:
             return []
@@ -81,7 +81,7 @@ class ServerStore:
         _, errors = validate_servers_payload(payload)
         if errors:
             raise ValueError("；".join(errors))
-        _atomic_write_json(self.path, payload)
+        atomic_write_json(self.path, payload)
 
     def exists(self) -> bool:
         return self.path.exists()
@@ -95,25 +95,25 @@ class SettingsStore:
 
     def load(self) -> dict[str, Any] | None:
         try:
-            raw = _read_json(self.path)
+            raw = read_json(self.path)
         except (OSError, json.JSONDecodeError) as exc:
             logger.error("读取全局设置失败：%s", exc)
             if self.path.exists():
-                _quarantine(self.path, "无法解析")
+                quarantine(self.path, "无法解析")
             return None
         if raw is None:
             return None
         if not isinstance(raw, dict):
             logger.error("全局设置格式错误，已忽略")
             if self.path.exists():
-                _quarantine(self.path, "格式错误")
+                quarantine(self.path, "格式错误")
             return None
         return raw
 
     def save(self, settings: dict[str, Any]) -> None:
         if not isinstance(settings, dict):
             raise ValueError("全局设置必须是对象")
-        _atomic_write_json(self.path, settings)
+        atomic_write_json(self.path, settings)
 
     def exists(self) -> bool:
         return self.path.exists()
@@ -184,11 +184,11 @@ class StateStore:
 
     def load(self) -> dict[str, ServerState]:
         try:
-            raw = _read_json(self.path)
+            raw = read_json(self.path)
         except (OSError, json.JSONDecodeError) as exc:
             logger.error("读取运行状态失败：%s", exc)
             if self.path.exists():
-                _quarantine(self.path, "无法解析")
+                quarantine(self.path, "无法解析")
             return {}
         if raw is None:
             return {}
@@ -203,4 +203,4 @@ class StateStore:
 
     def save(self, states: dict[str, ServerState]) -> None:
         payload = {str(key): value.to_dict() for key, value in states.items()}
-        _atomic_write_json(self.path, payload)
+        atomic_write_json(self.path, payload)

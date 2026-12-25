@@ -241,12 +241,65 @@
         "recovery": "「恢复上线」通知模板",
         "placeholders": "可用占位符：{placeholders}"
       },
+      "logs": {
+        "title": "日志",
+        "hint": "查看插件运行日志，可按服务器或群组／会话筛选。",
+        "scopeLabel": "日志范围",
+        "scopes": {
+          "all": "插件日志",
+          "server": "服务器",
+          "group": "群组／会话"
+        },
+        "serverLabel": "服务器",
+        "groupLabel": "群组／会话",
+        "levelLabel": "级别",
+        "levels": {
+          "all": "全部级别",
+          "info": "信息",
+          "warning": "警告",
+          "error": "错误"
+        },
+        "refresh": "刷新日志",
+        "listLabel": "日志列表",
+        "loading": "正在加载日志…",
+        "empty": "暂无日志。",
+        "emptyFiltered": "没有符合筛选条件的日志。",
+        "selectServer": "请选择一台服务器。",
+        "selectGroup": "请选择一个群组／会话。",
+        "error": "加载日志失败：{error}",
+        "count": "显示 {shown} / {total} 条，最多保留最近 {max} 条",
+        "deletedServer": "已删除",
+        "unknownEvent": "未知事件：{event}",
+        "kinds": {
+          "down": "「开始重启」",
+          "recovery": "「恢复上线」",
+          "test": "测试"
+        },
+        "events": {
+          "plugin_started": "插件已启动，正在监控 {servers} 台服务器，通知目标 {targets} 个会话。",
+          "plugin_started_without_targets": "插件已启动，正在监控 {servers} 台服务器，但尚未设置通知目标会话。",
+          "plugin_stopped": "插件已停止。",
+          "config_saved": "设置已保存：{servers} 台服务器，{targets} 个通知目标会话。",
+          "monitor_loop_error": "监控循环发生错误：{error}",
+          "state_save_error": "保存运行状态失败：{error}",
+          "server_online": "服务器 {server} 探测正常（在线）。",
+          "server_offline": "服务器 {server} 无法连接：{error}",
+          "server_error": "服务器 {server} 探测出错：{error}",
+          "probe_exception": "探测服务器 {server} 时发生错误：{error}",
+          "notification_sent": "已向 {group} 发送服务器 {server} 的{kind}通知。",
+          "notification_failed": "向 {group} 发送服务器 {server} 的{kind}通知失败：{error}",
+          "notification_target_missing": "找不到目标 {group} 对应的平台，无法发送服务器 {server} 的{kind}通知。",
+          "notification_no_targets": "尚未设置通知目标会话，无法发送服务器 {server} 的{kind}通知。",
+          "notification_dispatch_failed": "发送服务器 {server} 的通知时发生错误：{error}"
+        }
+      },
       "nav": {
         "label": "配置分区",
         "global": "全局设置",
         "targets": "通知目标",
         "templates": "通知模板",
-        "servers": "服务器"
+        "servers": "服务器",
+        "logs": "日志"
       }
     }
   }
