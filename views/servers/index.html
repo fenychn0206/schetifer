@@ -115,6 +115,20 @@
                 ></span>
                 <span data-i18n="views.servers.nav.servers">服务器</span>
               </button>
+              <button
+                type="button"
+                class="config-workspace__nav-item"
+                data-section="logs"
+                aria-pressed="false"
+              >
+                <span
+                  class="nav-icon"
+                  data-icon="history"
+                  data-icon-size="16"
+                  aria-hidden="true"
+                ></span>
+                <span data-i18n="views.servers.nav.logs">日志</span>
+              </button>
             </nav>
 
             <main class="config-workspace__main">
@@ -516,6 +530,117 @@
                 </header>
                 <div id="servers" class="server-list"></div>
                 <div id="empty-state" class="empty">正在加载服务器设置…</div>
+              </section>
+
+              <section class="config-standard-section" data-section-panel="logs" hidden>
+                <header class="config-section-heading">
+                  <div>
+                    <h2 class="config-section-title" data-i18n="views.servers.logs.title">
+                      日志
+                    </h2>
+                    <p class="config-section-hint" data-i18n="views.servers.logs.hint">
+                      查看插件运行日志，可按服务器或群组／会话筛选。
+                    </p>
+                  </div>
+                </header>
+
+                <div class="config-card logs-card">
+                  <div class="log-toolbar">
+                    <div
+                      id="log-scope-tabs"
+                      class="target-tabs log-scope-tabs"
+                      role="tablist"
+                      aria-label="日志范围"
+                      data-i18n-aria-label="views.servers.logs.scopeLabel"
+                    >
+                      <button
+                        type="button"
+                        class="target-tab active"
+                        data-log-scope="all"
+                        role="tab"
+                        aria-selected="true"
+                      >
+                        <span data-i18n="views.servers.logs.scopes.all">插件日志</span>
+                      </button>
+                      <button
+                        type="button"
+                        class="target-tab"
+                        data-log-scope="server"
+                        role="tab"
+                        aria-selected="false"
+                      >
+                        <span data-i18n="views.servers.logs.scopes.server">服务器</span>
+                      </button>
+                      <button
+                        type="button"
+                        class="target-tab"
+                        data-log-scope="group"
+                        role="tab"
+                        aria-selected="false"
+                      >
+                        <span data-i18n="views.servers.logs.scopes.group">群组／会话</span>
+                      </button>
+                    </div>
+                    <button id="log-refresh" class="btn small" type="button">
+                      <span class="btn-icon" data-icon="refresh" aria-hidden="true"></span>
+                      <span class="btn-label" data-i18n="views.servers.logs.refresh"
+                        >刷新日志</span
+                      >
+                    </button>
+                  </div>
+
+                  <div class="log-filters">
+                    <label id="log-server-field" class="log-filter-field" hidden>
+                      <span
+                        class="log-filter-label"
+                        data-i18n="views.servers.logs.serverLabel"
+                        >服务器</span
+                      >
+                      <select id="log-server" class="input"></select>
+                    </label>
+                    <label id="log-group-field" class="log-filter-field" hidden>
+                      <span
+                        class="log-filter-label"
+                        data-i18n="views.servers.logs.groupLabel"
+                        >群组／会话</span
+                      >
+                      <select id="log-group" class="input"></select>
+                    </label>
+                    <label class="log-filter-field">
+                      <span
+                        class="log-filter-label"
+                        data-i18n="views.servers.logs.levelLabel"
+                        >级别</span
+                      >
+                      <select id="log-level" class="input">
+                        <option value="all" data-i18n="views.servers.logs.levels.all">
+                          全部级别
+                        </option>
+                        <option value="info" data-i18n="views.servers.logs.levels.info">
+                          信息
+                        </option>
+                        <option value="warning" data-i18n="views.servers.logs.levels.warning">
+                          警告
+                        </option>
+                        <option value="error" data-i18n="views.servers.logs.levels.error">
+                          错误
+                        </option>
+                      </select>
+                    </label>
+                  </div>
+
+                  <div
+                    id="log-list"
+                    class="log-list"
+                    role="region"
+                    aria-label="日志列表"
+                    data-i18n-aria-label="views.servers.logs.listLabel"
+                  ></div>
+                  <div id="log-empty" class="empty log-empty">正在加载日志…</div>
+                  <div class="logs-footer">
+                    <span id="log-count" class="field-hint"></span>
+                  </div>
+                </div>
               </section>
             </main>
           </div>

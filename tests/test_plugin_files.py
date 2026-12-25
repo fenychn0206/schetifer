@@ -51,6 +51,14 @@ def test_view_files_exist() -> None:
         "session-clear",
         "session-refresh",
         "session-list",
+        "log-scope-tabs",
+        "log-server",
+        "log-group",
+        "log-level",
+        "log-refresh",
+        "log-list",
+        "log-empty",
+        "log-count",
         "template-down",
         "template-recovery",
     ):
@@ -89,6 +97,36 @@ def test_view_exposes_target_session_and_template_editing() -> None:
     html = (ROOT / "views" / "servers" / "index.html").read_text(encoding="utf-8")
     assert "views.servers.targets.title" in html
     assert "views.servers.templates.title" in html
+
+
+def test_view_exposes_activity_log_tab_and_filters() -> None:
+    html = (ROOT / "views" / "servers" / "index.html").read_text(encoding="utf-8")
+    for needle in (
+        'data-section="logs"',
+        'data-section-panel="logs"',
+        'data-log-scope="all"',
+        'data-log-scope="server"',
+        'data-log-scope="group"',
+        'id="log-list"',
+        'id="log-empty"',
+    ):
+        assert needle in html
+
+    app = (ROOT / "views" / "servers" / "app.js").read_text(encoding="utf-8")
+    for needle in (
+        'bridge.apiGet("logs")',
+        "loadLogs",
+        "filteredLogEntries",
+        "localizeLogMessage",
+        "entry.server_id",
+        "entry.target_umo",
+        "views.servers.logs.events",
+    ):
+        assert needle in app
+
+    css = (ROOT / "views" / "servers" / "style.css").read_text(encoding="utf-8")
+    for needle in (".log-list {", ".log-row {", ".log-filter-field {", ".log-empty.error"):
+        assert needle in css
 
 
 def test_logo_png_is_256_square_rgba() -> None:

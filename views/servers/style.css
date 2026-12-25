@@ -1146,6 +1146,142 @@ details[open] summary {
 }
 
 /* --------------------------------------------------------------------------
+ * Activity log.
+ * -------------------------------------------------------------------------- */
+
+.logs-card {
+  padding: 16px;
+}
+
+.log-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.log-scope-tabs {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.log-filters {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-bottom: 12px;
+}
+
+.log-filter-field {
+  display: flex;
+  flex: 1 1 170px;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 240px;
+  min-width: 0;
+}
+
+.log-filter-label {
+  color: color-mix(in srgb, var(--config-text) 64%, transparent);
+  font-size: 0.75rem;
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.log-filter-field .input {
+  width: 100%;
+  min-width: 0;
+}
+
+.log-list {
+  display: flex;
+  flex-direction: column;
+  max-height: 620px;
+  margin: 4px 0 10px;
+  overflow-y: auto;
+}
+
+.log-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 10px 12px 12px;
+  border-bottom: 1px solid var(--config-divider);
+  border-left: 2px solid transparent;
+}
+
+.log-row:last-child {
+  border-bottom: 0;
+}
+
+.log-row:hover {
+  background: color-mix(in srgb, var(--config-text) 3.5%, transparent);
+}
+
+.log-row--info {
+  border-left-color: color-mix(in srgb, var(--info) 38%, transparent);
+}
+
+.log-row--warning {
+  border-left-color: color-mix(in srgb, var(--warn) 55%, transparent);
+}
+
+.log-row--error {
+  border-left-color: color-mix(in srgb, var(--danger) 55%, transparent);
+}
+
+.log-row-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+}
+
+.log-time {
+  color: var(--config-muted);
+  font-size: 0.76rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+}
+
+.log-message {
+  color: var(--config-text);
+  font-size: 0.86rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.log-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.log-context {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+.log-empty {
+  margin: 4px 0 10px;
+}
+
+.log-empty.error {
+  border-color: color-mix(in srgb, var(--danger) 30%, transparent);
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.logs-footer {
+  min-height: 1.2em;
+}
+
+/* --------------------------------------------------------------------------
  * Server cards, status, schedule ranges and custom templates.
  * -------------------------------------------------------------------------- */
 
@@ -1489,6 +1625,15 @@ html[data-theme="dark"] {
 
   .config-workspace__main {
     max-width: none;
+  }
+
+  .log-filter-field {
+    flex-basis: 100%;
+    max-width: none;
+  }
+
+  .log-list {
+    max-height: 55vh;
   }
 
   .config-row {
