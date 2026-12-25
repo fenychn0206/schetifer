@@ -177,11 +177,18 @@ def test_language_selector_has_no_visible_label_and_selects_share_arrow() -> Non
     assert "background-size: 16px 16px;" in css
 
 
-def test_view_uses_astrbot_config_workspace_layout() -> None:
+def test_view_uses_astrbot_system_settings_layout() -> None:
     html = (ROOT / "views" / "servers" / "index.html").read_text(encoding="utf-8")
     for needle in (
-        "config-workspace-shell",
-        "config-workspace__nav",
+        "settings-page",
+        "settings-page__title",
+        "settings-layout",
+        "settings-nav",
+        "settings-nav__item--divider",
+        "settings-section",
+        "settings-section__title",
+        "settings-list-card",
+        "system-config-group__title",
         'data-section="global"',
         'data-section-panel="global"',
         'class="fab primary"',
@@ -190,17 +197,31 @@ def test_view_uses_astrbot_config_workspace_layout() -> None:
 
     css = (ROOT / "views" / "servers" / "style.css").read_text(encoding="utf-8")
     for needle in (
-        ".config-workspace {",
+        ".settings-page {",
+        "width: min(100%, 940px);",
+        "padding: 36px 18px 112px;",
+        "font-size: 1.72rem;",
+        ".settings-layout {",
         "grid-template-columns: 126px minmax(0, 1fr);",
+        "gap: 34px;",
+        ".settings-section__title {",
+        ".settings-list-card,",
+        ".system-config-group__title {",
         ".config-row {",
         ".config-row-control",
         ".unsaved-changes-pill",
+        "grid-template-rows: auto minmax(0, 1fr);",
     ):
         assert needle in css
 
+    assert "config-workspace" not in html
+    assert "config-workspace" not in css
+
     app = (ROOT / "views" / "servers" / "app.js").read_text(encoding="utf-8")
     assert "setActiveSection" in app
+    assert "settings-nav__item--active" in app
     assert "config-row" in app
+    assert "config-workspace" not in app
 
 
 def test_view_uses_astrbot_panel_fonts() -> None:

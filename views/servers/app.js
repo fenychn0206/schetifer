@@ -526,16 +526,16 @@ function markDirty() {
 
 function setActiveSection(section) {
   state.activeSection = section;
-  document.querySelectorAll(".config-workspace__nav-item").forEach((button) => {
+  document.querySelectorAll(".settings-nav__item").forEach((button) => {
     const active = button.dataset.section === section;
-    button.classList.toggle("active", active);
+    button.classList.toggle("settings-nav__item--active", active);
     button.setAttribute("aria-pressed", String(active));
   });
   document.querySelectorAll("[data-section-panel]").forEach((panel) => {
     panel.hidden = panel.dataset.sectionPanel !== section;
   });
   const activeButton = document.querySelector(
-    `.config-workspace__nav-item[data-section="${section}"]`,
+    `.settings-nav__item[data-section="${section}"]`,
   );
   if (activeButton) {
     activeButton.scrollIntoView({ block: "nearest", inline: "nearest" });
@@ -2344,7 +2344,7 @@ function bindStaticHandlers() {
   els.languageSelect.addEventListener("change", () => {
     setPageLanguage(els.languageSelect.value, true);
   });
-  document.querySelectorAll(".config-workspace__nav-item").forEach((button) => {
+  document.querySelectorAll(".settings-nav__item").forEach((button) => {
     button.addEventListener("click", () => {
       const section = button.dataset.section || "global";
       setActiveSection(section);

@@ -13,154 +13,143 @@
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
-    <div class="config-workspace-shell">
-      <header class="config-toolbar-header">
-        <div class="config-toolbar">
-          <div class="config-toolbar-controls">
-            <div class="config-page-heading">
-              <h1 data-i18n="views.servers.title">服务器重启通知配置</h1>
-              <p class="config-page-subtitle" data-i18n="views.servers.page.subtitle">
-                在设定的计划时段内监控服务器。服务器离线时发送「开始重启」通知，恢复时发送「恢复」通知。
-              </p>
-            </div>
-          </div>
-          <div class="config-toolbar-actions">
-            <label class="language-field">
-              <span class="select-shell language-shell">
-                <span class="select-icon" data-icon="translate" aria-hidden="true"></span>
-                <select
-                  id="language-select"
-                  class="input language-select"
-                  aria-label="语言"
-                  data-i18n-aria-label="views.servers.language.label"
-                >
-                  <option value="zh-CN">简体中文</option>
-                  <option value="zh-TW">繁體中文</option>
-                  <option value="en-US">English</option>
-                </select>
-              </span>
-            </label>
-            <button id="reload-button" class="btn" type="button">
-              <span class="btn-icon" data-icon="refresh" aria-hidden="true"></span>
-              <span class="btn-label" data-i18n="views.servers.actions.reload">重新载入</span>
-            </button>
-          </div>
+    <div class="settings-page">
+      <header class="settings-page__header">
+        <div class="settings-page__heading">
+          <h1 class="settings-page__title" data-i18n="views.servers.title">
+            服务器重启通知配置
+          </h1>
         </div>
-        <div class="config-toolbar-separator"></div>
+        <div class="settings-page__actions">
+          <label class="language-field">
+            <span class="select-shell language-shell">
+              <span class="select-icon" data-icon="translate" aria-hidden="true"></span>
+              <select
+                id="language-select"
+                class="input language-select"
+                aria-label="语言"
+                data-i18n-aria-label="views.servers.language.label"
+              >
+                <option value="zh-CN">简体中文</option>
+                <option value="zh-TW">繁體中文</option>
+                <option value="en-US">English</option>
+              </select>
+            </span>
+          </label>
+          <button id="reload-button" class="btn" type="button">
+            <span class="btn-icon" data-icon="refresh" aria-hidden="true"></span>
+            <span class="btn-label" data-i18n="views.servers.actions.reload">重新载入</span>
+          </button>
+        </div>
       </header>
 
       <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
 
-      <div class="config-page-shell">
-        <div class="config-panel">
-          <div class="config-workspace">
-            <nav
-              class="config-workspace__nav"
-              aria-label="配置分区"
-              data-i18n-aria-label="views.servers.nav.label"
-            >
-              <button
-                type="button"
-                class="config-workspace__nav-item active"
-                data-section="global"
-                aria-pressed="true"
-              >
-                <span
-                  class="nav-icon"
-                  data-icon="tune"
-                  data-icon-size="16"
-                  aria-hidden="true"
-                ></span>
-                <span data-i18n="views.servers.nav.global">全局设置</span>
-              </button>
-              <button
-                type="button"
-                class="config-workspace__nav-item"
-                data-section="targets"
-                aria-pressed="false"
-              >
-                <span
-                  class="nav-icon"
-                  data-icon="groups"
-                  data-icon-size="16"
-                  aria-hidden="true"
-                ></span>
-                <span data-i18n="views.servers.nav.targets">通知目标</span>
-              </button>
-              <button
-                type="button"
-                class="config-workspace__nav-item"
-                data-section="templates"
-                aria-pressed="false"
-              >
-                <span
-                  class="nav-icon"
-                  data-icon="article"
-                  data-icon-size="16"
-                  aria-hidden="true"
-                ></span>
-                <span data-i18n="views.servers.nav.templates">通知模板</span>
-              </button>
-              <button
-                type="button"
-                class="config-workspace__nav-item"
-                data-section="servers"
-                aria-pressed="false"
-              >
-                <span
-                  class="nav-icon"
-                  data-icon="dns"
-                  data-icon-size="16"
-                  aria-hidden="true"
-                ></span>
-                <span data-i18n="views.servers.nav.servers">服务器</span>
-              </button>
-              <button
-                type="button"
-                class="config-workspace__nav-item"
-                data-section="logs"
-                aria-pressed="false"
-              >
-                <span
-                  class="nav-icon"
-                  data-icon="history"
-                  data-icon-size="16"
-                  aria-hidden="true"
-                ></span>
-                <span data-i18n="views.servers.nav.logs">日志</span>
-              </button>
-            </nav>
+      <div class="settings-layout">
+        <nav
+          class="settings-nav"
+          aria-label="配置分区"
+          data-i18n-aria-label="views.servers.nav.label"
+        >
+          <button
+            type="button"
+            class="settings-nav__item settings-nav__item--active"
+            data-section="global"
+            aria-pressed="true"
+          >
+            <span
+              class="settings-nav__icon"
+              data-icon="tune"
+              data-icon-size="15"
+              aria-hidden="true"
+            ></span>
+            <span data-i18n="views.servers.nav.global">全局设置</span>
+          </button>
+          <button
+            type="button"
+            class="settings-nav__item"
+            data-section="targets"
+            aria-pressed="false"
+          >
+            <span
+              class="settings-nav__icon"
+              data-icon="groups"
+              data-icon-size="15"
+              aria-hidden="true"
+            ></span>
+            <span data-i18n="views.servers.nav.targets">通知目标</span>
+          </button>
+          <button
+            type="button"
+            class="settings-nav__item"
+            data-section="templates"
+            aria-pressed="false"
+          >
+            <span
+              class="settings-nav__icon"
+              data-icon="article"
+              data-icon-size="15"
+              aria-hidden="true"
+            ></span>
+            <span data-i18n="views.servers.nav.templates">通知模板</span>
+          </button>
+          <button
+            type="button"
+            class="settings-nav__item"
+            data-section="servers"
+            aria-pressed="false"
+          >
+            <span
+              class="settings-nav__icon"
+              data-icon="dns"
+              data-icon-size="15"
+              aria-hidden="true"
+            ></span>
+            <span data-i18n="views.servers.nav.servers">服务器</span>
+          </button>
+          <button
+            type="button"
+            class="settings-nav__item settings-nav__item--divider"
+            data-section="logs"
+            aria-pressed="false"
+          >
+            <span
+              class="settings-nav__icon"
+              data-icon="history"
+              data-icon-size="15"
+              aria-hidden="true"
+            ></span>
+            <span data-i18n="views.servers.nav.logs">日志</span>
+          </button>
+        </nav>
 
-            <main class="config-workspace__main">
-              <section class="config-standard-section" data-section-panel="global">
-                <header class="config-section-heading">
-                  <div>
-                    <h2 class="config-section-title" data-i18n="views.servers.sections.global">
-                      全局设置
-                    </h2>
-                    <p class="config-section-hint" data-i18n="views.servers.sections.globalHint">
-                      时区、通知语言、探测与通知开关适用于所有服务器。
-                    </p>
-                  </div>
-                </header>
+        <main class="settings-main">
+          <section class="settings-section" data-section-panel="global">
+            <header class="settings-section__heading">
+              <div>
+                <h2 class="settings-section__title" data-i18n="views.servers.sections.global">
+                  全局设置
+                </h2>
+                <p
+                  class="settings-section__hint"
+                  data-i18n="views.servers.sections.globalHint"
+                >
+                  时区、通知语言、探测与通知开关适用于所有服务器。
+                </p>
+              </div>
+            </header>
 
-                <div class="config-card">
-                  <div class="config-card-head">
-                    <div>
-                      <h3
-                        class="config-card-title"
-                        data-i18n="views.servers.settings.generalTitle"
-                      >
-                        探测与通知
-                      </h3>
-                      <p
-                        class="config-card-hint"
-                        data-i18n="views.servers.settings.generalHint"
-                      >
-                        这些设置对所有服务器生效；修改后请点击右下角的保存按钮。
-                      </p>
-                    </div>
-                  </div>
+            <div class="settings-section__content">
+              <div class="system-config-group">
+                <div class="system-config-group__heading">
+                  <h3
+                    class="system-config-group__title"
+                    data-i18n="views.servers.settings.generalTitle"
+                  >
+                    探测与通知
+                  </h3>
+                </div>
+                <div class="settings-list-card">
                   <div class="config-rows">
                     <div class="config-row">
                       <div class="config-row-info">
@@ -341,310 +330,318 @@
                     </div>
                   </div>
                 </div>
-              </section>
+              </div>
+            </div>
+          </section>
 
-              <section class="config-standard-section" data-section-panel="targets" hidden>
-                <header class="config-section-heading">
-                  <div>
-                    <h2 class="config-section-title" data-i18n="views.servers.targets.title">
-                      广播目标会话
-                    </h2>
-                    <p class="config-section-hint" data-i18n="views.servers.targets.hint">
-                      勾选要接收重启／恢复通知的群聊或私聊会话。新发现的会话不会自动勾选。
-                    </p>
-                  </div>
-                  <span id="target-count" class="badge muted">已选 0 / 0</span>
-                </header>
+          <section class="settings-section" data-section-panel="targets" hidden>
+            <header class="settings-section__heading">
+              <div>
+                <h2 class="settings-section__title" data-i18n="views.servers.targets.title">
+                  广播目标会话
+                </h2>
+                <p class="settings-section__hint" data-i18n="views.servers.targets.hint">
+                  勾选要接收重启／恢复通知的群聊或私聊会话。新发现的会话不会自动勾选。
+                </p>
+              </div>
+              <span id="target-count" class="badge muted">已选 0 / 0</span>
+            </header>
 
-                <div class="config-card target-card">
-                  <div class="target-toolbar">
-                    <input
-                      id="session-search"
-                      class="input target-search"
-                      type="search"
-                      placeholder="搜索群名、会话 ID 或 UMO"
-                      data-i18n-placeholder="views.servers.targets.searchPlaceholder"
-                      aria-label="搜索群名、会话 ID 或 UMO"
-                      data-i18n-aria-label="views.servers.targets.searchPlaceholder"
-                      autocomplete="off"
-                    />
-                    <select
-                      id="session-platform"
-                      class="input target-filter"
-                      aria-label="全部平台"
-                      data-i18n-aria-label="views.servers.targets.allPlatforms"
-                    ></select>
-                    <select
-                      id="session-type"
-                      class="input target-filter"
-                      aria-label="全部场景"
-                      data-i18n-aria-label="views.servers.targets.allTypes"
-                    ></select>
-                  </div>
-
-                  <div class="target-toolbar target-toolbar-split">
-                    <div class="target-tabs" id="session-status-tabs" role="tablist">
-                      <button
-                        type="button"
-                        class="target-tab active"
-                        data-status="all"
-                        role="tab"
-                        aria-selected="true"
-                      >
-                        <span data-i18n="views.servers.targets.allStatus">全部</span>
-                      </button>
-                      <button
-                        type="button"
-                        class="target-tab"
-                        data-status="selected"
-                        role="tab"
-                        aria-selected="false"
-                      >
-                        <span data-i18n="views.servers.targets.selectedStatus">已选</span>
-                      </button>
-                      <button
-                        type="button"
-                        class="target-tab"
-                        data-status="unselected"
-                        role="tab"
-                        aria-selected="false"
-                      >
-                        <span data-i18n="views.servers.targets.unselectedStatus">未选</span>
-                      </button>
-                    </div>
-                    <div class="target-actions">
-                      <button id="session-select-all" class="btn small" type="button">
-                        <span class="btn-icon" data-icon="done_all" aria-hidden="true"></span>
-                        <span class="btn-label" data-i18n="views.servers.targets.selectAll"
-                          >全选当前筛选</span
-                        >
-                      </button>
-                      <button id="session-clear" class="btn small" type="button">
-                        <span class="btn-icon" data-icon="close" aria-hidden="true"></span>
-                        <span class="btn-label" data-i18n="views.servers.targets.clear"
-                          >清空选择</span
-                        >
-                      </button>
-                      <button id="session-refresh" class="btn small" type="button">
-                        <span class="btn-icon" data-icon="refresh" aria-hidden="true"></span>
-                        <span class="btn-label" data-i18n="views.servers.targets.refresh"
-                          >刷新会话列表</span
-                        >
-                      </button>
-                    </div>
-                  </div>
-
-                  <span class="field-hint" id="session-refresh-hint"></span>
-                  <div id="session-list" class="session-list"></div>
-                  <div class="target-footer">
-                    <span id="session-list-foot" class="field-hint"></span>
-                    <span class="field-hint" data-i18n="views.servers.targets.foot">
-                      勾选后会向这些会话发送通知；修改后请点击右下角的保存按钮。
-                    </span>
-                  </div>
-                </div>
-              </section>
-
-              <section class="config-standard-section" data-section-panel="templates" hidden>
-                <header class="config-section-heading">
-                  <div>
-                    <h2 class="config-section-title" data-i18n="views.servers.templates.title">
-                      全局通知模板
-                    </h2>
-                    <p class="config-section-hint" data-i18n="views.servers.templates.hint">
-                      留空将使用默认模板；修改后请点击右下角的保存按钮。
-                    </p>
-                  </div>
-                </header>
-
-                <div class="config-card templates-card">
-                  <div class="config-rows">
-                    <div class="config-row config-row--stack">
-                      <div class="config-row-info">
-                        <label
-                          class="config-row-label"
-                          for="template-down"
-                          data-i18n="views.servers.templates.down"
-                          >「开始重启」通知模板</label
-                        >
-                      </div>
-                      <div class="config-row-control">
-                        <textarea
-                          id="template-down"
-                          class="input template-textarea"
-                          rows="4"
-                          spellcheck="false"
-                        ></textarea>
-                      </div>
-                    </div>
-                    <div class="config-row config-row--stack">
-                      <div class="config-row-info">
-                        <label
-                          class="config-row-label"
-                          for="template-recovery"
-                          data-i18n="views.servers.templates.recovery"
-                          >「恢复上线」通知模板</label
-                        >
-                      </div>
-                      <div class="config-row-control">
-                        <textarea
-                          id="template-recovery"
-                          class="input template-textarea"
-                          rows="4"
-                          spellcheck="false"
-                        ></textarea>
-                      </div>
-                    </div>
-                  </div>
-                  <div class="field-hint config-card-foot" id="template-placeholder-hint"></div>
+            <div class="settings-section__content">
+              <div class="settings-list-card target-card">
+                <div class="target-toolbar">
+                  <input
+                    id="session-search"
+                    class="input target-search"
+                    type="search"
+                    placeholder="搜索群名、会话 ID 或 UMO"
+                    data-i18n-placeholder="views.servers.targets.searchPlaceholder"
+                    aria-label="搜索群名、会话 ID 或 UMO"
+                    data-i18n-aria-label="views.servers.targets.searchPlaceholder"
+                    autocomplete="off"
+                  />
+                  <select
+                    id="session-platform"
+                    class="input target-filter"
+                    aria-label="全部平台"
+                    data-i18n-aria-label="views.servers.targets.allPlatforms"
+                  ></select>
+                  <select
+                    id="session-type"
+                    class="input target-filter"
+                    aria-label="全部场景"
+                    data-i18n-aria-label="views.servers.targets.allTypes"
+                  ></select>
                 </div>
 
-                <details id="placeholder-details" class="config-card placeholder-card">
-                  <summary data-i18n="views.servers.sections.placeholders">
-                    通知模板占位符
-                  </summary>
-                  <p class="config-card-hint" data-i18n="views.servers.sections.placeholdersHint">
-                    以下占位符可用于全局模板或个别服务器的自定义文案。未知的占位符会显示为空白。
-                  </p>
-                  <div id="placeholder-list" class="placeholder-list"></div>
-                </details>
-              </section>
-
-              <section class="config-standard-section" data-section-panel="servers" hidden>
-                <header class="config-section-heading">
-                  <div>
-                    <h2 class="config-section-title" data-i18n="views.servers.sections.servers">
-                      服务器
-                    </h2>
-                    <p class="config-section-hint" data-i18n="views.servers.sections.serversHint">
-                      每个服务器各为一个区块。可设置 Ping 或 GameDig 监控，并新增多个计划范围（每日起止时间 +
-                      每天／每周／工作日／周末）。
-                    </p>
-                  </div>
-                  <button id="add-server-button" class="btn primary" type="button">
-                    <span class="btn-icon" data-icon="plus" aria-hidden="true"></span>
-                    <span class="btn-label" data-i18n="views.servers.actions.addServer"
-                      >新增服务器</span
+                <div class="target-toolbar target-toolbar-split">
+                  <div class="target-tabs" id="session-status-tabs" role="tablist">
+                    <button
+                      type="button"
+                      class="target-tab active"
+                      data-status="all"
+                      role="tab"
+                      aria-selected="true"
                     >
-                  </button>
-                </header>
-                <div id="servers" class="server-list"></div>
-                <div id="empty-state" class="empty">正在加载服务器设置…</div>
-              </section>
-
-              <section class="config-standard-section" data-section-panel="logs" hidden>
-                <header class="config-section-heading">
-                  <div>
-                    <h2 class="config-section-title" data-i18n="views.servers.logs.title">
-                      日志
-                    </h2>
-                    <p class="config-section-hint" data-i18n="views.servers.logs.hint">
-                      查看插件运行日志，可按服务器或群组／会话筛选。
-                    </p>
-                  </div>
-                </header>
-
-                <div class="config-card logs-card">
-                  <div class="log-toolbar">
-                    <div
-                      id="log-scope-tabs"
-                      class="target-tabs log-scope-tabs"
-                      role="tablist"
-                      aria-label="日志范围"
-                      data-i18n-aria-label="views.servers.logs.scopeLabel"
+                      <span data-i18n="views.servers.targets.allStatus">全部</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="target-tab"
+                      data-status="selected"
+                      role="tab"
+                      aria-selected="false"
                     >
-                      <button
-                        type="button"
-                        class="target-tab active"
-                        data-log-scope="all"
-                        role="tab"
-                        aria-selected="true"
+                      <span data-i18n="views.servers.targets.selectedStatus">已选</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="target-tab"
+                      data-status="unselected"
+                      role="tab"
+                      aria-selected="false"
+                    >
+                      <span data-i18n="views.servers.targets.unselectedStatus">未选</span>
+                    </button>
+                  </div>
+                  <div class="target-actions">
+                    <button id="session-select-all" class="btn small" type="button">
+                      <span class="btn-icon" data-icon="done_all" aria-hidden="true"></span>
+                      <span class="btn-label" data-i18n="views.servers.targets.selectAll"
+                        >全选当前筛选</span
                       >
-                        <span data-i18n="views.servers.logs.scopes.all">插件日志</span>
-                      </button>
-                      <button
-                        type="button"
-                        class="target-tab"
-                        data-log-scope="server"
-                        role="tab"
-                        aria-selected="false"
+                    </button>
+                    <button id="session-clear" class="btn small" type="button">
+                      <span class="btn-icon" data-icon="close" aria-hidden="true"></span>
+                      <span class="btn-label" data-i18n="views.servers.targets.clear"
+                        >清空选择</span
                       >
-                        <span data-i18n="views.servers.logs.scopes.server">服务器</span>
-                      </button>
-                      <button
-                        type="button"
-                        class="target-tab"
-                        data-log-scope="group"
-                        role="tab"
-                        aria-selected="false"
-                      >
-                        <span data-i18n="views.servers.logs.scopes.group">群组／会话</span>
-                      </button>
-                    </div>
-                    <button id="log-refresh" class="btn small" type="button">
+                    </button>
+                    <button id="session-refresh" class="btn small" type="button">
                       <span class="btn-icon" data-icon="refresh" aria-hidden="true"></span>
-                      <span class="btn-label" data-i18n="views.servers.logs.refresh"
-                        >刷新日志</span
+                      <span class="btn-label" data-i18n="views.servers.targets.refresh"
+                        >刷新会话列表</span
                       >
                     </button>
                   </div>
+                </div>
 
-                  <div class="log-filters">
-                    <label id="log-server-field" class="log-filter-field" hidden>
-                      <span
-                        class="log-filter-label"
-                        data-i18n="views.servers.logs.serverLabel"
-                        >服务器</span
+                <span class="field-hint" id="session-refresh-hint"></span>
+                <div id="session-list" class="session-list"></div>
+                <div class="target-footer">
+                  <span id="session-list-foot" class="field-hint"></span>
+                  <span class="field-hint" data-i18n="views.servers.targets.foot">
+                    勾选后会向这些会话发送通知；修改后请点击右下角的保存按钮。
+                  </span>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="settings-section" data-section-panel="templates" hidden>
+            <header class="settings-section__heading">
+              <div>
+                <h2 class="settings-section__title" data-i18n="views.servers.templates.title">
+                  全局通知模板
+                </h2>
+                <p class="settings-section__hint" data-i18n="views.servers.templates.hint">
+                  留空将使用默认模板；修改后请点击右下角的保存按钮。
+                </p>
+              </div>
+            </header>
+
+            <div class="settings-section__content">
+              <div class="settings-list-card templates-card">
+                <div class="config-rows">
+                  <div class="config-row config-row--stack">
+                    <div class="config-row-info">
+                      <label
+                        class="config-row-label"
+                        for="template-down"
+                        data-i18n="views.servers.templates.down"
+                        >「开始重启」通知模板</label
                       >
-                      <select id="log-server" class="input"></select>
-                    </label>
-                    <label id="log-group-field" class="log-filter-field" hidden>
-                      <span
-                        class="log-filter-label"
-                        data-i18n="views.servers.logs.groupLabel"
-                        >群组／会话</span
-                      >
-                      <select id="log-group" class="input"></select>
-                    </label>
-                    <label class="log-filter-field">
-                      <span
-                        class="log-filter-label"
-                        data-i18n="views.servers.logs.levelLabel"
-                        >级别</span
-                      >
-                      <select id="log-level" class="input">
-                        <option value="all" data-i18n="views.servers.logs.levels.all">
-                          全部级别
-                        </option>
-                        <option value="info" data-i18n="views.servers.logs.levels.info">
-                          信息
-                        </option>
-                        <option value="warning" data-i18n="views.servers.logs.levels.warning">
-                          警告
-                        </option>
-                        <option value="error" data-i18n="views.servers.logs.levels.error">
-                          错误
-                        </option>
-                      </select>
-                    </label>
+                    </div>
+                    <div class="config-row-control">
+                      <textarea
+                        id="template-down"
+                        class="input template-textarea"
+                        rows="4"
+                        spellcheck="false"
+                      ></textarea>
+                    </div>
                   </div>
-
-                  <div
-                    id="log-list"
-                    class="log-list"
-                    role="region"
-                    aria-label="日志列表"
-                    data-i18n-aria-label="views.servers.logs.listLabel"
-                  ></div>
-                  <div id="log-empty" class="empty log-empty">正在加载日志…</div>
-                  <div class="logs-footer">
-                    <span id="log-count" class="field-hint"></span>
+                  <div class="config-row config-row--stack">
+                    <div class="config-row-info">
+                      <label
+                        class="config-row-label"
+                        for="template-recovery"
+                        data-i18n="views.servers.templates.recovery"
+                        >「恢复上线」通知模板</label
+                      >
+                    </div>
+                    <div class="config-row-control">
+                      <textarea
+                        id="template-recovery"
+                        class="input template-textarea"
+                        rows="4"
+                        spellcheck="false"
+                      ></textarea>
+                    </div>
                   </div>
                 </div>
-              </section>
-            </main>
-          </div>
-        </div>
+                <div class="field-hint settings-card-foot" id="template-placeholder-hint"></div>
+              </div>
+
+              <details id="placeholder-details" class="settings-list-card placeholder-card">
+                <summary data-i18n="views.servers.sections.placeholders">
+                  通知模板占位符
+                </summary>
+                <p class="field-hint" data-i18n="views.servers.sections.placeholdersHint">
+                  以下占位符可用于全局模板或个别服务器的自定义文案。未知的占位符会显示为空白。
+                </p>
+                <div id="placeholder-list" class="placeholder-list"></div>
+              </details>
+            </div>
+          </section>
+
+          <section class="settings-section" data-section-panel="servers" hidden>
+            <header class="settings-section__heading">
+              <div>
+                <h2 class="settings-section__title" data-i18n="views.servers.sections.servers">
+                  服务器
+                </h2>
+                <p class="settings-section__hint" data-i18n="views.servers.sections.serversHint">
+                  每个服务器各为一个区块。可设置 Ping 或 GameDig 监控，并新增多个计划范围（每日起止时间 +
+                  每天／每周／工作日／周末）。
+                </p>
+              </div>
+              <button id="add-server-button" class="btn primary" type="button">
+                <span class="btn-icon" data-icon="plus" aria-hidden="true"></span>
+                <span class="btn-label" data-i18n="views.servers.actions.addServer"
+                  >新增服务器</span
+                >
+              </button>
+            </header>
+            <div class="settings-section__content">
+              <div id="servers" class="server-list"></div>
+              <div id="empty-state" class="empty">正在加载服务器设置…</div>
+            </div>
+          </section>
+
+          <section class="settings-section" data-section-panel="logs" hidden>
+            <header class="settings-section__heading">
+              <div>
+                <h2 class="settings-section__title" data-i18n="views.servers.logs.title">
+                  日志
+                </h2>
+                <p class="settings-section__hint" data-i18n="views.servers.logs.hint">
+                  查看插件运行日志，可按服务器或群组／会话筛选。
+                </p>
+              </div>
+            </header>
+
+            <div class="settings-section__content">
+              <div class="settings-list-card logs-card">
+                <div class="log-toolbar">
+                  <div
+                    id="log-scope-tabs"
+                    class="target-tabs log-scope-tabs"
+                    role="tablist"
+                    aria-label="日志范围"
+                    data-i18n-aria-label="views.servers.logs.scopeLabel"
+                  >
+                    <button
+                      type="button"
+                      class="target-tab active"
+                      data-log-scope="all"
+                      role="tab"
+                      aria-selected="true"
+                    >
+                      <span data-i18n="views.servers.logs.scopes.all">插件日志</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="target-tab"
+                      data-log-scope="server"
+                      role="tab"
+                      aria-selected="false"
+                    >
+                      <span data-i18n="views.servers.logs.scopes.server">服务器</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="target-tab"
+                      data-log-scope="group"
+                      role="tab"
+                      aria-selected="false"
+                    >
+                      <span data-i18n="views.servers.logs.scopes.group">群组／会话</span>
+                    </button>
+                  </div>
+                  <button id="log-refresh" class="btn small" type="button">
+                    <span class="btn-icon" data-icon="refresh" aria-hidden="true"></span>
+                    <span class="btn-label" data-i18n="views.servers.logs.refresh"
+                      >刷新日志</span
+                    >
+                  </button>
+                </div>
+
+                <div class="log-filters">
+                  <label id="log-server-field" class="log-filter-field" hidden>
+                    <span
+                      class="log-filter-label"
+                      data-i18n="views.servers.logs.serverLabel"
+                      >服务器</span
+                    >
+                    <select id="log-server" class="input"></select>
+                  </label>
+                  <label id="log-group-field" class="log-filter-field" hidden>
+                    <span
+                      class="log-filter-label"
+                      data-i18n="views.servers.logs.groupLabel"
+                      >群组／会话</span
+                    >
+                    <select id="log-group" class="input"></select>
+                  </label>
+                  <label class="log-filter-field">
+                    <span
+                      class="log-filter-label"
+                      data-i18n="views.servers.logs.levelLabel"
+                      >级别</span
+                    >
+                    <select id="log-level" class="input">
+                      <option value="all" data-i18n="views.servers.logs.levels.all">
+                        全部级别
+                      </option>
+                      <option value="info" data-i18n="views.servers.logs.levels.info">
+                        信息
+                      </option>
+                      <option value="warning" data-i18n="views.servers.logs.levels.warning">
+                        警告
+                      </option>
+                      <option value="error" data-i18n="views.servers.logs.levels.error">
+                        错误
+                      </option>
+                    </select>
+                  </label>
+                </div>
+
+                <div
+                  id="log-list"
+                  class="log-list"
+                  role="region"
+                  aria-label="日志列表"
+                  data-i18n-aria-label="views.servers.logs.listLabel"
+                ></div>
+                <div id="log-empty" class="empty log-empty">正在加载日志…</div>
+                <div class="logs-footer">
+                  <span id="log-count" class="field-hint"></span>
+                </div>
+              </div>
+            </div>
+          </section>
+        </main>
       </div>
 
       <button

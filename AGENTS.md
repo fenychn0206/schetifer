@@ -132,10 +132,15 @@
 - 页面所有固定文案、按钮、错误提示与状态标签都走 i18n；后端 Probe 错误以稳定 `error_code`
   返回，页面再按当前语言显示，避免英文界面出现中文错误消息。后端仍保留简体 `error` 文本供
   通知模板与后端日志使用。
-- 前端视觉严格参考 AstrBot 管理面板的「配置文件」与「系统设置」面板：居中 940px 工作区、
-  左侧 126px 分区导航（全局设置／通知目标／通知模板／服务器／日志）与右侧 680px 内容区；配置卡片
-  使用 1px 细边框与 `--astrbot-radius-card` fallback 20px，设置项按 `config-row`
-  （`minmax(0, 1fr) minmax(180px, 34%)`、18px gap、12px 16px padding、底部分隔线）排列。
+- 前端布局以 AstrBot 管理面板的「系统设置」为基准：940px 宽页面、36px 顶部留白、
+  1.72rem／780 的页标题、左侧 126px 分区导航（全局设置／通知目标／通知模板／服务器／日志）、
+  34px 栏间距与右侧 744px 内容区；分区使用 `settings-section`（标题 1.34rem／780、
+  下边距 22px），配置表单使用 `system-config-group` 把组标题放在卡片外，
+  卡片为 `settings-list-card`（1px 细边框、`--astrbot-radius-card` fallback 20px）。
+  设置项沿用 AstrBot 的 `config-row`（`minmax(0, 1fr) minmax(180px, 34%)`、18px gap、
+  12px 16px padding、底部分隔线）排列。
+  导航项使用 15px 图标、0.84rem／680 文字与 BEM 式激活状态，日志分区前有分隔线；
+  页面标题右侧保留语言选择与「重新载入」操作。
   表单控件使用 `--astrbot-radius-control` fallback 12px 的 outlined compact 样式（38% 边框、
   聚焦 2px），开关为 AstrBot 的 inset switch，按钮采用 Vuetify tonal／text 风格；保存按钮为
   右下角 darkprimary 浮动圆形按钮，未保存提示为左下角带 alert 图标的浮动 pill。
@@ -144,15 +149,15 @@
   token（`--primary`、`--astrbot-color-error` 等），并从 bridge context 的
   `themeColors.darkprimary` 同步保存按钮颜色；保留原生星期 checkbox 与 inline SVG 图标，
   深色模式以 `html[data-theme="dark"]` 调整状态色。
-- 行动版（`<=720px`）导航按 AstrBot Settings 的方式自动换行，设置项改为单列并把控件铺满；
-  按钮、输入框与确认弹窗跟随容器宽度。
+- 行动版（`<=720px`）导航按 AstrBot Settings 的方式自动换行，标题缩小为 1.36rem，
+  设置项改为单列并把控件铺满；按钮、输入框与确认弹窗跟随容器宽度。
 - 字体直接采用 AstrBot 面板的同一套设置：页面载入相同的 Google Fonts 样式表
   （Outfit／Noto Sans），`font-family` 使用 AstrBot 的 CJK fallback，不再声明页面专属字体；
   模板编辑器使用与字段一致的 AstrBot 正文字体，UMO 等标识文本沿用 monospace fallback。
 - 主题色统一由 `--primary: var(--astrbot-color-primary, #3c96ca)` 提供（fallback 与默认
   AstrBot PurpleTheme、插件 Logo 一致）；`--info` 也由 `--primary` 派生，不再使用额外的蓝色。
   成功／警告／危险等语义状态色保持独立。
-- 导航图标 16px、按钮图标 18px、保存按钮 24px，与 AstrBot 的图标比例一致；中性按钮图标
+- 导航图标 15px、按钮图标 18px、保存按钮 24px，与 AstrBot 的图标比例一致；中性按钮图标
   使用主题色，primary／danger 按钮沿用各自文字色，保存按钮用 `on-primary`。
   测试探测／测试重启通知／全选改用 wifi／bell／done_all 图标。
 
@@ -328,3 +333,7 @@ node --check views/servers/app.js   # 前端语法检查（需要 Node.js）
   记录启动／停止、设置保存、探测状态变化、通知逐目标结果与异常；新增
   `GET /astrbot_plugin_schetifer/logs` API 与插件页独立的「日志」分区，支持插件整体、
   单台服务器、单个群组／会话及级别筛选，事件文案复用三语 i18n。
+- 2026-12-25：控制面板前端改以 AstrBot「系统设置」为布局基准：移除配置文件式顶部工具栏与
+  分隔线，改用 940px Settings 页面、1.72rem 页标题、126px／34px 导航与 744px 内容区、
+  导航图标与分组分隔线、外置的 section／system-config-group 标题以及
+  `settings-list-card` 卡片；语言选择与「重新载入」保留在页标题右侧，行动版控件同一行排列。

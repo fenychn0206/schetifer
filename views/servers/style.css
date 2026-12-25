@@ -77,107 +77,65 @@ textarea {
 }
 
 /* --------------------------------------------------------------------------
- * AstrBot configuration-workspace layout.
+ * AstrBot System Settings layout.
  * -------------------------------------------------------------------------- */
 
-.config-workspace-shell {
+.settings-page {
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
-}
-
-.config-toolbar-header {
-  flex: 0 0 auto;
   width: min(100%, 940px);
-  margin: 8px auto 24px;
-  padding: 0 18px;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 36px 18px 112px;
 }
 
-.config-toolbar-header > .config-toolbar,
-.config-toolbar-header > .config-toolbar-separator {
-  max-width: 840px;
-}
-
-.config-toolbar {
+.settings-page__header {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
-  width: 100%;
-  padding: 0;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
+  margin-bottom: 28px;
 }
 
-.config-toolbar-controls {
-  display: flex;
-  align-items: center;
-  flex: 1 1 auto;
+.settings-page__heading {
+  flex: 1 1 320px;
   min-width: 0;
 }
 
-.config-page-heading {
-  min-width: 0;
-}
-
-.config-page-heading h1 {
+.settings-page__title {
+  margin: 0;
   color: var(--config-text);
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 1.3;
+  font-size: 1.72rem;
+  font-weight: 780;
+  letter-spacing: 0;
+  line-height: 1.25;
 }
 
-.config-page-subtitle {
-  max-width: 640px;
-  margin-top: 2px;
-  color: var(--config-muted);
-  font-size: 12px;
-  line-height: 1.4;
-}
-
-.config-toolbar-actions {
+.settings-page__actions {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-left: auto;
   flex: 0 0 auto;
+  gap: 8px;
+  padding-top: 4px;
   flex-wrap: nowrap;
 }
 
-.config-toolbar-separator {
-  width: 100%;
-  height: 1px;
-  margin-top: 12px;
-  background: color-mix(in srgb, var(--config-text) 10%, transparent);
-}
-
-.config-page-shell {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  align-items: center;
-  width: 100%;
-  min-height: 0;
-}
-
-.config-panel {
-  width: min(100%, 940px);
-  min-height: 0;
-  padding: 0 18px 120px;
-}
-
-.config-workspace {
+.settings-layout {
   display: grid;
   grid-template-columns: 126px minmax(0, 1fr);
   gap: 34px;
   align-items: start;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.settings-layout > * {
   min-width: 0;
 }
 
-.config-workspace > * {
-  min-width: 0;
-}
-
-.config-workspace__nav {
+.settings-nav {
   position: sticky;
   top: 12px;
   display: flex;
@@ -186,7 +144,7 @@ textarea {
   padding-top: 2px;
 }
 
-.config-workspace__nav-item {
+.settings-nav__item {
   position: relative;
   display: flex;
   align-items: center;
@@ -206,41 +164,61 @@ textarea {
   text-align: left;
 }
 
-.config-workspace__nav-item:hover {
+.settings-nav__item:hover {
   background: color-mix(in srgb, var(--config-text) 4.5%, transparent);
   color: var(--config-text);
 }
 
-.config-workspace__nav-item.active {
+.settings-nav__item--divider {
+  margin-top: 13px;
+}
+
+.settings-nav__item--divider::after {
+  position: absolute;
+  top: -9px;
+  right: 0;
+  left: 0;
+  height: 1px;
+  background: var(--config-divider);
+  content: "";
+}
+
+.settings-nav__item--active {
   background: color-mix(in srgb, var(--config-text) 7%, transparent);
   color: var(--config-text);
   font-weight: 760;
 }
 
-.nav-icon {
+.settings-nav__item--active .settings-nav__icon {
+  color: var(--config-text);
+}
+
+.settings-nav__icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex: none;
-  line-height: 0;
+  width: 15px;
+  font-size: 15px;
+  line-height: 1;
+  text-align: center;
 }
 
-.nav-icon .material-icon {
-  width: 16px;
-  height: 16px;
+.settings-nav__icon .material-icon {
+  width: 15px;
+  height: 15px;
 }
 
-.config-workspace__main {
+.settings-main {
   width: 100%;
-  max-width: 680px;
   min-width: 0;
 }
 
-.config-standard-section {
+.settings-section {
   min-width: 0;
 }
 
-.config-section-heading {
+.settings-section__heading {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -249,17 +227,17 @@ textarea {
   margin-bottom: 22px;
 }
 
-.config-section-heading > div {
+.settings-section__heading > div {
   flex: 1 1 320px;
   min-width: 0;
 }
 
-.config-section-heading > .badge,
-.config-section-heading > .btn {
+.settings-section__heading > .badge,
+.settings-section__heading > .btn {
   flex: 0 0 auto;
 }
 
-.config-section-title {
+.settings-section__title {
   margin: 0;
   color: var(--config-text);
   font-size: 1.34rem;
@@ -268,19 +246,48 @@ textarea {
   line-height: 1.25;
 }
 
-.config-section-hint {
+.settings-section__hint {
   max-width: 640px;
   margin-top: 6px;
-  color: color-mix(in srgb, var(--config-text) 60%, transparent);
+  color: color-mix(in srgb, var(--config-text) 68%, transparent);
   font-size: 0.8rem;
   line-height: 1.45;
+}
+
+.settings-section__content {
+  min-width: 0;
+}
+
+.system-config-group {
+  margin-bottom: 30px;
+}
+
+.system-config-group:last-child {
+  margin-bottom: 0;
+}
+
+.system-config-group__heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.system-config-group__title {
+  margin: 0;
+  color: var(--config-text);
+  font-size: 1.04rem;
+  font-weight: 760;
+  letter-spacing: 0;
+  line-height: 1.32;
 }
 
 /* --------------------------------------------------------------------------
  * Configuration cards and label/control rows.
  * -------------------------------------------------------------------------- */
 
-.config-card,
+.settings-list-card,
 .server-card {
   margin-bottom: 28px;
   overflow: hidden;
@@ -288,32 +295,10 @@ textarea {
   border-radius: var(--config-radius-card);
   background: var(--config-surface);
   box-shadow: none;
-  padding: 0 0 8px;
 }
 
-.config-card-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin: 0;
-  padding: 16px 16px 8px;
-}
-
-.config-card-title {
-  color: var(--config-text);
-  font-size: 1.04rem;
-  font-weight: 760;
-  line-height: 1.32;
-}
-
-.config-card-hint {
-  max-width: 760px;
-  margin-top: 5px;
-  color: color-mix(in srgb, var(--config-text) 76%, transparent);
-  font-size: 0.78rem;
-  line-height: 1.45;
+.settings-list-card:last-child {
+  margin-bottom: 0;
 }
 
 .config-rows {
@@ -397,7 +382,7 @@ textarea {
   max-width: none;
 }
 
-.config-card-foot {
+.settings-card-foot {
   margin-top: 8px;
   padding: 0 16px;
 }
@@ -580,13 +565,13 @@ input.input[type="number"] {
 }
 
 .btn:focus-visible,
-.config-workspace__nav-item:focus-visible,
+.settings-nav__item:focus-visible,
 .target-tab:focus-visible {
   outline: 2px solid color-mix(in srgb, var(--primary) 55%, transparent);
   outline-offset: 2px;
 }
 
-/* Language selector in the toolbar. */
+/* Language selector in the page header. */
 .language-field {
   display: inline-flex;
   align-items: center;
@@ -612,13 +597,13 @@ input.input[type="number"] {
   padding: 0 36px;
 }
 
-.config-toolbar-actions .btn {
+.settings-page__actions .btn {
   border-color: transparent;
   background: transparent;
   color: var(--config-muted);
 }
 
-.config-toolbar-actions .btn:hover:not(:disabled) {
+.settings-page__actions .btn:hover:not(:disabled) {
   background: color-mix(in srgb, var(--config-text) 8%, transparent);
   color: var(--config-text);
 }
@@ -864,7 +849,7 @@ input.input[type="number"] {
   line-height: 1.55;
 }
 
-.templates-card .config-card-foot {
+.templates-card .settings-card-foot {
   color: color-mix(in srgb, var(--config-text) 76%, transparent);
   font-size: 0.78rem;
   line-height: 1.45;
@@ -1593,21 +1578,25 @@ html[data-theme="dark"] {
 }
 
 @media (max-width: 720px) {
-  .config-toolbar-header {
-    margin-bottom: 16px;
-    padding: 0;
+  .settings-page {
+    padding: 32px 14px 112px;
   }
 
-  .config-panel {
-    padding: 0 14px 120px;
+  .settings-page__header {
+    margin-bottom: 22px;
   }
 
-  .config-workspace {
+  .settings-page__title {
+    font-size: 1.36rem;
+  }
+
+  .settings-layout {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
     gap: 22px;
   }
 
-  .config-workspace__nav {
+  .settings-nav {
     position: static;
     flex-flow: row wrap;
     gap: 6px;
@@ -1615,7 +1604,7 @@ html[data-theme="dark"] {
     padding-bottom: 2px;
   }
 
-  .config-workspace__nav-item {
+  .settings-nav__item {
     flex: 0 0 auto;
     width: auto;
     white-space: nowrap;
@@ -1623,8 +1612,12 @@ html[data-theme="dark"] {
     background: var(--config-surface);
   }
 
-  .config-workspace__main {
-    max-width: none;
+  .settings-nav__item--divider {
+    margin-top: 0;
+  }
+
+  .settings-nav__item--divider::after {
+    display: none;
   }
 
   .log-filter-field {
@@ -1655,17 +1648,14 @@ html[data-theme="dark"] {
     max-width: none;
   }
 
-  .config-toolbar {
-    flex-wrap: wrap;
-  }
-
-  .config-toolbar-actions {
+  .settings-page__actions {
     width: 100%;
     flex-wrap: wrap;
   }
 
   .language-field {
-    flex: 1 1 100%;
+    flex: 1 1 160px;
+    min-width: 0;
   }
 
   .select-shell {
