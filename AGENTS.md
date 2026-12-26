@@ -145,14 +145,18 @@
   终端上方筛选板块、顶部搜索与导出操作、深色等宽终端与按级别着色的日志行（详见「活动日志」）。
   表单控件使用 `--astrbot-radius-control` fallback 12px 的 outlined compact 样式（38% 边框、
   聚焦 2px），开关为 AstrBot 的 inset switch，按钮采用 Vuetify tonal／text 风格；保存按钮为
-  右下角 darkprimary 浮动圆形按钮，未保存提示为左下角带 alert 图标的浮动 pill。
+  右下角 52px 偏移的 darkprimary 浮动按钮（58px、`--astrbot-radius-control` fallback 12px
+  圆角，与 AstrBot 4.30.5 配置文件页的 x-large icon button 一致；行动版同样偏移，避免与
+  未保存 pill 重叠），未保存提示为左下角带 alert 图标的浮动 pill；日志等不涉及设置的分区
+  不显示保存按钮与未保存提示。
   目标会话采用 AstrBot 风格的内嵌卡片，计划范围沿用嵌套容器样式；确认弹窗采用
   `--astrbot-radius-dialog` fallback 28px 与 pill 按钮。继续使用 AstrBot bridge 注入的颜色
   token（`--primary`、`--astrbot-color-error` 等），并从 bridge context 的
   `themeColors.darkprimary` 同步保存按钮颜色；保留原生星期 checkbox 与 inline SVG 图标，
   深色模式以 `html[data-theme="dark"]` 调整状态色。
 - 行动版（`<=720px`）导航按 AstrBot Settings 的方式自动换行，标题缩小为 1.36rem，
-  设置项改为单列并把控件铺满；按钮、输入框与确认弹窗跟随容器宽度。
+  设置项改为单列并把控件铺满，通知目标的状态标签栏铺满为 40px 高分段控件；按钮、输入框与
+  确认弹窗跟随容器宽度。
 - 字体直接采用 AstrBot 面板的同一套设置：页面载入相同的 Google Fonts 样式表
   （Outfit／Noto Sans），`font-family` 使用 AstrBot 的 CJK fallback，不再声明页面专属字体；
   模板编辑器使用与字段一致的 AstrBot 正文字体，UMO 等标识文本沿用 monospace fallback。
@@ -200,6 +204,9 @@
 - 发送到 `target_groups` 内所有已配置的 UMO（群组或私聊会话）。
 - 全局通知文案可在插件页的「全局通知模板」自定义（支持 `{server}`、`{time}`、
   `{status}` 等占位符）；也可在服务器页面为个别服务器覆盖。
+- 单台服务器的「开始重启／恢复上线通知（覆盖）」直接显示在服务器卡片中，不再使用
+  `<details>` 折叠块；标题为「自定义通知文案（可选，留空使用全局模板）」，下方保留占位符提示。
+  服务器卡片底部保留 16px 内边距，使自定义模板区域与卡片边框之间保持与顶部一致的留白。
 
 ### 通知语言
 
@@ -360,3 +367,9 @@ node --check views/servers/app.js   # 前端语法检查（需要 Node.js）
   搜索词、条数与本地化日志正文。
 - 2026-12-26：筛选板块改为默认收起，通过顶部「过滤器」按钮展开／收起；按钮在面板打开或
   范围／级别条件生效时显示 tonal 样式与蓝点，关闭面板保留筛选条件。
+- 2026-12-26：单台服务器的自定义通知文案改为始终显示，移除 `<details>` 折叠块；服务器卡片
+  增加 16px 底部内边距，修复自定义模板区域下方的留白。
+- 2026-12-26：修复保存按钮外观与可见范围：保存 FAB 改为 AstrBot 的 58px、12px 圆角图标
+  按钮（移除移动端 16px 偏移，保持 52px，与未保存 pill 分离）；日志等非设置分区隐藏保存
+  按钮与未保存提示。通知目标状态标签栏在桌面为 36px 高分段控件、移动端为铺满的 40px 高
+  Material segmented control。

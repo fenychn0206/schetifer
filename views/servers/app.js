@@ -7,6 +7,7 @@ const FREQUENCY_VALUES = ["daily", "weekdays", "weekends", "weekly"];
 const MODE_VALUES = ["ping", "gamedig"];
 const PING_PROTOCOL_VALUES = ["icmp", "tcp"];
 const LOG_LEVEL_VALUES = ["info", "warning", "error"];
+const SAVE_SECTIONS = new Set(["global", "targets", "templates", "servers"]);
 const NOTIFICATION_LANGUAGE_OPTIONS = [
   { value: "zh-CN", label: "简体中文" },
   { value: "zh-TW", label: "繁體中文" },
@@ -521,8 +522,18 @@ function showNotice(message, kind = "info", autoHide = true) {
   }
 }
 
+function activeSectionUsesSave() {
+  return SAVE_SECTIONS.has(state.activeSection);
+}
+
 function updateSaveButton() {
   if (!els.saveButton) return;
+  const canSave = activeSectionUsesSave();
+  els.saveButton.hidden = !canSave;
+  if (!canSave) {
+    if (els.dirtyIndicator) els.dirtyIndicator.hidden = true;
+    return;
+  }
   els.saveButton.disabled = state.saving || state.loading || !state.dirty;
   const labelText = state.saving
     ? t("views.servers.actions.saving", {}, "正在保存…")
@@ -559,6 +570,7 @@ function setActiveSection(section) {
   if (activeButton) {
     activeButton.scrollIntoView({ block: "nearest", inline: "nearest" });
   }
+  updateSaveButton();
 }
 
 /* ------------------------------------------------------------------ */
@@ -2255,10 +2267,13 @@ function createServerCard(server, index) {
     placeholder: state.templates.recovery_message || "",
     value: server.recovery_message || "",
   });
-  const customDetails = el(
-    "details",
-    { class: "card-extra" },
-    el("summary", { text: t("views.servers.custom.details") }),
+  const customSection = el(
+    "section",
+    { class: "card-extra custom-template" },
+    el("h3", {
+      class: "custom-template-title",
+      text: t("views.servers.custom.details"),
+    }),
     el(
       "div",
       { class: "config-rows" },
@@ -2280,7 +2295,7 @@ function createServerCard(server, index) {
     form,
     statusBox,
     rangesSection,
-    customDetails,
+    customSection,
     testResult,
   );
 

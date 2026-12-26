@@ -307,3 +307,38 @@ def test_view_uses_astrbot_panel_control_details() -> None:
 
     app = (ROOT / "views" / "servers" / "app.js").read_text(encoding="utf-8")
     assert "themeColors.darkprimary" in app
+
+
+def test_server_custom_templates_are_always_visible_and_padded() -> None:
+    app = (ROOT / "views" / "servers" / "app.js").read_text(encoding="utf-8")
+    assert "customDetails" not in app
+    assert "const customSection = el(" in app
+    assert 'class: "custom-template-title"' in app
+
+    css = (ROOT / "views" / "servers" / "style.css").read_text(encoding="utf-8")
+    assert ".server-card {\n  padding-bottom: 16px;\n}" in css
+    assert ".custom-template-title {" in css
+
+
+def test_save_button_matches_astrbot_fab_and_hides_on_logs() -> None:
+    css = (ROOT / "views" / "servers" / "style.css").read_text(encoding="utf-8")
+    fab = css.split(".fab {", 1)[1].split("}", 1)[0]
+    assert "width: 58px;" in fab
+    assert "height: 58px;" in fab
+    assert "border-radius: var(--config-radius-control);" in fab
+    assert "border-radius: 50%;" not in fab
+
+    app = (ROOT / "views" / "servers" / "app.js").read_text(encoding="utf-8")
+    assert 'const SAVE_SECTIONS = new Set(["global", "targets", "templates", "servers"]);' in app
+    assert "els.saveButton.hidden = !canSave;" in app
+    assert "els.dirtyIndicator.hidden = true;" in app
+    assert "updateSaveButton();\n}" in app
+
+
+def test_mobile_target_tabs_use_a_full_width_material_segmented_control() -> None:
+    css = (ROOT / "views" / "servers" / "style.css").read_text(encoding="utf-8")
+    assert ".target-tabs {\n  display: inline-flex;" in css
+    assert "height: 36px;" in css
+    mobile = css.split("@media (max-width: 720px)", 1)[1].split("@media", 1)[0]
+    assert ".target-tabs {\n    display: flex;\n    width: 100%;\n    height: 40px;" in mobile
+    assert ".target-tab {\n    flex: 1 1 0;" in mobile
