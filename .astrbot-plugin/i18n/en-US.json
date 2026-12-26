@@ -260,7 +260,6 @@
         },
         "filters": {
           "title": "Filters",
-          "button": "Filters",
           "reset": "Reset"
         },
         "search": {
@@ -276,6 +275,18 @@
         "selectGroup": "Select a group or chat.",
         "error": "Failed to load logs: {error}",
         "count": "Showing {shown} of {total} entries; the latest {max} are kept",
+        "export": {
+          "button": "Export",
+          "title": "Schetifer activity log export",
+          "exportedAt": "Exported at: {time}",
+          "scope": "Scope: {scope}",
+          "levels": "Levels: {levels}",
+          "query": "Search: {query}",
+          "count": "Entries: {shown} / {total}",
+          "success": "Exported {count} log entries.",
+          "empty": "There are no log entries to export.",
+          "failed": "Export failed: {error}"
+        },
         "deletedServer": "deleted",
         "unknownEvent": "Unknown event: {event}",
         "kinds": {

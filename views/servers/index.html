@@ -544,31 +544,6 @@
             <div class="settings-section__content">
               <div id="log-console" class="log-console">
                 <div class="log-console__controls">
-                  <button
-                    id="log-filter-toggle"
-                    class="log-filter-toggle"
-                    type="button"
-                    aria-expanded="false"
-                    aria-controls="log-filter-panel"
-                  >
-                    <span
-                      class="log-filter-toggle__icon"
-                      data-icon="filter"
-                      data-icon-size="17"
-                      aria-hidden="true"
-                    ></span>
-                    <span
-                      class="log-filter-toggle__label"
-                      data-i18n="views.servers.logs.filters.button"
-                      >过滤器</span
-                    >
-                    <span
-                      id="log-filter-active"
-                      class="log-filter-toggle__dot"
-                      aria-hidden="true"
-                      hidden
-                    ></span>
-                  </button>
                   <label class="log-search">
                     <span
                       class="log-search__icon"
@@ -589,6 +564,12 @@
                     />
                   </label>
                   <div class="log-console__actions">
+                    <button id="log-export" class="btn small" type="button">
+                      <span class="btn-icon" data-icon="download" aria-hidden="true"></span>
+                      <span class="btn-label" data-i18n="views.servers.logs.export.button"
+                        >导出</span
+                      >
+                    </button>
                     <button id="log-refresh" class="btn small" type="button">
                       <span class="btn-icon" data-icon="refresh" aria-hidden="true"></span>
                       <span class="btn-label" data-i18n="views.servers.logs.refresh"
@@ -598,28 +579,27 @@
                   </div>
                 </div>
 
-                <div class="log-console__body">
-                  <aside
-                    id="log-filter-panel"
-                    class="log-filter-panel"
-                    aria-label="筛选"
-                    data-i18n-aria-label="views.servers.logs.filters.title"
-                    hidden
-                  >
-                    <div class="log-filter-panel__heading">
-                      <span data-i18n="views.servers.logs.filters.title">筛选</span>
-                      <button
-                        id="log-filter-reset"
-                        class="log-filter-reset"
-                        type="button"
-                        data-i18n="views.servers.logs.filters.reset"
-                        hidden
-                      >
-                        重置
-                      </button>
-                    </div>
-
-                    <div class="log-filter-block log-filter-block--first">
+                <div
+                  id="log-filter-panel"
+                  class="log-filter-panel"
+                  role="group"
+                  aria-label="筛选"
+                  data-i18n-aria-label="views.servers.logs.filters.title"
+                >
+                  <div class="log-filter-panel__heading">
+                    <span data-i18n="views.servers.logs.filters.title">筛选</span>
+                    <button
+                      id="log-filter-reset"
+                      class="log-filter-reset"
+                      type="button"
+                      data-i18n="views.servers.logs.filters.reset"
+                      hidden
+                    >
+                      重置
+                    </button>
+                  </div>
+                  <div class="log-filter-panel__body">
+                    <div class="log-filter-block">
                       <div
                         class="log-filter-block__label"
                         data-i18n="views.servers.logs.levelLabel"
@@ -720,8 +700,10 @@
                       >
                       <select id="log-group" class="input log-filter-select"></select>
                     </div>
-                  </aside>
+                  </div>
+                </div>
 
+                <div class="log-console__body">
                   <div
                     id="log-list"
                     class="log-terminal"

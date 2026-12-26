@@ -77,8 +77,7 @@ const ICON_PATHS = {
     "M17.65 6.35A7.95 7.95 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z",
   search:
     "M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z",
-  filter:
-    "M4.25 5.61C6.27 8.2 10 13 10 13v6c0 .55.45 1 1 1h2c.55 0 1-.45 1-1v-6s3.72-4.8 5.74-7.39A.998.998 0 0 0 18.95 4H5.04c-.83 0-1.3.95-.79 1.61z",
+  download: "M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z",
   save: "M17 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7l-4-4zm-5 16a3 3 0 1 1 0-6 3 3 0 0 1 0 6zm3-10H5V5h10v4z",
   plus: "M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z",
   delete:
@@ -128,7 +127,6 @@ const state = {
     groupUmo: "",
     levels: [...LOG_LEVEL_VALUES],
     query: "",
-    filtersOpen: false,
   },
   savedIds: new Set(),
   dirty: false,
@@ -436,9 +434,6 @@ function cacheElements() {
     sessionRefreshHint: document.getElementById("session-refresh-hint"),
     sessionList: document.getElementById("session-list"),
     sessionListFoot: document.getElementById("session-list-foot"),
-    logFilterToggle: document.getElementById("log-filter-toggle"),
-    logFilterPanel: document.getElementById("log-filter-panel"),
-    logFilterActive: document.getElementById("log-filter-active"),
     logFilterReset: document.getElementById("log-filter-reset"),
     logLevels: document.getElementById("log-levels"),
     logScopeOptions: document.getElementById("log-scope-options"),
@@ -447,6 +442,7 @@ function cacheElements() {
     logServer: document.getElementById("log-server"),
     logGroupField: document.getElementById("log-group-field"),
     logGroup: document.getElementById("log-group"),
+    logExport: document.getElementById("log-export"),
     logRefresh: document.getElementById("log-refresh"),
     logList: document.getElementById("log-list"),
     logLines: document.getElementById("log-lines"),
@@ -1417,7 +1413,6 @@ function ensureLogSelections() {
     filters.levels = LOG_LEVEL_VALUES.filter((level) => filters.levels.includes(level));
   }
   if (typeof filters.query !== "string") filters.query = "";
-  if (typeof filters.filtersOpen !== "boolean") filters.filtersOpen = false;
   const serverOptions = logServerOptions();
   if (!serverOptions.some((option) => option.value === filters.serverId)) {
     filters.serverId = serverOptions[0] ? serverOptions[0].value : "";
@@ -1563,15 +1558,6 @@ function renderLogs() {
   if (els.logSearch && els.logSearch.value !== filters.query) {
     els.logSearch.value = filters.query;
   }
-  if (els.logFilterPanel) els.logFilterPanel.hidden = !filters.filtersOpen;
-  if (els.logFilterToggle) {
-    els.logFilterToggle.classList.toggle(
-      "is-tonal",
-      filters.filtersOpen || filterActive,
-    );
-    els.logFilterToggle.setAttribute("aria-expanded", String(filters.filtersOpen));
-  }
-  if (els.logFilterActive) els.logFilterActive.hidden = !filterActive;
   if (els.logFilterReset) els.logFilterReset.hidden = !filterActive;
   if (els.logLevels) {
     for (const input of els.logLevels.querySelectorAll("[data-log-level]")) {
@@ -1649,6 +1635,102 @@ function renderLogs() {
             max: state.logsMax,
           })
         : "";
+  }
+}
+
+function logExportScopeLabel() {
+  const filters = state.logFilters;
+  const base = t(`views.servers.logs.scopes.${filters.scope}`, {}, filters.scope);
+  if (filters.scope === "server" && filters.serverId) {
+    return `${base} · ${logServerDisplay(filters.serverId)}`;
+  }
+  if (filters.scope === "group" && filters.groupUmo) {
+    return `${base} · ${logGroupDisplay(filters.groupUmo)}`;
+  }
+  return base;
+}
+
+function buildLogExportContent(entries) {
+  const filters = state.logFilters;
+  const lines = [
+    `# ${t("views.servers.logs.export.title")}`,
+    `# ${t("views.servers.logs.export.exportedAt", {
+      time: formatLogTime(new Date().toISOString()),
+    })}`,
+    `# ${t("views.servers.logs.export.scope", { scope: logExportScopeLabel() })}`,
+    `# ${t("views.servers.logs.export.levels", {
+      levels: filters.levels
+        .map(logLevelLabel)
+        .join(t("views.servers.common.listSeparator")),
+    })}`,
+  ];
+  const query = String(filters.query || "").trim();
+  if (query) {
+    lines.push(`# ${t("views.servers.logs.export.query", { query })}`);
+  }
+  lines.push(
+    `# ${t("views.servers.logs.export.count", {
+      shown: entries.length,
+      total: state.logsTotal,
+    })}`,
+  );
+  lines.push("");
+  for (const entry of entries) {
+    lines.push(
+      `${formatLogTime(entry.timestamp)} [${logLevelLabel(entry.level)}] ${localizeLogMessage(entry)}`,
+    );
+  }
+  return lines.join("\r\n");
+}
+
+function logExportFileName() {
+  const now = new Date();
+  const pad = (value) => String(value).padStart(2, "0");
+  const date = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}`;
+  const time = `${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+  return `schetifer-logs-${date}-${time}.txt`;
+}
+
+function exportLogs() {
+  if (!state.logsLoaded) {
+    showNotice(t("views.servers.logs.export.empty"), "warning");
+    return;
+  }
+  if (state.logsError) {
+    showNotice(
+      t("views.servers.logs.export.failed", { error: state.logsError }),
+      "error",
+      false,
+    );
+    return;
+  }
+  const entries = [...filteredLogEntries()].reverse();
+  if (!entries.length) {
+    showNotice(t("views.servers.logs.export.empty"), "warning");
+    return;
+  }
+  try {
+    const content = buildLogExportContent(entries);
+    const blob = new Blob([`${content}\r\n`], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = logExportFileName();
+    link.style.display = "none";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showNotice(
+      t("views.servers.logs.export.success", { count: entries.length }),
+      "success",
+    );
+  } catch (error) {
+    showNotice(
+      t("views.servers.logs.export.failed", { error: errorMessage(error) }),
+      "error",
+      false,
+    );
   }
 }
 
@@ -2543,12 +2625,6 @@ function bindStaticHandlers() {
       });
     });
   }
-  if (els.logFilterToggle) {
-    els.logFilterToggle.addEventListener("click", () => {
-      state.logFilters.filtersOpen = !state.logFilters.filtersOpen;
-      renderLogs();
-    });
-  }
   if (els.logScopeOptions) {
     els.logScopeOptions.addEventListener("change", (event) => {
       const input =
@@ -2596,6 +2672,11 @@ function bindStaticHandlers() {
     els.logGroup.addEventListener("change", () => {
       state.logFilters.groupUmo = els.logGroup.value;
       renderLogs();
+    });
+  }
+  if (els.logExport) {
+    els.logExport.addEventListener("click", () => {
+      exportLogs();
     });
   }
   if (els.logRefresh) {

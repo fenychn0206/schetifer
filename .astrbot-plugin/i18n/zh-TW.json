@@ -260,7 +260,6 @@
         },
         "filters": {
           "title": "篩選",
-          "button": "篩選器",
           "reset": "重設"
         },
         "search": {
@@ -276,6 +275,18 @@
         "selectGroup": "請選擇一個群組／會話。",
         "error": "載入日誌失敗：{error}",
         "count": "顯示 {shown} / {total} 條，最多保留最近 {max} 條",
+        "export": {
+          "button": "匯出",
+          "title": "Schetifer 活動日誌匯出",
+          "exportedAt": "匯出時間：{time}",
+          "scope": "範圍：{scope}",
+          "levels": "等級：{levels}",
+          "query": "搜尋：{query}",
+          "count": "條目：{shown} / {total}",
+          "success": "已匯出 {count} 條日誌。",
+          "empty": "目前沒有可匯出的日誌。",
+          "failed": "匯出失敗：{error}"
+        },
         "deletedServer": "已刪除",
         "unknownEvent": "未知事件：{event}",
         "kinds": {
