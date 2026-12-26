@@ -51,12 +51,17 @@ def test_view_files_exist() -> None:
         "session-clear",
         "session-refresh",
         "session-list",
-        "log-scope-tabs",
+        "log-console",
+        "log-filter-toggle",
+        "log-filter-panel",
+        "log-levels",
+        "log-scope-options",
+        "log-search",
         "log-server",
         "log-group",
-        "log-level",
         "log-refresh",
         "log-list",
+        "log-lines",
         "log-empty",
         "log-count",
         "template-down",
@@ -107,7 +112,17 @@ def test_view_exposes_activity_log_tab_and_filters() -> None:
         'data-log-scope="all"',
         'data-log-scope="server"',
         'data-log-scope="group"',
+        'data-log-level="info"',
+        'data-log-level="warning"',
+        'data-log-level="error"',
+        'id="log-console"',
+        'id="log-filter-toggle"',
+        'id="log-filter-panel"',
+        'id="log-search"',
+        'data-icon="filter"',
+        'data-icon="search"',
         'id="log-list"',
+        'id="log-lines"',
         'id="log-empty"',
     ):
         assert needle in html
@@ -118,6 +133,13 @@ def test_view_exposes_activity_log_tab_and_filters() -> None:
         "loadLogs",
         "filteredLogEntries",
         "localizeLogMessage",
+        "appendHighlightedText",
+        "logFiltersActive",
+        "state.logFilters.query",
+        "filters.levels",
+        "filtersOpen",
+        "formatLogTime",
+        "[...entries].reverse().map(createLogRow)",
         "entry.server_id",
         "entry.target_umo",
         "views.servers.logs.events",
@@ -125,7 +147,20 @@ def test_view_exposes_activity_log_tab_and_filters() -> None:
         assert needle in app
 
     css = (ROOT / "views" / "servers" / "style.css").read_text(encoding="utf-8")
-    for needle in (".log-list {", ".log-row {", ".log-filter-field {", ".log-empty.error"):
+    for needle in (
+        ".log-console {",
+        ".log-console__controls {",
+        ".log-filter-panel {",
+        ".log-search {",
+        ".log-terminal {",
+        "background: #17191c;",
+        "grid-template-columns: max-content max-content minmax(0, 1fr);",
+        "#67b7dc",
+        "#d4ad45",
+        "#df6262",
+        ".log-line__highlight {",
+        "background: rgba(255, 213, 79, 0.35);",
+    ):
         assert needle in css
 
 

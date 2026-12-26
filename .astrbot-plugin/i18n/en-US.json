@@ -243,7 +243,7 @@
       },
       "logs": {
         "title": "Logs",
-        "hint": "View plugin activity, filtered by server or group/chat.",
+        "hint": "View plugin activity with level, server, and group/chat filters, plus keyword search.",
         "scopeLabel": "Log scope",
         "scopes": {
           "all": "Plugin logs",
@@ -252,12 +252,20 @@
         },
         "serverLabel": "Server",
         "groupLabel": "Group / chat",
-        "levelLabel": "Level",
+        "levelLabel": "Log level",
         "levels": {
-          "all": "All levels",
           "info": "Info",
           "warning": "Warning",
           "error": "Error"
+        },
+        "filters": {
+          "title": "Filters",
+          "button": "Filters",
+          "reset": "Reset"
+        },
+        "search": {
+          "label": "Search logs",
+          "placeholder": "Search log messages, servers, or groups"
         },
         "refresh": "Refresh logs",
         "listLabel": "Log entries",

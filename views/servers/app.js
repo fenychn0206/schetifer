@@ -75,6 +75,10 @@ const FALLBACK_GAMES = [
 const ICON_PATHS = {
   refresh:
     "M17.65 6.35A7.95 7.95 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z",
+  search:
+    "M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z",
+  filter:
+    "M4.25 5.61C6.27 8.2 10 13 10 13v6c0 .55.45 1 1 1h2c.55 0 1-.45 1-1v-6s3.72-4.8 5.74-7.39A.998.998 0 0 0 18.95 4H5.04c-.83 0-1.3.95-.79 1.61z",
   save: "M17 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7l-4-4zm-5 16a3 3 0 1 1 0-6 3 3 0 0 1 0 6zm3-10H5V5h10v4z",
   plus: "M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z",
   delete:
@@ -118,7 +122,14 @@ const state = {
   logsError: "",
   logsTotal: 0,
   logsMax: 500,
-  logFilters: { scope: "all", serverId: "", groupUmo: "", level: "all" },
+  logFilters: {
+    scope: "all",
+    serverId: "",
+    groupUmo: "",
+    levels: [...LOG_LEVEL_VALUES],
+    query: "",
+    filtersOpen: false,
+  },
   savedIds: new Set(),
   dirty: false,
   loading: true,
@@ -425,14 +436,20 @@ function cacheElements() {
     sessionRefreshHint: document.getElementById("session-refresh-hint"),
     sessionList: document.getElementById("session-list"),
     sessionListFoot: document.getElementById("session-list-foot"),
-    logScopeTabs: document.getElementById("log-scope-tabs"),
+    logFilterToggle: document.getElementById("log-filter-toggle"),
+    logFilterPanel: document.getElementById("log-filter-panel"),
+    logFilterActive: document.getElementById("log-filter-active"),
+    logFilterReset: document.getElementById("log-filter-reset"),
+    logLevels: document.getElementById("log-levels"),
+    logScopeOptions: document.getElementById("log-scope-options"),
+    logSearch: document.getElementById("log-search"),
     logServerField: document.getElementById("log-server-field"),
     logServer: document.getElementById("log-server"),
     logGroupField: document.getElementById("log-group-field"),
     logGroup: document.getElementById("log-group"),
-    logLevel: document.getElementById("log-level"),
     logRefresh: document.getElementById("log-refresh"),
     logList: document.getElementById("log-list"),
+    logLines: document.getElementById("log-lines"),
     logEmpty: document.getElementById("log-empty"),
     logCount: document.getElementById("log-count"),
     templateDown: document.getElementById("template-down"),
@@ -751,6 +768,26 @@ function formatTime(iso) {
       timeZone: state.settings.timezone || undefined,
       dateStyle: "medium",
       timeStyle: "medium",
+    }).format(date);
+  } catch (error) {
+    return date.toLocaleString(intlLocale());
+  }
+}
+
+function formatLogTime(iso) {
+  if (!iso) return "—";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return String(iso);
+  try {
+    return new Intl.DateTimeFormat(intlLocale(), {
+      timeZone: state.settings.timezone || undefined,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hourCycle: "h23",
     }).format(date);
   } catch (error) {
     return date.toLocaleString(intlLocale());
@@ -1374,7 +1411,13 @@ function logGroupOptions() {
 function ensureLogSelections() {
   const filters = state.logFilters;
   if (!["all", "server", "group"].includes(filters.scope)) filters.scope = "all";
-  if (!["all", ...LOG_LEVEL_VALUES].includes(filters.level)) filters.level = "all";
+  if (!Array.isArray(filters.levels)) {
+    filters.levels = [...LOG_LEVEL_VALUES];
+  } else {
+    filters.levels = LOG_LEVEL_VALUES.filter((level) => filters.levels.includes(level));
+  }
+  if (typeof filters.query !== "string") filters.query = "";
+  if (typeof filters.filtersOpen !== "boolean") filters.filtersOpen = false;
   const serverOptions = logServerOptions();
   if (!serverOptions.some((option) => option.value === filters.serverId)) {
     filters.serverId = serverOptions[0] ? serverOptions[0].value : "";
@@ -1385,14 +1428,38 @@ function ensureLogSelections() {
   }
 }
 
+function logFiltersActive() {
+  const filters = state.logFilters;
+  return filters.scope !== "all" || filters.levels.length !== LOG_LEVEL_VALUES.length;
+}
+
 function filteredLogEntries() {
-  const { scope, serverId, groupUmo, level } = state.logFilters;
+  const { scope, serverId, groupUmo, levels, query } = state.logFilters;
+  const needle = String(query || "").trim().toLowerCase();
+  const visibleLevels = Array.isArray(levels) ? levels : LOG_LEVEL_VALUES;
   return (state.logs || []).filter((entry) => {
-    if (level !== "all" && entry.level !== level) return false;
-    if (scope === "server") return Boolean(serverId) && entry.server_id === serverId;
-    if (scope === "group") return Boolean(groupUmo) && entry.target_umo === groupUmo;
+    if (!visibleLevels.includes(entry.level)) return false;
+    if (scope === "server" && (!serverId || entry.server_id !== serverId)) return false;
+    if (scope === "group" && (!groupUmo || entry.target_umo !== groupUmo)) return false;
+    if (needle && !logEntrySearchText(entry).includes(needle)) return false;
     return true;
   });
+}
+
+function logEntrySearchText(entry) {
+  const pieces = [localizeLogMessage(entry), entry.event, entry.level];
+  pieces.push(t(`views.servers.logs.levels.${entry.level}`, {}, String(entry.level)));
+  if (entry.server_id || entry.server_name) {
+    pieces.push(entry.server_id || "", entry.server_name || "");
+    pieces.push(logServerDisplay(entry.server_id, entry.server_name));
+  }
+  if (entry.target_umo) {
+    pieces.push(entry.target_umo, logGroupDisplay(entry.target_umo));
+  }
+  for (const value of Object.values(entry.params || {})) {
+    if (value !== null && value !== undefined) pieces.push(String(value));
+  }
+  return pieces.join(" ").toLowerCase();
 }
 
 function localizeLogMessage(entry) {
@@ -1421,49 +1488,52 @@ function localizeLogMessage(entry) {
   return t(`views.servers.logs.events.${eventKey}`, params, fallback);
 }
 
-function logLevelClass(level) {
-  if (level === "error") return "danger";
-  if (level === "warning") return "warn";
-  return "info";
+function appendHighlightedText(node, text, query) {
+  const source = String(text || "");
+  if (!query) {
+    node.textContent = source;
+    return;
+  }
+  const lowerSource = source.toLowerCase();
+  const lowerQuery = query.toLowerCase();
+  let cursor = 0;
+  let index = lowerSource.indexOf(lowerQuery);
+  while (index !== -1) {
+    if (index > cursor) {
+      node.appendChild(document.createTextNode(source.slice(cursor, index)));
+    }
+    const highlight = el("span", {
+      class: "log-line__highlight",
+      text: source.slice(index, index + lowerQuery.length),
+    });
+    node.appendChild(highlight);
+    cursor = index + lowerQuery.length;
+    index = lowerSource.indexOf(lowerQuery, cursor);
+  }
+  if (cursor < source.length) {
+    node.appendChild(document.createTextNode(source.slice(cursor)));
+  }
+}
+
+function logLevelLabel(level) {
+  return t(`views.servers.logs.levels.${level}`, {}, String(level));
 }
 
 function createLogRow(entry) {
   const level = entry.level || "info";
-  const contexts = [];
-  if (entry.server_id || entry.server_name) {
-    const label = logServerDisplay(entry.server_id, entry.server_name);
-    if (label) {
-      contexts.push(el("span", { class: "badge muted log-context", title: label, text: label }));
-    }
-  }
-  if (entry.target_umo) {
-    const label = logGroupDisplay(entry.target_umo);
-    contexts.push(
-      el("span", {
-        class: "badge muted log-context",
-        title: entry.target_umo,
-        text: label,
-      }),
-    );
-  }
+  const query = String(state.logFilters.query || "").trim();
+  const time = el("span", { class: "log-line__time" });
+  appendHighlightedText(time, formatLogTime(entry.timestamp), query);
+  const levelText = el("span", { class: "log-line__level" });
+  appendHighlightedText(levelText, `[${logLevelLabel(level)}]`, query);
+  const message = el("span", { class: "log-line__message" });
+  appendHighlightedText(message, localizeLogMessage(entry), query);
   return el(
-    "article",
-    { class: `log-row log-row--${level}` },
-    el(
-      "div",
-      { class: "log-row-head" },
-      el("time", {
-        class: "log-time",
-        datetime: entry.timestamp || undefined,
-        text: formatTime(entry.timestamp),
-      }),
-      el("span", {
-        class: `badge ${logLevelClass(level)}`,
-        text: t(`views.servers.logs.levels.${level}`, {}, level),
-      }),
-    ),
-    el("p", { class: "log-message", text: localizeLogMessage(entry) }),
-    contexts.length ? el("div", { class: "log-meta" }, contexts) : null,
+    "pre",
+    { class: `log-line log-line--${level}` },
+    time,
+    levelText,
+    message,
   );
 }
 
@@ -1488,12 +1558,29 @@ function renderLogs() {
   if (!els.logList) return;
   ensureLogSelections();
   const filters = state.logFilters;
+  const filterActive = logFiltersActive();
 
-  if (els.logScopeTabs) {
-    for (const button of els.logScopeTabs.querySelectorAll("[data-log-scope]")) {
-      const active = button.dataset.logScope === filters.scope;
-      button.classList.toggle("active", active);
-      button.setAttribute("aria-selected", String(active));
+  if (els.logSearch && els.logSearch.value !== filters.query) {
+    els.logSearch.value = filters.query;
+  }
+  if (els.logFilterPanel) els.logFilterPanel.hidden = !filters.filtersOpen;
+  if (els.logFilterToggle) {
+    els.logFilterToggle.classList.toggle(
+      "is-tonal",
+      filters.filtersOpen || filterActive,
+    );
+    els.logFilterToggle.setAttribute("aria-expanded", String(filters.filtersOpen));
+  }
+  if (els.logFilterActive) els.logFilterActive.hidden = !filterActive;
+  if (els.logFilterReset) els.logFilterReset.hidden = !filterActive;
+  if (els.logLevels) {
+    for (const input of els.logLevels.querySelectorAll("[data-log-level]")) {
+      input.checked = filters.levels.includes(input.dataset.logLevel);
+    }
+  }
+  if (els.logScopeOptions) {
+    for (const input of els.logScopeOptions.querySelectorAll("[data-log-scope]")) {
+      input.checked = input.dataset.logScope === filters.scope;
     }
   }
   if (els.logServerField) els.logServerField.hidden = filters.scope !== "server";
@@ -1510,7 +1597,6 @@ function renderLogs() {
     filters.groupUmo,
     t("views.servers.logs.selectGroup"),
   );
-  if (els.logLevel) els.logLevel.value = filters.level;
 
   const entries = filteredLogEntries();
   const hasScopeSelection =
@@ -1533,12 +1619,26 @@ function renderLogs() {
       : t("views.servers.logs.empty");
   }
 
-  els.logList.replaceChildren(...entries.map(createLogRow));
-  els.logList.hidden = Boolean(emptyText);
+  const terminal = els.logList;
+  const previousScrollTop = terminal ? terminal.scrollTop : 0;
+  const shouldStickToBottom =
+    !terminal ||
+    terminal.scrollHeight - terminal.scrollTop - terminal.clientHeight <= 24;
+  if (els.logLines) {
+    els.logLines.replaceChildren(...[...entries].reverse().map(createLogRow));
+    els.logLines.hidden = Boolean(emptyText);
+  }
   if (els.logEmpty) {
     els.logEmpty.hidden = !emptyText;
     els.logEmpty.textContent = emptyText;
     els.logEmpty.classList.toggle("error", Boolean(state.logsError));
+  }
+  if (terminal) {
+    if (shouldStickToBottom) {
+      terminal.scrollTop = terminal.scrollHeight;
+    } else {
+      terminal.scrollTop = previousScrollTop;
+    }
   }
   if (els.logCount) {
     els.logCount.textContent =
@@ -2443,14 +2543,46 @@ function bindStaticHandlers() {
       });
     });
   }
-  if (els.logScopeTabs) {
-    els.logScopeTabs.addEventListener("click", (event) => {
-      const button =
+  if (els.logFilterToggle) {
+    els.logFilterToggle.addEventListener("click", () => {
+      state.logFilters.filtersOpen = !state.logFilters.filtersOpen;
+      renderLogs();
+    });
+  }
+  if (els.logScopeOptions) {
+    els.logScopeOptions.addEventListener("change", (event) => {
+      const input =
         event.target && typeof event.target.closest === "function"
           ? event.target.closest("[data-log-scope]")
           : null;
-      if (!button) return;
-      state.logFilters.scope = button.dataset.logScope || "all";
+      if (!input || !input.checked) return;
+      state.logFilters.scope = input.dataset.logScope || "all";
+      renderLogs();
+    });
+  }
+  if (els.logLevels) {
+    els.logLevels.addEventListener("change", () => {
+      state.logFilters.levels = LOG_LEVEL_VALUES.filter((level) => {
+        const input = els.logLevels.querySelector(
+          `[data-log-level="${level}"]`,
+        );
+        return Boolean(input && input.checked);
+      });
+      renderLogs();
+    });
+  }
+  if (els.logFilterReset) {
+    els.logFilterReset.addEventListener("click", () => {
+      state.logFilters.levels = [...LOG_LEVEL_VALUES];
+      state.logFilters.scope = "all";
+      state.logFilters.serverId = "";
+      state.logFilters.groupUmo = "";
+      renderLogs();
+    });
+  }
+  if (els.logSearch) {
+    els.logSearch.addEventListener("input", () => {
+      state.logFilters.query = els.logSearch.value;
       renderLogs();
     });
   }
@@ -2463,12 +2595,6 @@ function bindStaticHandlers() {
   if (els.logGroup) {
     els.logGroup.addEventListener("change", () => {
       state.logFilters.groupUmo = els.logGroup.value;
-      renderLogs();
-    });
-  }
-  if (els.logLevel) {
-    els.logLevel.addEventListener("change", () => {
-      state.logFilters.level = els.logLevel.value;
       renderLogs();
     });
   }

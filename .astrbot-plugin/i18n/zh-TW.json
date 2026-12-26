@@ -243,7 +243,7 @@
       },
       "logs": {
         "title": "日誌",
-        "hint": "檢視插件執行日誌，可按伺服器或群組／會話篩選。",
+        "hint": "檢視插件執行日誌，可按等級、伺服器或群組／會話篩選，並支援搜尋。",
         "scopeLabel": "日誌範圍",
         "scopes": {
           "all": "插件日誌",
@@ -252,12 +252,20 @@
         },
         "serverLabel": "伺服器",
         "groupLabel": "群組／會話",
-        "levelLabel": "等級",
+        "levelLabel": "日誌等級",
         "levels": {
-          "all": "全部等級",
           "info": "資訊",
           "warning": "警告",
           "error": "錯誤"
+        },
+        "filters": {
+          "title": "篩選",
+          "button": "篩選器",
+          "reset": "重設"
+        },
+        "search": {
+          "label": "搜尋日誌",
+          "placeholder": "搜尋日誌內容、伺服器或群組"
         },
         "refresh": "重新整理日誌",
         "listLabel": "日誌列表",

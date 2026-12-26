@@ -243,7 +243,7 @@
       },
       "logs": {
         "title": "日志",
-        "hint": "查看插件运行日志，可按服务器或群组／会话筛选。",
+        "hint": "查看插件运行日志，可按级别、服务器或群组／会话筛选，并支持搜索。",
         "scopeLabel": "日志范围",
         "scopes": {
           "all": "插件日志",
@@ -252,12 +252,20 @@
         },
         "serverLabel": "服务器",
         "groupLabel": "群组／会话",
-        "levelLabel": "级别",
+        "levelLabel": "日志级别",
         "levels": {
-          "all": "全部级别",
           "info": "信息",
           "warning": "警告",
           "error": "错误"
+        },
+        "filters": {
+          "title": "筛选",
+          "button": "过滤器",
+          "reset": "重置"
+        },
+        "search": {
+          "label": "搜索日志",
+          "placeholder": "搜索日志内容、服务器或群组"
         },
         "refresh": "刷新日志",
         "listLabel": "日志列表",
