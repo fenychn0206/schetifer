@@ -260,6 +260,7 @@
         },
         "filters": {
           "title": "Filters",
+          "button": "Filters",
           "reset": "Reset"
         },
         "search": {

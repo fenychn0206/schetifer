@@ -544,6 +544,31 @@
             <div class="settings-section__content">
               <div id="log-console" class="log-console">
                 <div class="log-console__controls">
+                  <button
+                    id="log-filter-toggle"
+                    class="log-filter-toggle"
+                    type="button"
+                    aria-expanded="false"
+                    aria-controls="log-filter-panel"
+                  >
+                    <span
+                      class="log-filter-toggle__icon"
+                      data-icon="filter"
+                      data-icon-size="17"
+                      aria-hidden="true"
+                    ></span>
+                    <span
+                      class="log-filter-toggle__label"
+                      data-i18n="views.servers.logs.filters.button"
+                      >过滤器</span
+                    >
+                    <span
+                      id="log-filter-active"
+                      class="log-filter-toggle__dot"
+                      aria-hidden="true"
+                      hidden
+                    ></span>
+                  </button>
                   <label class="log-search">
                     <span
                       class="log-search__icon"
@@ -585,6 +610,7 @@
                   role="group"
                   aria-label="筛选"
                   data-i18n-aria-label="views.servers.logs.filters.title"
+                  hidden
                 >
                   <div class="log-filter-panel__heading">
                     <span data-i18n="views.servers.logs.filters.title">筛选</span>

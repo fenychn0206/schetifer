@@ -1163,10 +1163,71 @@ details[open] summary {
   display: none;
 }
 
+.log-filter-toggle {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: 5px;
+  height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: color-mix(in srgb, var(--config-text) 68%, transparent);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.log-filter-toggle:hover {
+  background: color-mix(in srgb, var(--config-text) 7%, transparent);
+  color: var(--config-text);
+}
+
+.log-filter-toggle.is-tonal {
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+  color: var(--primary);
+}
+
+.log-filter-toggle.is-tonal:hover {
+  background: color-mix(in srgb, var(--primary) 18%, transparent);
+}
+
+.log-filter-toggle:focus-visible,
 .log-filter-reset:focus-visible,
 .log-filter-option input:focus-visible {
   outline: 2px solid color-mix(in srgb, var(--primary) 55%, transparent);
   outline-offset: 2px;
+}
+
+.log-filter-toggle__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  line-height: 0;
+}
+
+.log-filter-toggle__icon .material-icon {
+  width: 17px;
+  height: 17px;
+}
+
+.log-filter-toggle__label {
+  line-height: 1;
+}
+
+.log-filter-toggle__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
 }
 
 .log-search {

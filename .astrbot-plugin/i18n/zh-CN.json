@@ -260,6 +260,7 @@
         },
         "filters": {
           "title": "筛选",
+          "button": "过滤器",
           "reset": "重置"
         },
         "search": {
