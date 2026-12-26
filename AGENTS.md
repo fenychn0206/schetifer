@@ -373,3 +373,6 @@ node --check views/servers/app.js   # 前端语法检查（需要 Node.js）
   按钮（移除移动端 16px 偏移，保持 52px，与未保存 pill 分离）；日志等非设置分区隐藏保存
   按钮与未保存提示。通知目标状态标签栏在桌面为 36px 高分段控件、移动端为铺满的 40px 高
   Material segmented control。
+- 2026-12-26：发布 `0.1.2-alpha`：将 `metadata.yaml`、`pyproject.toml` 与
+  `astrbot_plugin_schetifer/__init__.py` 的版本号同步提升至 `0.1.2-alpha`，并整理中英对照
+  更新日志。

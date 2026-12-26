@@ -2,7 +2,7 @@ name: astrbot_plugin_schetifer
 display_name: 服务器定时重启通知
 desc: 在设定的计划时段内监控服务器，在开始重启及恢复上线时向指定会话发送可自定义内容的通知。支持 Ping 与 GameDig（游戏服务器）监控模式。
 short_desc: 计划时段服务器重启／恢复通知
-version: "0.1.1-alpha"
+version: "0.1.2-alpha"
 author: fenychn0206
 repo: https://github.com/fenychn0206/schetifer
 category: utility
