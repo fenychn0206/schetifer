@@ -141,6 +141,8 @@
   12px 16px padding、底部分隔线）排列。
   导航项使用 15px 图标、0.84rem／680 文字与 BEM 式激活状态，日志分区前有分隔线；
   页面标题右侧保留语言选择与「重新载入」操作。
+  日志分区改以 AstrBot「数据与日志」的日志页为基准：灰色圆角工作区、可折叠筛选侧栏、
+  顶部搜索框、深色等宽终端与按级别着色的日志行（详见「活动日志」）。
   表单控件使用 `--astrbot-radius-control` fallback 12px 的 outlined compact 样式（38% 边框、
   聚焦 2px），开关为 AstrBot 的 inset switch，按钮采用 Vuetify tonal／text 风格；保存按钮为
   右下角 darkprimary 浮动圆形按钮，未保存提示为左下角带 alert 图标的浮动 pill。
@@ -226,10 +228,18 @@
 - 后端端点：`GET /astrbot_plugin_schetifer/logs`，返回最新在前的记录、总数与保留上限。
   页面在打开「日志」分区时拉取，并提供「刷新日志」按钮；读取日志不会修改
   `servers.json`／`settings.json`。
-- 左侧新增独立的「日志」分区（选项卡）：范围为「插件日志／服务器／群组／会话」，并可
-  按级别筛选。服务器与群组选项由当前配置和日志中出现过的 ID 合并，因此已删除服务器的
-  历史记录仍可查看；群组名称优先使用会话探索结果，找不到时回退 UMO。筛选在浏览器端完成，
-  单台服务器／单个群组视图分别按记录中的 `server_id`／`target_umo` 过滤。
+- 左侧「日志」分区（选项卡）采用 AstrBot 4.30.5「数据与日志 → 日志」的 console 样式
+  （参考 `dashboard/src/views/ConsolePage.vue` 与
+  `dashboard/src/components/shared/ConsoleDisplayer.vue`）：灰色圆角工作区、顶部「过滤器」
+  按钮与搜索框、可折叠的筛选侧栏、`#17191c` 深色等宽终端。日志按时间正序显示（最新在底部），
+  打开／刷新时若已在底部则贴底；级别以 AstrBot 的 INFO／WARNING／ERROR 色值着色，搜索关键词
+  以黄色高亮，行动版筛选侧栏覆盖终端且日志行改为单列。
+- 筛选侧栏包含级别多选（带级别色点）、范围单选（插件日志／服务器／群组／会话）、服务器／
+  群组下拉与重置。范围选中服务器／群组时才显示对应下拉；「过滤器」按钮的蓝点表示范围或
+  级别条件生效（关键词搜索不计入）。重置清除级别与范围，不清除搜索词；筛选与搜索都在
+  浏览器端完成，单台服务器／单个群组视图分别按记录中的 `server_id`／`target_umo` 过滤。
+  服务器与群组选项由当前配置和日志中出现过的 ID 合并，因此已删除服务器的历史记录仍可查看；
+  群组名称优先使用会话探索结果，找不到时回退 UMO。
 
 ## 开发指令
 
@@ -248,9 +258,9 @@ node --check views/servers/app.js   # 前端语法检查（需要 Node.js）
 - 目前测试覆盖：数据模型／验证、计划时段（含跨午夜）、探测结果分类（TCP / ICMP /
   GameDig 以 monkeypatch 模拟）、通知文案与占位符多语言、状态机、持久化（含全局设置）、
   目标会话探索（adapter 缓存、DB、aiocqhttp 刷新）、活动日志（持久化／上限／参数清理／
-  Web API 与事件记录）、i18n 文件的 key／placeholder 一致性与页面使用到的 i18n key，以及
-  用 stub 替代 AstrBot 的 `main.py` 集成测试（含后台监控循环、全局设置／服务器保存、
-  旧版配置迁移与 Web API）。
+  Web API／事件记录／日志页搜索与筛选结构）、i18n 文件的 key／placeholder 一致性与页面
+  使用到的 i18n key，以及用 stub 替代 AstrBot 的 `main.py` 集成测试（含后台监控循环、
+  全局设置／服务器保存、旧版配置迁移与 Web API）。
 - 前端不依赖构建工具；修改 `views/servers/app.js` 后请至少执行 `node --check`。
 - 提交前请确认 `git status` 没有意外修改 `README.md`。
 - 已用 AstrBot 4.30.5 的 `PluginManager` 实际加载与重载插件（无插件配置表单、Views 解析、
@@ -337,3 +347,6 @@ node --check views/servers/app.js   # 前端语法检查（需要 Node.js）
   分隔线，改用 940px Settings 页面、1.72rem 页标题、126px／34px 导航与 744px 内容区、
   导航图标与分组分隔线、外置的 section／system-config-group 标题以及
   `settings-list-card` 卡片；语言选择与「重新载入」保留在页标题右侧，行动版控件同一行排列。
+- 2026-12-25：日志分区样式对齐 AstrBot「数据与日志」日志页：灰色工作区、可折叠筛选侧栏
+  （级别多选、范围单选、服务器／群组下拉、重置）、顶部「过滤器」按钮与搜索、深色等宽终端、
+  按级别着色、关键词高亮、时间正序并在底部跟随；行动版侧栏改为覆盖、日志行改为单列。
